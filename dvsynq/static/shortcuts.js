@@ -163,6 +163,8 @@ const SearchUI = (() => {
         e.preventDefault(); e.stopPropagation(); run(e.shiftKey?"prev":e.target===to?"one":"next");
       }
     };
+    // Opening the bar changes the terminal height. Settle the grid before xterm selects a hit.
+    if (tab) fitTab(tab);
     q.focus(); q.select();
   }
   function goToLine() {

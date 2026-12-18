@@ -342,6 +342,19 @@ async def run(out: Path):
                 r["title"] = r["title"] + " (kubectl stand-in: no cluster on this machine)"
             await W.js(f"activate('{T['alpha'].id}'); showPanel('kube')")
             await pg.fill("#kube-ns", "prod-demo")
+            if kube_real:
+                # The fixture briefly reports Running on each restart. Check the actual pod phase
+                # before asserting that the GUI correctly includes it in the non-running list.
+                for _ in range(20):
+                    probe = await asyncio.create_subprocess_exec(
+                        "kubectl", "-n", "prod-demo", "get", "pod", "crashy", "--no-headers",
+                        "--request-timeout=5s", stdout=asyncio.subprocess.PIPE)
+                    status = (await probe.communicate())[0].decode()
+                    if probe.returncode == 0 and "CrashLoopBackOff" in status:
+                        break
+                    await asyncio.sleep(1)
+                else:
+                    raise AssertionError("crashy fixture did not enter CrashLoopBackOff: " + status)
             await pg.click("[data-ka=health]")
             await pg.wait_for_selector(".kube-sum", timeout=60000)
             sm = await pg.inner_text(".kube-sum")

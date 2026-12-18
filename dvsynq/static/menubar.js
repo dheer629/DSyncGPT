@@ -37,7 +37,7 @@ const MENUS = {
       ["Paste   Ctrl+Shift+V", need(t => pasteInto(t))],
       ["Select all   Ctrl+A", need(t => t.term.selectAll())],
       "-",
-      ["Find…   Ctrl+F", need(t => findBox(t))],
+      ["Find in this tab…   Ctrl+F", need(t => findBox(t))],
       ["Replace in copy…   Ctrl+H", need(t => SearchUI.open(true,t))],
       ["Find next   F3", () => SearchUI.step(false)],
       ["Find previous   Shift+F3", () => SearchUI.step(true)],

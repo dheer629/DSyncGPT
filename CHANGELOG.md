@@ -1,5 +1,11 @@
 # Changelog
 
+## DVSynq AI 1.1.21
+
+- Restored the explicit Find in this tab menu label with Ctrl+F.
+- Fit the terminal before searching so the first F3 selection survives the search bar opening.
+- Synchronize the integration checks with terminal rendering and the test pod's crash-loop phase.
+
 ## DVSynq AI 1.1.20
 
 - Restored Ctrl+Shift+H in minimal mode, added Windows shortcuts and a searchable keyboard guide.
