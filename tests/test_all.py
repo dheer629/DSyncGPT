@@ -729,7 +729,7 @@ def test_agent_loop_tools_and_approvals(sshd, store, stream):
                 for e in list(ev):
                     if e.get("ev") == "approval" and e["id"] not in answered:
                         answered.add(e["id"])
-                        ok = "touch" in e["args"].get("command", "")
+                        ok = e["args"].get("command", "").startswith(("touch", "echo AGENT_OK"))
                         core.agent.answer_approval(e["id"], ok)
         ap = asyncio.ensure_future(approver())
         if os.path.exists("/tmp/dt_approved_marker"):
@@ -740,7 +740,10 @@ def test_agent_loop_tools_and_approvals(sshd, store, stream):
         kinds = [e.get("ev") for e in ev if e.get("t") == "agent"]
         assert "done" in kinds and "error" not in kinds, [e for e in ev if e.get("ev") == "error"]
         approvals = [e for e in ev if e.get("ev") == "approval"]
-        assert len(approvals) == 2
+        assert len(approvals) == 3
+        assert approvals[0]["args"]["visible"] is True
+        assert approvals[0]["targets"]
+        approvals = approvals[1:]
         assert approvals[0]["risk"] == "dangerous" and any("Deletes files" in w for w in approvals[0]["impact"])
         assert approvals[0]["reason"] == "cleanup"
         assert os.path.exists("/tmp/dt_approved_marker")
@@ -860,4 +863,71 @@ def test_http_api_and_ws(sshd, store, tmp_path):
             await ws.close()
             core.tunnels.stop_all()
             e.close()
+    run(go())
+
+
+def test_terminal_approval_pins_targets_and_rechecks_edits(sshd, store):
+    add_test_session(store, sshd)
+    store.update_settings({"ai": {"mode": "auto"}})
+
+    async def go():
+        core, events = await make_core(store)
+        try:
+            one = await core.open_session("lab")
+            two = await core.open_session("lab")
+            core.ui_state["active_tab"] = one.id
+            writes = []
+            orig = core.tabs.write
+
+            def record(t, data):
+                writes.append((t.id, data))
+                return orig(t, data)
+            core.tabs.write = record
+
+            async def review():
+                for _ in range(100):
+                    await asyncio.sleep(.01)
+                    if core.agent.approvals:
+                        return next(e for e in reversed(events) if e.get("ev") == "approval")
+                pytest.fail("expected approval card")
+
+            def start(tool, **args):
+                return asyncio.create_task(core.agent._call_tool(
+                    {"name": tool, "arguments": args, "id": "test"}, None))
+
+            task = start("run_command", command="echo test", visible=False)
+            card = await review()
+            assert not writes and one.id in card["targets"][0]
+            core.ui_state["active_tab"] = two.id
+            core.agent.answer_approval(card["id"], True, {"command": "echo edited"})
+            new = await review()
+            assert new["id"] != card["id"] and not writes and new["args"]["command"] == "echo edited"
+            for _ in range(2):
+                core.agent.answer_approval(new["id"], True)
+            r = await asyncio.wait_for(task, 5)
+            assert r["via"] == "terminal" and r["stdout"] == "edited"
+            assert len(writes) == 1 and writes[0][0] == one.id
+            writes.clear()
+            task = start("run_on_many", tabs=[one.id, one.id, two.id], command="echo multi")
+            card = await review()
+            assert len(card["targets"]) == 2 and not writes
+            core.agent.answer_approval(card["id"], True)
+            result = await asyncio.wait_for(task, 5)
+            assert len(result["results"]) == 2 and sorted(i for i, _ in writes) == sorted([one.id, two.id])
+            writes.clear()
+            for tool, args in [("send_keys", {"text": "echo keys"}), ("tail_log", {"path": "/tmp/test"}),
+                               ("log_digest", {"command": "echo logs"}), ("run_local_command", {"command": "echo local"})]:
+                task = start(tool, **args)
+                card = await review()
+                assert card["terminal"] and not writes
+                core.agent.answer_approval(card["id"], False)
+                assert "error" in await asyncio.wait_for(task, 3)
+                assert not writes
+            task = start("run_command", command="echo stale", tab=one.id)
+            card = await review()
+            core.tabs.close(one)
+            core.agent.answer_approval(card["id"], True)
+            assert "error" in await asyncio.wait_for(task, 3) and not writes
+        finally:
+            await core.shutdown()
     run(go())

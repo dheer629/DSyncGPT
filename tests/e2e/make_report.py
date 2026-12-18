@@ -41,7 +41,7 @@ for r in d["cases"]:
 shots = [s for s in d.get("ui_screenshots", []) if isinstance(s, str)]
 gallery = "".join(f"<figure><a href='screenshots/{s}' target=_blank><img src='screenshots/{s}'></a><figcaption>{e(s)}</figcaption></figure>" for s in shots)
 cost = f"{u['calls']} real LLM calls · {u['prompt_tokens']:,} input tokens · {u['completion_tokens']:,} output tokens"
-page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>DVSynq 1.1.18 – Real E2E report</title><style>
+page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>DVSynq 1.1.19 – Real E2E report</title><style>
 body{{font:14px Segoe UI,system-ui,Arial;margin:0;background:#0d1117;color:#e6edf3}} header{{padding:22px 28px;background:linear-gradient(90deg,#0b5cad,#6f42c1)}}
 h1{{margin:0 0 6px;font-size:22px}} .meta{{opacity:.9;font-size:13px}} main{{padding:18px 28px;max-width:1300px}}
 .kpis{{display:flex;gap:12px;margin:10px 0 18px;flex-wrap:wrap}} .kpi{{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:12px 18px;min-width:120px}}
@@ -53,7 +53,7 @@ details.case{{background:#161b22;border:1px solid #30363d;border-radius:8px;marg
 .err{{color:#ffb4ae}} .note{{color:#d29922}} .gal{{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px}}
 figure{{margin:0;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:8px}} figure img{{width:100%;border-radius:4px}} figcaption{{font-size:12px;color:#8b949e;margin-top:4px}}
 footer{{text-align:center;color:#8b949e;padding:20px;font-size:12px}}</style></head><body>
-<header><h1>DVSynq 1.1.18 — real end-to-end test report</h1>
+<header><h1>DVSynq 1.1.19 — real end-to-end test report</h1>
 <div class="meta">Model <b>{e(m['model'])}</b> via {e(m['provider'])} · SSH: {e(m['ssh'])} · {e(m['started'])} · {m['duration_s']}s · {e(m['platform'])} / Python {e(m['python'])}</div></header>
 <main><div class="kpis"><div class="kpi"><b class="PASS">{c['PASS']}</b>passed</div><div class="kpi"><b class="FAIL">{c['FAIL']}</b>failed</div>
 <div class="kpi"><b class="SKIP">{c['SKIP']}</b>skipped</div><div class="kpi"><b>{len(d['cases'])}</b>functional cases</div><div class="kpi" style="flex:1">{e(cost)}</div></div>

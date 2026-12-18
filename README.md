@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/dvsynq.png" width="120" alt="DVSynq AI logo"></p>
 
-# DVSynq AI 1.1.18 — Think. Connect. Command.
+# DVSynq AI 1.1.19 — Think. Connect. Command.
 
 An intelligent terminal for Windows: SSH / Telnet / Serial / local tabs with everything SuperPuTTY does, the best of
 MobaXterm and SecureCRT, and an AI brain that turns plain English into literal commands and runs approval-gated operations.
@@ -8,6 +8,14 @@ Windows-native, local-first, AI-enabled.
 
 **Developer:** Dheeraj Vishwakarma · [LinkedIn](https://www.linkedin.com/in/dheeraj-vishwakarma-61350918)
 *(DVSynq AI was DheerTerm up to 1.3.4. Sessions, vault, knowledge base and settings are migrated automatically.)*
+
+## DVSynq AI 1.1.19
+
+- Use **− / +** or **Ctrl − / Ctrl +** on the active tab. Choose a fixed-width font, toggle **B**, *I* or underline, or use **Reset** to restore the session settings. These changes last for the life of the tab.
+- **Page view** opens a read-only snapshot of selected text or up to 5,000 recent rows. Choose a reading font such as Segoe UI, Aptos or Arial. Copy text or close the page to return to the live terminal. Font availability depends on the PC.
+- In Brain, click a spelling suggestion to replace one word. English suggestions run locally using a frequency list derived from pyspellchecker 0.9.1 (MIT, see `dvsynq/static/vendor/spelling-LICENSE.txt`). Drafts are never silently rewritten by this feature.
+- AI shell commands require approval in every mode. Check the target list before approving. Edits trigger a fresh review. A command runs once per approved terminal using its current shell and working directory. Output combines stdout and stderr. The terminal may show an exit-status marker. If a command times out, check the tab before considering a retry.
+- Read-only still blocks changes. Auto and console `--yes` apply only to eligible non-terminal operations. Use an interactive console to approve terminal commands. Manual typing, background monitoring and file transfers retain their existing workflows.
 
 ## New in 1.1.0
 
@@ -53,7 +61,7 @@ Windows-native, local-first, AI-enabled.
 | Local database | `dvsynq.db` (SQLite command history) |
 | Brand colours | Midnight Black `#07090D`, Electric Cyan `#00E5FF`, Neon Violet `#A855F7` |
 | Logo | DV monogram (blue D, orange V) with a white terminal prompt and green network nodes on a black tile with a white rim |
-| Version | 1.1.18 |
+| Version | 1.1.19 |
 | Architecture | Windows-native, local-first, AI-enabled |
 
 ## Command line
@@ -135,9 +143,9 @@ The UI is an HTML/JS front end in a native window (pywebview / Edge WebView2). `
 - **Providers:** OpenRouter (400+ models, searchable picker with free/tools filters), OpenAI, Anthropic, Gemini, Azure OpenAI, xAI, Groq, DeepSeek, Mistral, Together, Perplexity, Fireworks, Cerebras, Ollama, LM Studio, and any OpenAI-compatible endpoint (same set as video-ai). Keys are DPAPI-encrypted, or read from `OPENROUTER_API_KEY` and the like.
 - **Replies:** stream in with a Stop button and a "Thought process" section for reasoning models. A model that returns no text never leaves a blank bubble.
 - **Network:** corporate proxy and CA bundle supported.
-- **Tools (67):** sessions, folders and vault; tabs and UI; run commands (exec channel with exit codes, or typed into the visible terminal); run in parallel on many tabs; read the screen; wait for output; send keys; Kubernetes health sweep; pod logs with digest; find/tail/search logs; log digest (levels, top error signatures, error peaks); trace an ID across hosts or a namespace; SFTP; tunnels with `diagnose_tunnel` and `apply_tunnel_fix`; network tools; snippets, macros, scripts, layouts and settings; external launchers; knowledge base search/read/save; `create_mop`; HTML reports; JWT decode; notifications.
+- **Tools (67):** sessions, folders and vault; tabs and UI; run approved commands in the visible terminal; run in parallel on many tabs; read the screen; wait for output; send keys; Kubernetes health sweep; pod logs with digest; find/tail/search logs; log digest (levels, top error signatures, error peaks); trace an ID across hosts or a namespace; SFTP; tunnels with `diagnose_tunnel` and `apply_tunnel_fix`; network tools; snippets, macros, scripts, layouts and settings; external launchers; knowledge base search/read/save; `create_mop`; HTML reports; JWT decode; notifications.
 - **Safety:**
-  - Three modes: Read-only, Ask before changes (default), and Auto (dangerous actions still ask).
+  - Three modes: Read-only, Ask before changes (default), and Auto (terminal commands and dangerous actions still ask).
   - Every command is classified safe, normal or dangerous. kubectl/helm/flux global flags such as `--context`/`-n` are understood.
   - Dangerous commands always show an approval card with the agent's reason, an impact list (for example "Restarts SSH daemon…" or "Deletes Kubernetes objects…") and an editable command.
   - The agent cannot change its own mode or keys.

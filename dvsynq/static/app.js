@@ -137,6 +137,7 @@ function applySettings() {
   document.documentElement.classList.toggle("cmdbar-off", st.show_cmdbar === false);
   document.documentElement.classList.toggle("tree-hosts", !!st.tree_hosts);
   for (const t of S.tabs.values()) applyTabView(t, true);
+  syncTypography();
   $("#agent-mode").value = st.ai.mode;
   $("#agent-model").textContent = `${st.ai.provider} · ${st.ai.model}${st.ai.has_key || ["ollama", "lmstudio", "custom"].includes(st.ai.provider) ? "" : "  ⚠ no API key (Settings → AI)"}`;
   $("#st-ai").textContent = `AI: ${st.ai.provider}/${st.ai.model.split("/").pop()} · ${st.ai.mode}`;
@@ -213,7 +214,7 @@ function applyTabView(t, force) {
   const key = JSON.stringify(v) + "|" + st.font_size + st.font_family + st.scrollback + st.cursor_blink + (st.term_theme || "") + (st.theme || "");
   if (!force && t.viewKey === key) return;
   t.viewKey = key;
-  o.fontSize = +v.font_size || st.font_size; o.fontFamily = v.font_family || st.font_family;
+  applyTypography(t);
   o.scrollback = +v.scrollback || st.scrollback;
   o.cursorStyle = v.cursor_style || "block";
   o.cursorBlink = v.cursor_blink ? v.cursor_blink === "on" : st.cursor_blink;
@@ -338,6 +339,7 @@ const closeTab = guard(async id => {
 const tabAction = guard(async (id, action, extra = {}) => post(`/api/tabs/${id}/action`, { action, ...extra }));
 function renameTab(t) { const n = prompt("Tab title", t.info.title); if (n) tabAction(t.id, "rename", { title: n }); }
 function renderStatus() {
+  syncTypography();
   if (typeof renderMultibar === "function") renderMultibar();
   const t = S.active && S.tabs.get(S.active);
   if (!t) { $("#st-tab").textContent = `No tab · ${S.tabs.size} open`; return; }
@@ -935,7 +937,7 @@ document.addEventListener("keydown", e => {
   else if (e.ctrlKey && e.key === "Tab" && !e.target.closest(".xterm")) { e.preventDefault(); cycleTab(e.shiftKey ? -1 : 1); }
 });
 function cycleTab(d) { if (!S.order.length) return; const i = S.order.indexOf(S.active); activate(S.order[(i + d + S.order.length) % S.order.length]); }
-const changeFont = guard(async d => { await post("/api/settings", { font_size: Math.max(8, Math.min(32, S.settings.font_size + d)) }); });
+const changeFont = d => adjustTypography(d > 0 ? "plus" : "minus");
 function setMultiExec(on, save = true) {
   S.multiexec = on; $("#btn-multiexec").classList.toggle("on", on);
   if (save) post("/api/settings", { multiexec: on });
@@ -1402,7 +1404,7 @@ async function askAgent(text, opt = {}) {
   wsSend({ t: "agent_ask", text, attachments, ui: uiCtx() });
 }
 $("#agent-form").onsubmit = e => { e.preventDefault(); const v = $("#agent-input").value.trim(); if (!v && !S.pending.length) return; $("#agent-input").value = ""; askAgent(v || "Please analyse the attached file(s)."); };
-$("#agent-input").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#agent-form").requestSubmit(); } if (e.key === "Escape" && S.editing) { S.editing = false; $("#agent-form").classList.remove("editing"); e.target.value = ""; } };
+$("#agent-input").onkeydown = e => { if (!e.isComposing && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#agent-form").requestSubmit(); } if (e.key === "Escape" && S.editing) { S.editing = false; $("#agent-form").classList.remove("editing"); e.target.value = ""; } };
 $("#agent-stop").onclick = () => wsSend({ t: "agent_stop" });
 $("#agent-reset").onclick = () => post("/api/agent/conversations", { action: "new" });
 $("#agent-mop").onclick = () => askAgent("Create a MOP of everything done in this conversation (use command_history): prerequisites, pre-checks, steps with literal commands, expected results, impact, verification and rollback. Formats txt, pdf, html.");
@@ -1519,14 +1521,15 @@ function agentEvent(m) {
       d.innerHTML = `<div><b>${m.risk === "dangerous" ? "⛔ Dangerous action" : "⚠ Approval needed"}</b>: ${esc(m.title || m.tool)} <span class="badge ${m.risk}">${m.risk}</span></div>
         ${m.reason ? `<div class="small" style="margin-top:4px"><b>Why / impact (from agent):</b> ${esc(m.reason)}</div>` : ""}
         ${(m.impact || []).length ? `<ul class="warnlist">${m.impact.map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
-        ${m.editable ? `<textarea rows="${Math.min(8, (args.command || "").split("\n").length + 1)}" spellcheck="false">${esc(args.command || "")}</textarea>` : `<div class="args out">${esc(JSON.stringify(args, null, 1).slice(0, 2500))}</div>`}
-        ${args.tab ? `<div class="small muted">target: ${esc(args.tab)}</div>` : ""}
+        ${m.editable ? `<textarea rows="${Math.min(8, (args.command || "").split("\n").length + 1)}" spellcheck="false">${esc(args.command || "")}</textarea>` : `<div class="args out">${esc(JSON.stringify(args, null, 1))}</div>`}
+        ${m.targets?.length ? `<div class="review-target">Run in · ${m.targets.map(esc).join(" · ")}</div>` : args.tab ? `<div class="small muted">target: ${esc(args.tab)}</div>` : ""}
         <div class="row"><button class="btn" data-ok="0">Reject</button><button class="btn ${m.risk === "dangerous" ? "danger" : "primary"}" data-ok="1">${m.risk === "dangerous" ? "I understand – run it" : "Approve"}</button></div>`;
       d.onclick = e => {
         if (e.target.dataset.ok === undefined) return;
         const ok = e.target.dataset.ok === "1", ta = $("textarea", d);
+        if (ok && ta && !ta.value.trim()) { ta.focus(); return; }
         wsSend({ t: "approve", id: m.id, ok, edited: ta && ta.value !== args.command ? { command: ta.value } : null });
-        d.className = "step"; d.innerHTML = `<span class="${ok ? "ok-t" : "fail-t"}">${ok ? "✔ Approved" : "✖ Rejected"}</span> ${esc(m.title || m.tool)}`;
+        d.className = "step"; d.innerHTML = `<span class="${ok ? "ok-t" : "fail-t"}">${ok ? (ta && ta.value !== args.command ? "Reviewing edits" : "✔ Approved") : "✖ Rejected"}</span> ${esc(m.title || m.tool)}`;
       };
       (S.run || newRun()).steps.append(d); scrollLog();
       if (!panelVisible("agent")) showPanel("agent");
@@ -1780,7 +1783,7 @@ function settingsDlg() {
     <label>API key</label><div style="display:flex;gap:6px"><input id="a-key" type="password" placeholder="${ai.has_key ? "saved (" + ai.key_source + ") - leave empty to keep" : "paste key"}"><button class="btn" id="a-keyclear" type="button">Clear</button><button class="btn primary" id="a-orsign" type="button" title="Sign in in your browser (OAuth PKCE) - no key copy/paste">Sign in with OpenRouter</button></div>
     <label>Model</label><div><div style="display:flex;gap:6px"><input id="a-model" value="${esc(ai.model)}" spellcheck="false"><button class="btn" type="button" id="a-models">Browse…</button></div>
       <div id="a-pick" class="hidden"><div style="display:flex;gap:8px;margin-top:4px"><input id="a-mq" placeholder="search words…" style="flex:1"><label class="chk"><input type="checkbox" id="a-free"> free</label><label class="chk"><input type="checkbox" id="a-tools" checked> tools</label></div><div class="modelpick" id="a-mlist"></div></div></div>
-    <label>Mode</label><select id="a-mode"><option value="readonly">Read-only</option><option value="ask">Ask before changes</option><option value="auto">Auto (dangerous asks)</option></select>
+    <label>Mode</label><select id="a-mode"><option value="readonly">Read-only</option><option value="ask">Ask before changes</option><option value="auto">Auto · CLI asks</option></select>
     <label></label><label class="chk"><input type="checkbox" id="a-stream" ${ai.stream !== false ? "checked" : ""}> stream replies (with Stop)</label>
     <label></label><label class="chk"><input type="checkbox" id="a-mask" ${ai.mask !== false ? "checked" : ""}> redact secrets before sending to AI</label>
     <label></label><label class="chk"><input type="checkbox" id="a-masksub" ${ai.mask_subscriber !== false ? "checked" : ""}> pseudonymize subscriber IDs (IMSI/MSISDN/IMEI)</label>
@@ -1926,7 +1929,7 @@ setInterval(renderStatus, 5000);
   await initLayout();
   applySettings(); renderSessions(); renderSnippets(); renderButtonBar(); renderMacros(); renderTunnels(); setView("tabs");
   connectWS();
-  addMsg("ai", md(`Hi! I'm **DVSynq Brain** — *Think. Connect. Command.* I turn plain English into literal CLI, and my **DVSynq Agents** run commands, trace logs, fix tunnels, manage sessions, SFTP, scripts and write MOPs - and read anything you attach (📎, drag & drop, or paste a screenshot with Ctrl+V).\nMode: **${S.settings.ai.mode}** — changes need your approval.`));
+  addMsg("ai", md(`Hi! I'm **DVSynq Brain** — *Think. Connect. Command.* I turn plain English into literal CLI, and my **DVSynq Agents** run commands, trace logs, fix tunnels, manage sessions, SFTP, scripts and write MOPs - and read anything you attach (📎, drag & drop, or paste a screenshot with Ctrl+V).\nMode: **${S.settings.ai.mode}** — all AI shell commands need your approval.`));
   if (S.state.has_last_layout && S.settings.restore_last_layout && !S.state.tabs.length) {
     $("#restore-box").innerHTML = `<button class="btn primary" id="restore-last">Restore last workspace</button>`;
     $("#restore-last").onclick = guard(async () => { await post("/api/layouts", { action: "load", name: "__last__" }); });

@@ -179,7 +179,7 @@ class App:
             t0 = time.time()
             row = {"id": t.id, "title": t.title, "host": t.session.get("host") or "", "color": t.color}
             try:
-                r = await self.tabs.exec(t, command, timeout)
+                r = await self.tabs.exec(t, command, timeout, visible=source == "agent")
                 row.update(exit_code=r.get("exit_code"), stdout=r.get("stdout", "")[-200000:], stderr=r.get("stderr", "")[-20000:],
                            timed_out=r.get("timed_out"), via=r.get("via"))
             except Exception as e:
@@ -1443,7 +1443,7 @@ def build_app(core: App) -> web.Application:
         elif t == "agent_reset":
             core.agent.reset()
         elif t == "approve":
-            core.agent.answer_approval(m["id"], bool(m.get("ok")), m.get("edited"))
+            core.agent.answer_approval(m["id"], m.get("ok") is True, m.get("edited"))
 
     r.add_get("/", index)
     r.add_get("/api/state", state)

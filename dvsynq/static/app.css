@@ -628,3 +628,24 @@ html.ui-minimal .tree .item .proto.ssh{display:none}
 #terms.view-grid,#terms.view-split-v,#terms.view-split-h{gap:1px}
 .tw.coloured{box-shadow:inset 0 1px 0 var(--tc)}
 .tw.coloured .th{border-bottom-width:1px}
+
+/* Terminal typography and read-only page */
+.typebar:not([hidden]){display:flex;align-items:center;gap:3px;flex:none;overflow-x:auto;padding:4px 7px;background:var(--bg2);border-bottom:1px solid var(--bd)}
+.typebar button,.typebar select{background:transparent;color:var(--fg);font:inherit;border:1px solid transparent;border-radius:5px;min-width:30px;height:30px;flex:none;cursor:pointer;white-space:nowrap}
+.typebar select,.typebar select option{background:var(--bg3);color:var(--fg);border-color:var(--bd)}
+.typebar button:hover,.typebar button[aria-pressed=true]{background:var(--bg3);border-color:currentColor}
+.typebar button[aria-pressed=true]{box-shadow:inset 0 -3px var(--acc)}
+.typebar :focus-visible,#spelling button:focus-visible{outline:2px solid var(--fg);outline-offset:-2px}
+.typebar output{min-width:42px;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.typebar [data-type=read]{margin-left:auto;border-color:var(--bd);padding:0 10px}
+.typebar [aria-label=Italic]{font:italic 700 17px Georgia,serif}
+.term-italic .xterm-rows span{font-style:italic!important}
+.term-under .xterm-rows span{text-decoration-line:underline!important}
+.reader .mb{padding:0;background:var(--bg3)}
+.reader .typebar{position:sticky;top:0}
+.reader .sheet{background:#fff;color:#151d2b;margin:20px auto;padding:clamp(18px,5vw,56px);max-width:760px;min-height:48vh;box-shadow:0 2px 12px #0002}
+.reader small{display:block;color:#354358;border-bottom:1px solid #bac4d1;padding-bottom:12px;margin-bottom:18px}
+.reader article{user-select:text;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+#spelling:not([hidden]){display:flex;gap:4px;flex-wrap:wrap;padding:3px 0}
+#spelling button{color:var(--fg);border-bottom:2px solid var(--acc);min-height:28px}
+.review-target{padding:6px 0;overflow-wrap:anywhere;font-weight:600}

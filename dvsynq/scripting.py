@@ -24,7 +24,8 @@ from typing import Any
 
 
 class ScriptAPI:
-    def __init__(self, app, run_id: str):
+    def __init__(self, app, run_id: str, review=False):
+        self.review = review
         self._app = app
         self._loop = app.loop
         self._run_id = run_id
@@ -71,6 +72,13 @@ class ScriptAPI:
     def send(self, tab: str, text: str) -> None:
         self._check()
         t = self._tab(tab)
+        if self.review:
+            result = self._call(self._app.agent._call_tool(
+                {"id": self._run_id, "name": "send_keys", "arguments": {"tab": t.id, "text": text, "enter": False}},
+                self._app.masker()))
+            if result.get("error"):
+                raise RuntimeError(result["error"])
+            return
         self._loop.call_soon_threadsafe(self._app.tabs.write, t, text)
 
     def sendline(self, tab: str, text: str) -> None:
@@ -90,6 +98,8 @@ class ScriptAPI:
 
     def run(self, tab: str, command: str, timeout: float = 60) -> dict:
         self._check()
+        if self.review:
+            return self._call(self._app.agent._exec(self._tab(tab).id, command, timeout))
         return self._call(self._app.tabs.exec(self._tab(tab), command, timeout), timeout + 10)
 
     def screen(self, tab: str, lines: int = 100) -> list[str]:
@@ -99,7 +109,7 @@ class ScriptAPI:
         n = 0
         for t in list(self._app.tabs.tabs.values()):
             if t.status == "connected":
-                self._loop.call_soon_threadsafe(self._app.tabs.write, t, text + ("\r" if enter else ""))
+                self.send(t.id, text + ("\r" if enter else ""))
                 n += 1
         return n
 
@@ -144,11 +154,11 @@ class ScriptRunner:
     def delete(self, name: str) -> None:
         (self.dir / _safe(name)).unlink(missing_ok=True)
 
-    def start(self, name: str | None = None, code: str | None = None, timeout: float = 600) -> str:
+    def start(self, name: str | None = None, code: str | None = None, timeout: float = 600, review: bool = False) -> str:
         if code is None:
             code = self.read(name or "")
         run_id = "r" + uuid.uuid4().hex[:6]
-        api = ScriptAPI(self.app, run_id)
+        api = ScriptAPI(self.app, run_id, review)
         rec = {"id": run_id, "name": name or "<inline>", "status": "running", "output": "", "api": api,
                "started": time.time()}
         self.runs[run_id] = rec

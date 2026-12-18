@@ -505,8 +505,12 @@ async def run(out: Path):
             S(r, "ask + Approve: command ran on the real host", await marker_exists("app") and "created" in await last_answer())
             # auto
             await pg.select_option("#agent-mode", "auto"); await pg.wait_for_timeout(300)
-            await ask_ui("create marker auto")
-            S(r, "auto: normal command runs without a card", await marker_exists("auto") and not await pg.query_selector(".approval [data-ok]"))
+            await ask_ui_noWait("create marker auto")
+            await pg.wait_for_selector(".approval [data-ok='1']", timeout=15000)
+            S(r, "auto: command waits for approval", not await marker_exists("auto"))
+            await pg.click(".approval [data-ok='1']")
+            await wait_done()
+            S(r, "auto: approved command ran", await marker_exists("auto"))
             # dangerous still asks in auto
             await pg.fill("#agent-input", "do the dangerous cleanup"); await pg.click("#agent-send")
             await pg.wait_for_selector(".approval.dangerous [data-ok='0']", timeout=15000)

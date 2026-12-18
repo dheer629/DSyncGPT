@@ -537,12 +537,20 @@ PDF, DOCX, XLSX, PPTX, ZIP of configs, the terminal's own output (**⊞ term**).
 
 ![Attachments: image, log and text-only model fallback](screenshots/04-ai-helpers/s09-attachments-image-log-and-text-only-model-fallback.jpg)
 
+## DVSynq AI 1.1.19
+
+- Use **− / +** or **Ctrl − / Ctrl +** on the active tab. Choose a fixed-width font, toggle **B**, *I* or underline, or use **Reset** to restore the session settings. These changes last for the life of the tab.
+- **Page view** opens a read-only snapshot of selected text or up to 5,000 recent rows. Choose a reading font such as Segoe UI, Aptos or Arial. Copy text or close the page to return to the live terminal. Font availability depends on the PC.
+- In Brain, click a spelling suggestion to replace one word. English suggestions run locally using a frequency list derived from pyspellchecker 0.9.1 (MIT, see `dvsynq/static/vendor/spelling-LICENSE.txt`). Drafts are never silently rewritten by this feature.
+- AI shell commands require approval in every mode. Check the target list before approving. Edits trigger a fresh review. A command runs once per approved terminal using its current shell and working directory. Output combines stdout and stderr. The terminal may show an exit-status marker. If a command times out, check the tab before considering a retry.
+- Read-only still blocks changes. Auto and console `--yes` apply only to eligible non-terminal operations. Use an interactive console to approve terminal commands. Manual typing, background monitoring and file transfers retain their existing workflows.
+
 ### DVSynq Agents - approval modes
 | Mode | What Brain may do |
 |---|---|
 | **Read-only** | Only safe reads; any change is refused. |
-| **Ask before changes** (default) | Reads run; every change shows an approval card with the exact command, the reason and its impact. |
-| **Auto** | Normal changes run; **dangerous** ones (restarts, deletes, `rm -rf`, service stops, reboots...) always ask. |
+| **Ask before changes** (default) | Shell commands and changes require an approval card with the exact command, the reason and its impact. |
+| **Auto** | Shell commands and **dangerous** actions (restarts, deletes, `rm -rf`, service stops, reboots...) always ask. |
 
 You can edit the command in the card before approving. Rejected commands are never run.
 
@@ -758,8 +766,7 @@ session name or `Folder/Name`, case-insensitively; saved passwords, keys and Vau
 | `dvsynq config` / `dvsynq config --path` | Shows `dvsynq.yaml` / its path. |
 | `dvsynq version` | `DVSynq AI 1.0.0`. |
 
-**Approvals in the console:** a change prints the command, its impact and asks `approve? [y/N]`. `--yes` approves non-dangerous steps only;
-dangerous ones always ask. Without a console (piped input) changes are rejected. `--mode readonly|ask|auto` overrides the mode for one run.
+**Approvals in the console:** a change prints the command, its impact and asks `approve? [y/N]`. `--yes` applies only to eligible non-terminal steps. Shell commands always require approval. Without a console (piped input) changes are rejected. `--mode readonly|ask|auto` overrides the mode for one run.
 
 ![dvsynq sessions / version / help](screenshots/01-dvsynq-brand-modules-cli/s29-cli-dvsynq-sessions-version-help-console-output.jpg)
 

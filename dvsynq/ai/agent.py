@@ -18,7 +18,7 @@ from typing import Any, Awaitable, Callable
 from .. import mop as mopmod
 from .. import nettools, tunnel_doctor
 from ..config import IS_WINDOWS
-from ..transports import run_local
+
 from . import logtools
 from .llm import LLMClient, LLMError, model_gone, rank_models
 from .policy import classify, decide, impact
@@ -59,12 +59,12 @@ RULES
    no $NS, no loops over variables) - write each command out with the real namespace/context/object names.
    When the user asks for a MOP/command list/runbook, call create_mop (formats txt=Notepad++, pdf, html, md).
 7. Keep answers concise, use bordered |-separated tables for tabular findings.
-8. If sudo asks for a password in an exec channel, switch to send_keys in the visible tab so the user can type it.
+8. Every shell command requires approval and runs in the visible terminal. Never retry a timeout or rejection. Let the user enter passwords.
 9. OIDC kubectl: if a command needs login (device code / kubelogin), tell the user the URL+code shown.
 10. Attachments: always ground your answer in the attached content - quote the exact lines (with line numbers) or what
     you see in the screenshot. For big logs use attachment_digest first, then read_attachment with grep.
 
-Current mode: {mode} (readonly = only safe reads; ask = approval for changes; auto = only dangerous ops ask).
+Current mode: {mode} (readonly = only safe reads; ask = approval for changes; auto = CLI commands and dangerous actions still ask).
 {context}"""
 
 
@@ -506,6 +506,25 @@ class Agent:
                 out.append("ERROR: " + e.get("message", ""))
         return ("\n\n" if fmt == "md" else "\n").join(out) + "\n"
 
+    def _targets(self, tabs=None, folder: str = "", selected: bool = False):
+        """Tab ids/titles/session names/1-based indexes, a session folder (e.g. PROD/ALPHA), the tabs the user ticked, or all connected."""
+        conn = [t for t in self.app.tabs.tabs.values() if t.status == "connected"]
+        if selected:
+            sel = set(self.app.ui_state.get("selected_tabs") or [])
+            conn = [t for t in conn if t.id in sel]
+        if folder:
+            f = folder.strip("/").lower()
+            conn = [t for t in conn if (t.session.get("folder") or "").lower().startswith(f)]
+        if tabs:
+            out = []
+            for x in tabs:
+                try:
+                    out.append(self._tab(str(x)))
+                except Exception:
+                    pass
+            return [t for t in out if t.status == "connected"]
+        return conn
+
     async def _call_tool(self, call: dict, masker) -> Any:
         name, args = call["name"], dict(call.get("arguments") or {})
         tool = self.tools.get(name)
@@ -515,6 +534,53 @@ class Agent:
         mode = self.cfg.get("mode", "ask")
         risk = tool.risk(args, self.cfg.get("extra_dangerous_patterns"), self.cfg.get("extra_safe_prefixes"))
         verdict = decide(mode, risk)
+        terminal = name in {"run_command", "run_local_command", "run_on_many", "send_keys"}
+        pinned = []
+        automation = (name, args.get("action")) in (("macros", "play"), ("scripts", "run"))
+        preview = ""
+        if automation and verdict != "deny":
+            if name == "macros":
+                macro = self.app.store.macros.get(args.get("name"), {})
+                preview = json.dumps([st["d"] for st in macro.get("steps", [])])
+                try:
+                    t = self._tab(args.get("tab"))
+                except ValueError as exc:
+                    return {"error": str(exc)}
+                pinned = [(t, t.transport)]
+                args["tab"] = t.id
+            elif not args.get("code"):
+                try:
+                    args["code"] = self.app.scripts.read(args.get("name", ""))
+                except Exception as exc:
+                    return {"error": str(exc)}
+            verdict = "ask"
+        if name == "log_digest" or (name == "snippets" and args.get("action") == "run"):
+            # Review the expanded shell command at _exec, once placeholders are resolved.
+            if verdict != "deny":
+                verdict = "allow"
+        if terminal and verdict != "deny":
+            verdict = "ask"
+            try:
+                if name == "run_local_command":
+                    targets = []
+                elif name == "run_on_many" or (name == "send_keys" and any(
+                        args.get(k) for k in ("broadcast", "tabs", "folder", "selected"))):
+                    targets = self._targets(args.get("tabs"), args.get("folder", ""), args.get("selected", False))
+                    if args.get("selected") and args.get("tabs"):
+                        selected = self.app.ui_state.get("selected_tabs") or []
+                        targets = [t for t in targets if t.id in selected]
+                    targets = list({t.id: t for t in targets}.values())
+                    args.update(tabs=[t.id for t in targets], selected=False, folder="")
+                else:
+                    targets = [self._tab(args.get("tab"))]
+                    args["tab"] = targets[0].id
+                if not targets and name != "run_local_command":
+                    return {"error": "No matching terminal. Select a connected tab."}
+                pinned = [(t, t.transport) for t in targets]
+                if name == "run_command":
+                    args["visible"] = True
+            except (ValueError, TypeError, AttributeError) as exc:
+                return {"error": str(exc)}
         cmd_text = args.get("command") or args.get("text") or ""
         warn = impact(cmd_text) if cmd_text else []
         if name == "apply_tunnel_fix":
@@ -529,8 +595,10 @@ class Agent:
             aid = uuid.uuid4().hex[:8]
             fut = asyncio.get_running_loop().create_future()
             self.approvals[aid] = fut
-            self.emit("approval", id=aid, call_id=cid, tool=name, title=title, args=args, risk=risk, impact=warn,
-                      reason=args.get("reason", ""), editable="command" in args)
+            self.emit("approval", id=aid, call_id=cid, tool=name, title=title, args=dict(args, keystrokes=preview) if preview else args, risk=risk, impact=warn,
+                      reason=args.get("reason", ""), editable="command" in args, terminal=terminal or automation,
+                      targets=[f"{t.title} · {t.session.get('host') or t.session.get('protocol')} [{t.id}]" for t, _ in pinned]
+                      or (["New local terminal"] if name == "run_local_command" else []))
             try:
                 ans = await asyncio.wait_for(fut, 1800)
             except asyncio.TimeoutError:
@@ -538,11 +606,25 @@ class Agent:
             finally:
                 self.approvals.pop(aid, None)
             ok, edited = ans if isinstance(ans, tuple) else (bool(ans), None)
-            if not ok:
+            if ok is not True:
                 self.emit("tool_result", id=cid, tool=name, ok=False, summary="rejected by user")
                 return {"error": "The user REJECTED this action. Do not retry it; propose an alternative or ask."}
-            if edited and isinstance(edited, dict) and edited.get("command"):
-                args["command"] = edited["command"]
+            if isinstance(edited, dict) and "command" in edited and edited["command"] != args.get("command"):
+                if not isinstance(edited["command"], str) or not edited["command"].strip():
+                    return {"error": "Empty command cancelled"}
+                self.emit("tool_result", id=cid, tool=name, ok=False, summary="Edited. Reviewing updated command.")
+                return await self._call_tool(dict(call, arguments=dict(args, command=edited["command"])), masker)
+            if self.stop_flag or any(self.app.tabs.tabs.get(t.id) is not t or t.transport is not tr
+                                     or t.status != "connected" for t, tr in pinned):
+                return {"error": "Stopped or target connection changed. Command cancelled."}
+            if preview:
+                current = self.app.store.macros.get(args.get("name"), {})
+                if preview != json.dumps([st["d"] for st in current.get("steps", [])]):
+                    return {"error": "Macro changed during approval"}
+            if (terminal or automation) and decide(self.cfg.get("mode", "ask"), risk) == "deny":
+                return {"error": "Current policy denies this command"}
+            if pinned:
+                self.app.emit({"t": "ui", "action": "focus_tab", "tab": pinned[0][0].id})
         t0 = time.time()
         try:
             args.pop("reason", None)
@@ -568,9 +650,16 @@ class Agent:
             raise ValueError(f"tab '{key}' not found. Use list_tabs / open_session first.")
         return t
 
-    async def _exec(self, tab: str | None, command: str, timeout: float = 60, visible: bool = False) -> dict:
-        t = self._tab(tab)
-        res = await self.app.tabs.exec(t, command, timeout, visible)
+    async def _exec(self, tab: str | None, command: str, timeout: float = 60) -> dict:
+        result = await self._call_tool({"id": "expanded", "name": "run_command",
+                                        "arguments": {"tab": tab or "", "command": command, "timeout": timeout}},
+                                       self.app.masker() if self.cfg.get("mask", True) else None)
+        if result.get("error"):
+            raise ValueError(result["error"])
+        return result
+
+    async def _run_approved(self, t, command, timeout):
+        res = await self.app.tabs.exec(t, command, timeout, visible=True)
         self.run_log.append({"tab": t.title, "host": t.session.get("host"), "command": command,
                              "exit_code": res.get("exit_code"), "time": time.strftime("%H:%M:%S")})
         rem = getattr(self.app, "remember", None)
@@ -730,32 +819,12 @@ class Agent:
 
         # ---------------- commands & screen
         async def run_command(command: str, tab: str = "", timeout: int = 60, visible: bool = False):
-            return await self._exec(tab, command, timeout, visible)
-        add("run_command", "Run a shell command on a tab's host and return stdout/stderr/exit code (SSH uses a separate exec "
-            "channel; visible=true types it into the terminal instead). Local tabs run on this PC.",
+            return await self._run_approved(self._tab(tab), command, timeout)
+        add("run_command", "Run an approved command in the visible terminal. Output combines stdout and stderr.",
             {"command": S, "tab": TAB, "timeout": I, "visible": B}, ["command"], "cmd", run_command)
 
-        def _targets(tabs=None, folder: str = "", selected: bool = False):
-            """Tab ids/titles/session names/1-based indexes, a session folder (e.g. PROD/ALPHA), the tabs the user ticked, or all connected."""
-            conn = [t for t in A.tabs.tabs.values() if t.status == "connected"]
-            if selected:
-                sel = set(A.ui_state.get("selected_tabs") or [])
-                conn = [t for t in conn if t.id in sel] or conn
-            if folder:
-                f = folder.strip("/").lower()
-                conn = [t for t in conn if (t.session.get("folder") or "").lower().startswith(f)]
-            if tabs:
-                out = []
-                for x in tabs:
-                    try:
-                        out.append(self._tab(str(x)))
-                    except Exception:
-                        pass
-                return [t for t in out if t.status == "connected"]
-            return conn
-
         async def run_on_many(command: str, tabs: list | None = None, folder: str = "", selected: bool = False, timeout: int = 60):
-            targets = _targets(tabs, folder, selected)
+            targets = self._targets(tabs, folder, selected)
             if not targets:
                 return {"error": "no connected tabs match"}
             res = await A.multirun([t.id for t in targets], command, timeout, "agent", confirmed=True)
@@ -773,7 +842,7 @@ class Agent:
             {"command": S, "tabs": {"type": "array", "items": S}, "folder": S, "selected": B, "timeout": I}, ["command"], "cmd", run_on_many)
 
         async def select_tabs(tabs: list | None = None, folder: str = "", mode: str = "", all: bool = False, none: bool = False):
-            ids = [] if none else [t.id for t in (A.tabs.tabs.values() if all else _targets(tabs, folder))]
+            ids = [] if none else [t.id for t in (A.tabs.tabs.values() if all else self._targets(tabs, folder))]
             A.ui_state["selected_tabs"] = ids
             A.emit({"t": "ui", "action": "select_tabs", "value": ids, "mode": mode})
             return {"selected": [A.tabs.get(i).title for i in ids], "multi_mode": mode or "unchanged"}
@@ -785,7 +854,7 @@ class Agent:
         async def send_keys(text: str, tab: str = "", enter: bool = True, broadcast: bool = False, tabs: list | None = None,
                             folder: str = "", selected: bool = False):
             if broadcast or tabs or folder or selected:
-                targets = _targets(tabs, folder, selected)
+                targets = self._targets(tabs, folder, selected)
             else:
                 targets = [self._tab(tab)]
             for t in targets:
@@ -873,9 +942,9 @@ class Agent:
             {"pattern": S, "tab": TAB, "timeout": I}, ["pattern"], "read", wait_for_output)
 
         async def run_local_command(command: str, timeout: int = 60):
-            code, out, err, to = await self._io(run_local, command, timeout)
-            self.run_log.append({"tab": "local PC", "host": "localhost", "command": command, "exit_code": code, "time": time.strftime("%H:%M:%S")})
-            return {"exit_code": code, "stdout": _clip(out.decode("utf-8", "replace"), 12000), "stderr": err.decode("utf-8", "replace")[:3000], "timed_out": to}
+            t = await A.open_session({"protocol": "local", "name": "Local · AI"})
+            _focus(t)
+            return await self._run_approved(t, command, timeout)
         add("run_local_command", "Run a command on THIS Windows PC (PowerShell) / local shell.", {"command": S, "timeout": I}, ["command"], "cmd",
             run_local_command, risk=lambda a: "normal" if classify(a.get("command", "")) == "safe" else classify(a.get("command", "")))
 
@@ -909,7 +978,7 @@ class Agent:
             src = command or f"tail -n {int(max_lines)} {_q(path)}"
             if path.endswith(".gz") and not command:
                 src = f"zcat -f {_q(path)} | tail -n {int(max_lines)}"
-            r = await A.tabs.exec(self._tab(tab), src, 180)
+            r = await self._exec(tab, src, 180)
             d = logtools.digest(r.get("stdout", ""))
             d["source"] = command or path
             d["exit_code"] = r.get("exit_code")
@@ -1214,7 +1283,7 @@ class Agent:
             if action == "write":
                 return {"saved": sr.write(name, code)}
             if action == "run":
-                rid = sr.start(name or None, code or None)
+                rid = sr.start(name or None, code, review=True)
                 return await sr.wait(rid, wait)
             return {"error": "action list|read|write|run"}
         add("scripts", "SecureCRT-style Python automation scripts with the `dt` API (dt.open, dt.send, dt.sendline, dt.wait_for, dt.run, "

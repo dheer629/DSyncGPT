@@ -57,6 +57,20 @@
 
   <section id="center">
     <div id="tabbar"></div>
+    <div id="typebar" class="typebar" role="group" aria-label="Active terminal formatting" hidden>
+      <button type="button" data-type="minus" aria-label="Zoom out" title="Zoom out (Ctrl −)">−</button>
+      <output aria-live="polite"></output>
+      <button type="button" data-type="plus" aria-label="Zoom in" title="Zoom in (Ctrl +)">+</button>
+      <select aria-label="Terminal font" title="Fixed-width fonts keep terminal columns aligned">
+        <option value="">Session font</option><option>Cascadia Mono</option><option>Consolas</option>
+        <option>Lucida Console</option><option>Courier New</option><option>DejaVu Sans Mono</option>
+      </select>
+      <button type="button" data-type="bold" aria-label="Bold" title="Bold"><b>B</b></button>
+      <button type="button" data-type="italic" aria-label="Italic" title="Italic"><i>I</i></button>
+      <button type="button" data-type="underline" aria-label="Underline" title="Underline"><u>U</u></button>
+      <button type="button" data-type="reset" title="Restore session typography">Reset</button>
+      <button type="button" data-type="read" title="Read selected text or recent output on a page">Page view</button>
+    </div>
     <div id="hotbar" role="toolbar" aria-label="Hot buttons"></div>
     <div id="terms" class="view-tabs">
       <div id="empty" class="empty">
@@ -159,7 +173,7 @@
       <div class="rp-head">
         <b>&#10022; DVSynq Brain</b>
         <select id="agent-mode" title="DVSynq Agents approval mode">
-          <option value="readonly">Read-only</option><option value="ask">Ask before changes</option><option value="auto">Auto (dangerous asks)</option>
+          <option value="readonly">Read-only</option><option value="ask">Ask before changes</option><option value="auto">Auto · CLI asks</option>
         </select>
         <span class="grow"></span>
         <button class="icon" id="agent-history" title="Conversation history">&#128338;</button>
@@ -177,7 +191,8 @@
       </div>
       <form id="agent-form">
         <div id="agent-atts"></div>
-        <textarea id="agent-input" rows="3" placeholder="Ask the agent… attach logs, screenshots (Ctrl+V), PDFs, configs. Enter = send, Shift+Enter = new line"></textarea>
+        <div id="spelling" role="status" hidden></div>
+        <textarea lang="en" spellcheck="true" autocorrect="on" aria-label="Message DVSynq Brain" id="agent-input" rows="3" placeholder="Ask the agent… attach logs, screenshots (Ctrl+V), PDFs, configs. Enter = send, Shift+Enter = new line"></textarea>
         <div class="row">
           <label class="btn" title="Attach files (any type) - or drag &amp; drop / paste screenshots"><input type="file" id="agent-file" multiple hidden>&#128206;</label>
           <button class="btn" type="button" id="agent-attach-term" title="Attach the active terminal's output (selection or last 2000 lines)">&#8862; term</button>
@@ -301,6 +316,7 @@
 <script src="/static/vendor/addon-search.js"></script>
 <script src="/static/vendor/addon-web-links.js"></script>
 <script src="/static/layout.js"></script>
+<script src="/static/reading.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/modules.js"></script>
 <script src="/static/multitab.js"></script>

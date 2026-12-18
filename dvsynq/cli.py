@@ -400,20 +400,22 @@ class ConsoleBrain:
             self.done.set_result(ok)
 
     async def approve(self, ev: dict) -> None:
-        cmd = (ev.get("args") or {}).get("command") or json.dumps(ev.get("args") or {})[:300]
+        cmd = (ev.get("args") or {}).get("command") or json.dumps(ev.get("args") or {})
         risk = ev.get("risk", "")
         out(c("red" if risk == "dangerous" else "yellow", f"\n  APPROVAL NEEDED ({risk}): {ev.get('title') or ev.get('tool')}"))
+        for target in ev.get("targets", []):
+            out(f"    Target: {target}")
         out(f"    $ {cmd}")
         for w in ev.get("impact") or []:
             out(c("yellow", f"    ! {w}"))
         if ev.get("reason"):
             out(c("dim", f"    why: {ev['reason']}"))
-        if self.auto_yes and risk != "dangerous":
+        if self.auto_yes and risk != "dangerous" and not ev.get("terminal"):
             out(c("dim", "    approved (--yes)"))
             self.h.core.agent.answer_approval(ev["id"], True)
             return
         if not sys.stdin or not sys.stdin.isatty():
-            out(c("dim", "    rejected (no console to ask - use the window, or --yes for non-dangerous steps)"))
+            out(c("dim", "    rejected (no interactive console to ask - use the window)"))
             self.h.core.agent.answer_approval(ev["id"], False)
             return
         ans = await asyncio.get_running_loop().run_in_executor(None, input, "    approve? [y/N] ")
@@ -572,7 +574,7 @@ def parser() -> argparse.ArgumentParser:
         p.add_argument("-s", "--session", action="append", help="open this session first (repeatable)")
         p.add_argument("-a", "--attach", action="append", help="attach a file (log, screenshot, PDF ...)")
         p.add_argument("--mode", choices=["readonly", "ask", "auto"], default=None)
-        p.add_argument("-y", "--yes", action="store_true", help="approve non-dangerous changes without asking")
+        p.add_argument("-y", "--yes", action="store_true", help="approve non-dangerous non-terminal changes without asking")
     p = sub.add_parser("history", help="DVSynq Memory command history")
     p.add_argument("query", nargs="*")
     p.add_argument("--source", default="")
