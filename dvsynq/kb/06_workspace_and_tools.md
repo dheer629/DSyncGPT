@@ -1,5 +1,28 @@
 # Workspace layout, hot-button toolbar and Notepad++-style tools
 
+## Windows keyboard shortcuts
+
+Press **Ctrl+/** for a searchable guide. In the desktop app, select **Edit → Pass Ctrl keys to shell** to restore terminal control sequences for shell editors. Browsers may reserve shortcuts such as Ctrl+W and Ctrl+T.
+
+| Keys | Action |
+|---|---|
+| Ctrl+F, Ctrl+H | Find, replace. In a terminal, Replace opens a separate editable copy with Copy and Save actions. |
+| F3, Shift+F3 | Next or previous match, wrapping at either end |
+| Ctrl+Shift+H | Show the all-tabs search field even when the toolbar is hidden. Enter lists results. |
+| F4, Shift+F4 | Next or previous result in the Search panel |
+| Ctrl+G | Go to a line in output or an editor |
+| Ctrl+N, Ctrl+T, Ctrl+O | New session, quick connect, open a text file |
+| Ctrl+S | Save terminal output, the current file or the editable copy |
+| Ctrl+Tab, Ctrl+Shift+Tab | Next or previous tab. Ctrl+PgDn and Ctrl+PgUp also work. |
+| Ctrl+1 through Ctrl+8, Ctrl+9 | Jump to a numbered tab or the last tab |
+| Ctrl+W, Ctrl+F4 | Close the active terminal using its confirmation setting |
+| Ctrl+A, Ctrl+C, Ctrl+V | Select all, copy selection, paste. Ctrl+C without a terminal selection sends an interrupt. |
+| Ctrl+X, Ctrl+Z, Ctrl+Y | Cut, undo and redo in editable fields |
+| Ctrl+plus, Ctrl+minus, Ctrl+0 | Adjust terminal size or reset just the zoom |
+| Ctrl+comma | Settings |
+
+Search supports case, whole words, match counts and JavaScript regular expressions. Enable Regex to use capture groups such as `$1` in a replacement. Escape dismisses search. The existing Ctrl+Shift+F shortcut still finds text in the active terminal.
+
 ## Dockable workspace
 - Every component is a panel: Sessions, Tunnels, Snippets, Tools, AI Agent, SFTP, Knowledge base, Documents and Search results.
 - **Resize:** drag the thin splitter between a dock and the terminals, or between two stacked panes. Double-click a splitter to restore its default size.

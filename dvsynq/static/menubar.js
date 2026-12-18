@@ -14,8 +14,8 @@ const curTab = () => S.active && S.tabs.get(S.active);
 function cycleTab(d) { if (!S.order.length) return; const i = S.order.indexOf(S.active); activate(S.order[(i + d + S.order.length) % S.order.length]); }
 const MENUS = {
   file: () => [
-    ["New session…   Ctrl+Shift+N", () => editSession({})],
-    ["Quick connect   Ctrl+Shift+T", () => $("#qc-target").focus()],
+    ["New session…   Ctrl+N", () => editSession({})],
+    ["Quick connect   Ctrl+T", () => $("#qc-target").focus()],
     "-",
     ["⤓ Import sessions / restore configuration…   Ctrl+Shift+I", () => importDlg()],
     ["⤒ Export configuration (backup)…   Ctrl+Shift+X", () => exportDlg()],
@@ -23,10 +23,11 @@ const MENUS = {
     ["Credential vault…", () => identitiesDlg()],
     ["Session layouts…", () => layoutsDlg()],
     ["Session logs…", () => logsDlg()],
-    ["Save tab output to file", () => saveOutput()],
+    ["Open text file…   Ctrl+O", () => $("#tw-file",textWorkbench("").el).click()],
+    ["Save tab output to file   Ctrl+S", () => saveOutput()],
     ["Open data folder", () => tool("datadir")],
     "-",
-    ["Settings…", () => settingsDlg()],
+    ["Settings…   Ctrl+,", () => settingsDlg()],
   ],
   edit: () => {
     const t = curTab();
@@ -34,9 +35,14 @@ const MENUS = {
     return [
       ["Copy   Ctrl+Shift+C", need(t => clipWrite(t.term.getSelection()))],
       ["Paste   Ctrl+Shift+V", need(t => pasteInto(t))],
-      ["Select all", need(t => t.term.selectAll())],
+      ["Select all   Ctrl+A", need(t => t.term.selectAll())],
       "-",
-      ["Find in this tab…   Ctrl+Shift+F", need(t => findBox(t))],
+      ["Find…   Ctrl+F", need(t => findBox(t))],
+      ["Replace in copy…   Ctrl+H", need(t => SearchUI.open(true,t))],
+      ["Find next   F3", () => SearchUI.step(false)],
+      ["Find previous   Shift+F3", () => SearchUI.step(true)],
+      ["Go to line…   Ctrl+G", SearchUI.goToLine],
+      [ck(shellKeys()) + "Pass Ctrl keys to shell", toggleShellKeys],
       ["Find in all tabs…   Ctrl+Shift+H", () => { if (!L.hotbar) toggleBar("hotbar"); globalShortcutsExtra.h(); }],
       ["Toggle bookmark   Ctrl+F2", () => toggleBookmark()], ["List bookmarks", () => listBookmarks()],
       "-",
@@ -49,7 +55,7 @@ const MENUS = {
     const t = curTab(), i = t && t.info;
     const need = f => () => t ? f(t) : toast("Open a session first", "warn");
     return [
-      ["New session…   Ctrl+Shift+N", () => editSession({})],
+      ["New session…   Ctrl+N", () => editSession({})],
       ["Change Settings…   Ctrl+Shift+O", need(t => tabSettings(t))],
       ["Tunnels / port forwarding…", need(t => tabSettings(t, "tunnels"))],
       ["Check tunnels   Ctrl+Shift+U", need(t => checkTunnels(t))],
@@ -65,7 +71,7 @@ const MENUS = {
       ["Start logging", need(async t => { const r = await tabAction(t.id, "log_start"); r && toast("Logging to " + r.file, "ok"); })],
       ["Stop logging", need(t => tabAction(t.id, "log_stop"))],
       "-",
-      ["Close tab   Ctrl+Shift+W", need(t => closeTab(t.id))],
+      ["Close tab   Ctrl+W", need(t => closeTab(t.id))],
     ];
   },
   window: () => [
@@ -130,7 +136,7 @@ const MENUS = {
   ],
   help: () => [
     ["User guide   F1", () => tool("help")],
-    ["Keyboard shortcuts", () => tool("help")],
+    ["Keyboard shortcuts   Ctrl+/", shortcutGuide],
     ["Command palette   Ctrl+Shift+P", () => palette()],
     "-",
     ["Releases and updates on GitHub", () => post("/api/open_url", { url: "https://github.com/dheer629/DVSynq/releases/latest" }).catch(e => toast(e.message, "err"))],

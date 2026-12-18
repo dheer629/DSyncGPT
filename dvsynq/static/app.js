@@ -257,6 +257,7 @@ function fitTab(t) {
 }
 function removeTab(id) {
   const t = S.tabs.get(id); if (!t) return;
+  if (S.active === id && !$("#modal-root .overlay")) SearchUI.close(false);
   t.term.dispose(); t.wrap.remove(); S.tabs.delete(id); S.order = S.order.filter(x => x !== id); clearTimeout(S._liveT); S._liveT = setTimeout(renderSessions, 150);
   if (S.active === id) activate(S.order[S.order.length - 1] || null);
   if (S.sftp.tab === id) { S.sftp.tab = null; renderSftp(); }
@@ -268,6 +269,7 @@ function markActivity(id) {            // background tab got new output: a small
 function activate(id) {
   if (!id || !S.tabs.has(id)) { S.active = null; document.title = "DVSynq AI"; renderTabbar(); layoutView(); renderStatus(); sendUI(); return; }
   const prev = S.active;
+  if (prev !== id && !$("#modal-root .overlay")) SearchUI.close(false);
   S.active = id;
   if (prev && prev !== id) S.prevActive = prev;
   const t = S.tabs.get(id);
@@ -864,7 +866,7 @@ function termMenu(e, t) {
   menu(e, [
     ["Copy", () => clipWrite(sel)], ["Paste", () => pasteInto(t)],
     ["Explain selection with AI", () => explainSelection()],
-    ["Find… (Ctrl+Shift+F)", () => findBox(t)], ["Select all", () => t.term.selectAll()], ["Clear scrollback", () => t.term.clear()],
+    ["Find… (Ctrl+F)", () => findBox(t)], ["Replace in copy… (Ctrl+H)", () => SearchUI.open(true,t)], ["Select all", () => t.term.selectAll()], ["Clear scrollback", () => t.term.clear()],
     ["Send Ctrl+C", () => wsSend({ t: "in", tab: t.id, d: "\x03" })],
     "-",
     ["Change Settings…", () => tabSettings(t)],
@@ -877,16 +879,7 @@ async function pasteInto(t) {
     t.term.paste(txt);
   } catch (e) { toast("Clipboard read blocked - use Ctrl+Shift+V", "warn"); }
 }
-function findBox(t) {
-  $(".search-box")?.remove();
-  const b = document.createElement("div"); b.className = "search-box";
-  b.innerHTML = `<input placeholder="Find (regex)" size="22"><button class="icon">↑</button><button class="icon">↓</button><button class="icon">✕</button>`;
-  t.wrap.append(b);
-  const inp = $("input", b), [up, dn, x] = $$("button", b), o = { regex: true, caseSensitive: false, decorations: { matchOverviewRuler: "#d29922", activeMatchColorOverviewRuler: "#f85149", matchBackground: "#614d00", activeMatchBackground: "#a40e26" } };
-  inp.onkeydown = e => { if (e.key === "Enter") (e.shiftKey ? t.search.findPrevious(inp.value, o) : t.search.findNext(inp.value, o)); if (e.key === "Escape") b.remove(); };
-  up.onclick = () => t.search.findPrevious(inp.value, o); dn.onclick = () => t.search.findNext(inp.value, o); x.onclick = () => { t.search.clearDecorations(); b.remove(); };
-  inp.focus();
-}
+function findBox(t) { SearchUI.open(false,t); }
 
 // ------------------------------------------------------------------ keys
 function keyHandler(e, t) {
@@ -1862,6 +1855,9 @@ function palette() {
     ...(S.state.layouts || []).map(n => ({ label: "Load layout: " + n, k: "layout", fn: () => post("/api/layouts", { action: "load", name: n }) })),
     ...Object.entries(APP_THEMES).map(([k, v]) => ({ label: "Theme: " + v[0], k: "theme", fn: () => setTheme(k) })),
     { label: "View: reset view to the default layout", k: "view Ctrl+Shift+0", fn: resetLayout },
+    { label: "Keyboard shortcuts", k: "Ctrl+/", fn: shortcutGuide },
+    { label: "Find…", k: "Ctrl+F", fn: () => SearchUI.open(false, S.tabs.get(S.active)) },
+    { label: "Replace in copy…", k: "Ctrl+H", fn: () => SearchUI.open(true, S.tabs.get(S.active)) },
     { label: "Find in all tabs…", k: "search Ctrl+Shift+H", fn: () => globalShortcutsExtra.h() },
     { label: "Filter lines (grep output)…", k: "tool Ctrl+Shift+L", fn: () => filterDlg() },
     { label: "Compare tabs (diff)…", k: "tool Ctrl+Shift+K", fn: () => compareDlg() },

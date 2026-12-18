@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/dvsynq.png" width="120" alt="DVSynq AI logo"></p>
 
-# DVSynq AI 1.1.19 — Think. Connect. Command.
+# DVSynq AI 1.1.20 — Think. Connect. Command.
 
 An intelligent terminal for Windows: SSH / Telnet / Serial / local tabs with everything SuperPuTTY does, the best of
 MobaXterm and SecureCRT, and an AI brain that turns plain English into literal commands and runs approval-gated operations.
@@ -8,6 +8,29 @@ Windows-native, local-first, AI-enabled.
 
 **Developer:** Dheeraj Vishwakarma · [LinkedIn](https://www.linkedin.com/in/dheeraj-vishwakarma-61350918)
 *(DVSynq AI was DheerTerm up to 1.3.4. Sessions, vault, knowledge base and settings are migrated automatically.)*
+
+## Windows keyboard shortcuts
+
+Press **Ctrl+/** for a searchable guide. In the desktop app, select **Edit → Pass Ctrl keys to shell** to restore terminal control sequences for shell editors. Browsers may reserve shortcuts such as Ctrl+W and Ctrl+T.
+
+| Keys | Action |
+|---|---|
+| Ctrl+F, Ctrl+H | Find, replace. In a terminal, Replace opens a separate editable copy with Copy and Save actions. |
+| F3, Shift+F3 | Next or previous match, wrapping at either end |
+| Ctrl+Shift+H | Show the all-tabs search field even when the toolbar is hidden. Enter lists results. |
+| F4, Shift+F4 | Next or previous result in the Search panel |
+| Ctrl+G | Go to a line in output or an editor |
+| Ctrl+N, Ctrl+T, Ctrl+O | New session, quick connect, open a text file |
+| Ctrl+S | Save terminal output, the current file or the editable copy |
+| Ctrl+Tab, Ctrl+Shift+Tab | Next or previous tab. Ctrl+PgDn and Ctrl+PgUp also work. |
+| Ctrl+1 through Ctrl+8, Ctrl+9 | Jump to a numbered tab or the last tab |
+| Ctrl+W, Ctrl+F4 | Close the active terminal using its confirmation setting |
+| Ctrl+A, Ctrl+C, Ctrl+V | Select all, copy selection, paste. Ctrl+C without a terminal selection sends an interrupt. |
+| Ctrl+X, Ctrl+Z, Ctrl+Y | Cut, undo and redo in editable fields |
+| Ctrl+plus, Ctrl+minus, Ctrl+0 | Adjust terminal size or reset just the zoom |
+| Ctrl+comma | Settings |
+
+Search supports case, whole words, match counts and JavaScript regular expressions. Enable Regex to use capture groups such as `$1` in a replacement. Escape dismisses search. The existing Ctrl+Shift+F shortcut still finds text in the active terminal.
 
 ## DVSynq AI 1.1.19
 
@@ -61,7 +84,7 @@ Windows-native, local-first, AI-enabled.
 | Local database | `dvsynq.db` (SQLite command history) |
 | Brand colours | Midnight Black `#07090D`, Electric Cyan `#00E5FF`, Neon Violet `#A855F7` |
 | Logo | DV monogram (blue D, orange V) with a white terminal prompt and green network nodes on a black tile with a white rim |
-| Version | 1.1.19 |
+| Version | 1.1.20 |
 | Architecture | Windows-native, local-first, AI-enabled |
 
 ## Command line

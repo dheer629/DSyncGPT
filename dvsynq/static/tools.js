@@ -84,7 +84,7 @@ function renderHotbar() {
   hb.innerHTML = HOT.map(h => {
     if (h[0] === "grp") return `<span class="hb-sep" title="${h[1]}"></span>`;
     if (h[0] === "find") return `<span class="hb-find" role="search">
-        <input id="hb-q" placeholder="Find in all tabs…  (Ctrl+Shift+H)" spellcheck="false" autocomplete="off" title="Enter = Find all (results panel), Shift+Enter = find next in active tab">
+        <input id="hb-q" placeholder="Find in all tabs…  (Ctrl+Shift+H)" spellcheck="false" autocomplete="off" title="Enter = Find all (results panel), Shift+Enter = find previous in active tab">
         <button class="hbt tog ${findOpts.mc ? "on" : ""}" data-fo="mc" title="Match case">Aa</button>
         <button class="hbt tog ${findOpts.ww ? "on" : ""}" data-fo="ww" title="Whole word">W</button>
         <button class="hbt tog ${findOpts.regex ? "on" : ""}" data-fo="regex" title="Regular expression">.*</button>
@@ -107,7 +107,7 @@ function renderHotbar() {
   $("#hb-findnext").onclick = () => findStep(1);
   $("#hb-findprev").onclick = () => findStep(-1);
   $("#hb-more").onclick = e => menu(e, [
-    ["🔎 Find in all tabs (Ctrl+Shift+H)", () => $("#hb-q").focus()], ["⧩ Filter lines… (Ctrl+Shift+L)", filterDlg],
+    ["🔎 Find in all tabs (Ctrl+Shift+H)", () => SearchUI.allTabs()], ["⧩ Filter lines… (Ctrl+Shift+L)", filterDlg],
     ["⇋ Compare tabs… (Ctrl+Shift+K)", compareDlg], ["Tт Text workbench… (Ctrl+Shift+Y)", () => textWorkbench()], [".* Regex tester…", () => regexDlg()],
     "-", ["🔖 Toggle bookmark (Ctrl+F2)", toggleBookmark], ["☰ List bookmarks", listBookmarks], ["Clear all bookmarks", clearBookmarks],
     "-", ["📜 Session logs…", logsDlg], ["🧾 Scripts…", scriptsDlg], ["📋 New MOP", newMop],
@@ -192,12 +192,12 @@ document.addEventListener("click", e => {
   })[a.dataset.sr]();
 });
 document.addEventListener("keydown", e => {   // F4 / Shift+F4 = next / previous result (Notepad++)
-  if (e.key !== "F4" || !S.searches.length) return;
+  if (e.key !== "F4" || e.ctrlKey || e.metaKey || e.altKey || $("#modal-root .overlay") || !S.searches.length) return;
   const all = $$(".sr-search:not(.collapsed) .sr-hit"); if (!all.length) return;
   const i = all.findIndex(x => x.classList.contains("sel"));
-  const n = all[(i + (e.shiftKey ? -1 : 1) + all.length) % all.length];
-  e.preventDefault(); n.scrollIntoView({ block: "nearest" }); n.click();
-});
+  const n = all[i < 0 ? (e.shiftKey ? all.length - 1 : 0) : (i + (e.shiftKey ? -1 : 1) + all.length) % all.length];
+  e.preventDefault(); e.stopImmediatePropagation(); n.scrollIntoView({ block: "nearest" }); n.click();
+}, true);
 
 // ------------------------------------------------------------------ Mark all
 function markAll(q = $("#hb-q").value, o = findOpts, quiet = false) {
@@ -524,6 +524,6 @@ function diagnoseTab() {
 renderHotbar();
 renderResults();
 Object.assign(globalShortcutsExtra, {
-  h: () => { const q = $("#hb-q"); const s = S.tabs.get(S.active)?.term.getSelection(); if (s && !s.includes("\n")) q.value = s.trim(); q.focus(); q.select(); },
+  h: () => SearchUI.allTabs(),
   l: () => filterDlg(), k: () => compareDlg(), y: () => textWorkbench(),
 });

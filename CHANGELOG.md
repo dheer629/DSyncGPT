@@ -1,5 +1,11 @@
 # Changelog
 
+## DVSynq AI 1.1.20
+
+- Restored Ctrl+Shift+H in minimal mode, added Windows shortcuts and a searchable keyboard guide.
+- Added Find and Replace in editable text and isolated copies of terminal output.
+- Kept terminal shortcuts available through the Edit menu and preserved the original Ctrl+Shift bindings.
+
 ## DVSynq AI 1.1.19
 
 - Use **− / +** or **Ctrl − / Ctrl +** on the active tab. Choose a fixed-width font, toggle **B**, *I* or underline, or use **Reset** to restore the session settings. These changes last for the life of the tab.

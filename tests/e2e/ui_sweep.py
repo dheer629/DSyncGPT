@@ -404,17 +404,38 @@ async def run(out: Path):
             S(r, "builder filled placeholder and ran it (real svc-b.log)", await W.wait_text(W.t1, "schema version mismatch"))
         await W.step("Command builder snippet with {{placeholder}} choices", s_builder)
 
+        async def s_windows_search(r):
+            await W.js("() => { if (L.hotbar) toggleBar('hotbar'); S.tabs.get(S.active).term.focus(); }")
+            await pg.keyboard.press("Control+Shift+h")
+            S(r, "Find all reveals a hidden toolbar", await pg.is_visible("#hb-q") and
+              await W.js("document.activeElement.id === 'hb-q' && findOpts.scope === 'all'"))
+            await pg.keyboard.press("Escape")
+            await pg.keyboard.press("Control+f")
+            await pg.fill("#fr-query", "mismatch")
+            await pg.keyboard.press("F3")
+            S(r, "F3 selects text in the terminal", await W.js("S.tabs.get(S.active).term.getSelection()") == "mismatch")
+            await pg.keyboard.press("Control+h")
+            await pg.fill("#fr-with", "replaced")
+            await pg.click("[data-op=replaceAll]")
+            S(r, "Replace all edits only the copy", "replaced" in await pg.input_value("#search-copy")
+              and await W.js("bufferText(S.tabs.get(S.active)).includes('mismatch')"))
+            await pg.keyboard.press("Control+z")
+            S(r, "Undo restores the copy", "mismatch" in await pg.input_value("#search-copy"))
+            await pg.keyboard.press("Escape")
+            await pg.keyboard.press("Escape")
+        await W.step("Windows search shortcuts in a terminal and scratch copy", s_windows_search)
+
         async def s_find(r):
             await pg.click(".tw.active .xterm")
             await pg.keyboard.press("Control+Shift+F")
-            await pg.fill(".search-box input", "mismatch")
-            await pg.press(".search-box input", "Enter")
+            await pg.fill("#fr-query", "mismatch")
+            await pg.press("#fr-query", "Enter")
             await pg.wait_for_timeout(300)
             S(r, "find box opened", await pg.is_visible(".search-box"))
         await W.step("Find in scrollback (Ctrl+Shift+F)", s_find)
 
         async def s_macro(r):
-            await pg.press(".search-box input", "Escape")
+            await pg.press("#fr-query", "Escape")
             await pg.click(f"#tabbar .tab[data-tid='{W.t1}']", button="right")
             await pg.click("#ctxmenu >> text=● Record macro")
             await W.type_term("echo MACRO_OK\r")

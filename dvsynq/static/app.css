@@ -183,7 +183,6 @@ h4.sub{margin:12px 4px 4px;color:var(--mut);font-size:11px;text-transform:upperc
 .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--mut);padding:30px}
 .empty .big{display:none;font:700 64px var(--mono);background:linear-gradient(135deg,var(--acc),var(--acc2));-webkit-background-clip:text;color:transparent}
 #terms:not(.view-tabs) .empty{display:none}
-.search-box{position:absolute;top:6px;right:14px;z-index:5;display:flex;gap:4px;background:var(--bg2);border:1px solid var(--bd);border-radius:6px;padding:4px}
 #buttonbar{flex:none;display:flex;gap:4px;padding:3px 6px;background:var(--bg2);border-top:1px solid var(--bd);overflow-x:auto;min-height:0}
 #buttonbar:empty{display:none}
 #buttonbar button{font-size:11.5px;padding:3px 9px}
@@ -649,3 +648,19 @@ html.ui-minimal .tree .item .proto.ssh{display:none}
 #spelling:not([hidden]){display:flex;gap:4px;flex-wrap:wrap;padding:3px 0}
 #spelling button{color:var(--fg);border-bottom:2px solid var(--acc);min-height:28px}
 .review-target{padding:6px 0;overflow-wrap:anywhere;font-weight:600}
+
+/* Reflow alongside the compact terminal and inside existing editor dialogs. */
+.search-box{flex:none;padding:7px 9px;background:var(--bg2);border-bottom:1px solid var(--bd);font:13px var(--font);color:var(--fg);max-height:38vh;overflow:auto}
+.fr-row:not([hidden]){display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fr-row+.fr-row{margin-top:6px}
+.fr-row>input{flex:1 1 140px;min-width:95px;max-width:100%;font:13px var(--mono)}
+.fr-row label{display:inline-flex;align-items:center;gap:3px;font-size:12px;cursor:pointer}
+.fr-row output{margin-left:auto;overflow-wrap:anywhere}
+.fr-row .btn{min-height:28px}
+.fr-row :focus-visible,.hb-find:focus-within{outline:2px solid var(--fg);outline-offset:1px}
+#search-copy{display:block;width:100%;height:45vh;margin-top:8px;white-space:pre;overflow:auto;resize:vertical}
+#hotbar .hb-find{max-width:100%;flex-wrap:wrap}
+#hotbar #hb-q{flex:1 1 125px;min-width:75px}
+.key-guide input{width:100%;position:sticky;top:0;background:var(--bg)}
+.key-guide td:first-child{width:38%}
+.key-guide kbd{color:var(--fg);white-space:normal}
