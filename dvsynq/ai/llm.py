@@ -47,7 +47,9 @@ def _anthropic_parts(content):
 
 class LLMClient:
     def __init__(self, provider: str, base_url: str, api_key: str | None, model: str, temperature: float = 0.2,
-                 proxy: str = "", ca_file: str = "", timeout: float = 300, max_tokens: int = 0):
+                 proxy: str = "", ca_file: str = "", timeout: float = 300, max_tokens: int = 0, browser=None):
+        self.browser = browser
+        self.project = ""
         self.provider = provider
         self.base_url = base_url.rstrip("/")
         self.api_key = (api_key or "").strip() or None
@@ -62,11 +64,23 @@ class LLMClient:
             ctx.load_verify_locations(ca_file)
             self.ssl = ctx
 
+    async def _authorize(self):
+        if self.browser:
+            from .browser_auth import access, endpoint_ok
+            if not endpoint_ok(self.provider, self.base_url):
+                raise LLMError("Browser credentials require an official endpoint.")
+            store, account = self.browser
+            self.api_key, self.project = await access(store, self.provider, account)
+
     def _session(self) -> aiohttp.ClientSession:
         return aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=self.timeout), trust_env=True)
 
     async def chat(self, messages: list[dict], tools: list[dict] | None = None, max_tokens: int | None = None,
                    on_delta: DeltaCb | None = None, stop: Callable[[], bool] | None = None) -> dict:
+        await self._authorize()
+        if self.browser and self.provider == "openai":
+            from .plan import chat
+            return await chat(self, messages, tools, on_delta, stop)
         if not self.base_url:
             raise LLMError("No base URL configured for the AI provider (Settings → AI).")
         # an explicit answer budget: with none, OpenRouter reserves the model's maximum (e.g. 65,536 tokens) and refuses
@@ -94,7 +108,7 @@ class LLMClient:
         for attempt in range(4):
             try:
                 async with self._session() as s:
-                    async with s.post(url, headers=headers, json=body, proxy=self.proxy, ssl=self.ssl) as r:
+                    async with s.post(url, headers=headers, json=body, allow_redirects=False, proxy=self.proxy, ssl=self.ssl) as r:
                         txt = await r.text()
                         if r.status in self.RETRY_STATUS and attempt < 3:
                             last = LLMError(f"{self.provider} HTTP {r.status}: {txt[:300]}")
@@ -110,7 +124,9 @@ class LLMClient:
 
     def _check(self, status: int, txt: str) -> dict:
         if status in (401, 403):
-            hint = "check the API key" if status == 401 else "check project, model and endpoint permissions"
+            hint = "sign in again" if self.browser else "check the API key"
+            if status == 403:
+                hint = "check project, model and endpoint permissions"
             raise LLMError(f"{self.provider} HTTP {status}: {hint} for this provider.")
         if self.api_key and status >= 400:
             txt = txt.replace(self.api_key, "[redacted]")
@@ -128,10 +144,12 @@ class LLMClient:
     # ------------------------------------------------------------------ OpenAI-compatible
     def _oa_headers(self) -> dict:
         headers = {"Content-Type": "application/json"}
-        if self.api_key and self.provider == "azure":
+        if self.api_key and self.provider == "azure" and not self.browser:
             headers["api-key"] = self.api_key
         elif self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
+        if self.browser and self.provider == "gemini":
+            headers["x-goog-user-project"] = self.project
         if self.provider == "openrouter":
             headers["HTTP-Referer"] = "https://github.com/dheer629/DSyncGPT"
             headers["X-Title"] = "DVSynq"
@@ -169,7 +187,7 @@ class LLMClient:
         finish = ""
         async with self._session() as s:
             try:
-                ctx = s.post(self.base_url + "/chat/completions", headers=self._oa_headers(), json=body,
+                ctx = s.post(self.base_url + "/chat/completions", headers=self._oa_headers(), json=body, allow_redirects=False,
                              proxy=self.proxy, ssl=self.ssl)
                 r = await ctx.__aenter__()
             except aiohttp.ClientConnectionError as e:
@@ -318,17 +336,19 @@ class LLMClient:
                 "usage": data.get("usage", {}), "finish_reason": data.get("stop_reason", "")}
 
     async def list_models(self) -> list[dict]:
-        headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
-        if self.provider == "azure":
-            headers = {"api-key": self.api_key or ""}
+        await self._authorize()
+        headers = self._oa_headers()
         if self.provider == "anthropic":
             headers = {"x-api-key": self.api_key or "", "anthropic-version": "2023-06-01"}
         url = self.base_url + "/models"
         async with self._session() as s:
-            async with s.get(url, headers=headers, proxy=self.proxy, ssl=self.ssl) as r:
+            async with s.get(url, headers=headers, allow_redirects=False, proxy=self.proxy, ssl=self.ssl) as r:
                 if r.status >= 400:
                     self._check(r.status, await r.text())
                 d = await r.json(content_type=None)
+        if self.browser and self.provider == "openai":
+            return [dict(id=m["slug"], name=m.get("display_name") or m["slug"], tools=True)
+                    for m in d.get("models", []) if m.get("visibility") == "list" and m.get("slug")]
         items = d.get("data") or d.get("models") or []
         out = []
         for i in items:

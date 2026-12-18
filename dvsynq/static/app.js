@@ -54,6 +54,7 @@ function onEvent(m) {
     case "need_password": if (m.inline) { const t = S.tabs.get(m.tab); if (t) { activate(m.tab); t.term.focus(); } } else askPassword(m); break;
     case "sessions": S.state.sessions = m.data; renderSessions(); break;
     case "identities": S.state.identities = m.data; break;
+    case "browser_auth": $("#a-prov")?.dispatchEvent(new CustomEvent("account", {detail: m})); break;
     case "settings": S.settings = m.settings; applySettings(); break;
     case "tunnels": refreshTunnels(); break;
     case "snippets": reloadState(["snippets"]); break;
@@ -1773,7 +1774,30 @@ function settingsDlg() {
     <div id="hl-rows">${hl}</div><button class="btn" id="hl-add">+ Rule</button></div>
   <div class="mtab" data-mt="ai"><div class="form">
     <label for="a-prov">Provider</label><select id="a-prov">${provs.map(p => `<option ${p === ai.provider ? "selected" : ""}>${p}</option>`).join("")}</select>
-    <label for="a-key">API key</label><div style="display:flex;gap:6px"><input id="a-key" type="password" autocomplete="off" placeholder="${ai.has_key ? "saved (" + ai.key_source + ") - leave empty to keep" : "paste key"}"><button class="btn" id="a-keyclear" type="button">Clear</button><button class="btn primary" id="a-orsign" type="button" title="Sign in in your browser (OAuth PKCE) - no key copy/paste">Sign in with OpenRouter</button></div>
+    <label>Browser</label><div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <button class="btn primary" id="a-orsign" type="button" title="Sign in in your browser (OAuth PKCE) - no key copy/paste">Sign in with OpenRouter</button>
+        <button type="button" class="btn primary" id="a-login"></button>
+        <button type="button" class="btn" id="a-portal"></button>
+        <button type="button" class="btn" id="a-router-option">Switch to OpenRouter for browser sign-in</button>
+        <button type="button" class="btn" id="a-logout">Sign out</button>
+      </div>
+      <div id="a-accounts" class="hidden" style="margin-top:6px"><select id="a-account" aria-label="ChatGPT registration"></select>
+        <button type="button" class="btn" id="a-switch">Use account</button></div>
+      <details id="a-registration" class="hidden" style="margin-top:6px">
+        <summary>Desktop app registration</summary>
+        <p id="a-instructions" class="small"></p>
+        <button type="button" class="btn" id="a-import-client">Load Google Desktop JSON…</button>
+        <input type="file" id="a-client-file" class="hidden" accept=".json,application/json">
+        <input id="a-client" aria-label="Application client ID" placeholder="Application client ID" autocomplete="off">
+        <input id="a-project" aria-label="Google Cloud project ID" placeholder="Google Cloud project ID">
+        <input id="a-secret" aria-label="Google Desktop client secret" placeholder="Desktop client secret" type="password" autocomplete="off">
+        <input id="a-tenant" aria-label="Microsoft tenant ID" placeholder="Tenant ID or domain (default organizations)">
+        <button class="btn" type="button" id="a-setup">Open registration portal</button>
+      </details>
+      <div id="a-authstate" role="status" class="small" style="margin-top:6px"></div>
+    </div>
+    <label for="a-key">API key</label><div style="display:flex;gap:6px"><input id="a-key" type="password" autocomplete="off" placeholder="${ai.has_key ? "saved (" + ai.key_source + ") - leave empty to keep" : "paste key"}"><button class="btn" id="a-keyclear" type="button">Clear</button></div>
     <span></span><span class="small" id="a-hint" aria-live="polite"></span>
     <label for="a-model">Model</label><div><div style="display:flex;gap:6px"><input id="a-model" value="${esc(ai.model)}" spellcheck="false"><button class="btn" type="button" id="a-models">Browse…</button></div>
       <div id="a-pick" class="hidden"><div style="display:flex;gap:8px;margin-top:4px"><input id="a-mq" placeholder="search words…" style="flex:1"><label class="chk"><input type="checkbox" id="a-free"> free</label><label class="chk"><input type="checkbox" id="a-tools" checked> tools</label></div><div class="modelpick" id="a-mlist"></div></div></div>
@@ -1820,12 +1844,45 @@ function settingsDlg() {
       function selectProvider() {
         invalidate();
         const id = prov.value, profile = S.settings.ai.profiles[id];
+        const google = id === "gemini", azure = id === "azure", signed = !!profile.signed_in;
+        const loginLabels = {openai: "Continue with ChatGPT", gemini: "Sign in with Google", azure: "Sign in with Microsoft"};
+        const toggle = (selector, visible) => $(selector).classList.toggle("hidden", !visible);
+        toggle("#a-login", !!loginLabels[id]);
+        $("#a-login").textContent = loginLabels[id] || "";
+        toggle("#a-portal", id !== "openrouter");
+        toggle("#a-router-option", !loginLabels[id] && id !== "openrouter" && !!profile.env);
+        $("#a-portal").textContent = ["ollama", "lmstudio", "custom"].includes(id) ? "Open setup guide" : "Open API key portal";
+        toggle("#a-logout", signed);
+        toggle("#a-registration", google || azure);
+        $("#a-registration").open = false;
+        toggle("#a-import-client", google);
+        toggle("#a-project", google);
+        toggle("#a-secret", google);
+        toggle("#a-tenant", azure);
+        for (const field of ["client", "project", "secret", "tenant"]) $("#a-" + field).value = "";
+        $("#a-instructions").textContent = google ? "Use a Google Desktop client with the Gemini API enabled. Review the Cloud Platform permission before granting access."
+          : "Register a public desktop client with the redirect http://localhost/oauth/azure/callback and Azure AI access.";
+        const accounts = profile.accounts || [];
+        toggle("#a-accounts", id === "openai" && accounts.length > 0);
+        const picker = $("#a-account");
+        picker.replaceChildren(new Option("Add a ChatGPT account", ""));
+        for (const item of accounts) picker.add(new Option(item.label + (item.id === profile.account ? " · active" : ""), item.id));
+        picker.value = profile.account || "";
+        picker.onchange = () => { $("#a-switch").disabled = !accounts.some(item => item.connected && item.id === picker.value && item.id !== profile.account); };
+        picker.onchange();
+        $("#a-authstate").textContent = signed ? "Browser account connected · sign out to use an API key."
+          : id === "openai" ? "ChatGPT plan access requires an eligible account and consent."
+          : google || azure ? "Requires a registered desktop client. Expand registration below the buttons."
+          : id === "openrouter" ? "Browser sign-in saves an OpenRouter key."
+          : profile.env ? "Sign in on the provider website, then paste an API key here."
+          : "Use the server’s own credentials if required.";
+        key.disabled = signed;
         key.value = "";
         key.placeholder = profile.key_source === "saved" ? "Saved for " + id + " · leave blank to keep"
           : profile.key_source === "env" ? "Using " + profile.env
           : profile.env ? "Enter " + id + " API key" : "Optional if your server requires a key";
         $("#a-orsign").classList.toggle("hidden", id !== "openrouter");
-        $("#a-keyclear").disabled = profile.key_source !== "saved";
+        $("#a-keyclear").disabled = signed || profile.key_source !== "saved";
         url.value = profile.base_url;
         url.placeholder = S.state.providers[id] || (id === "azure" ? "https://RESOURCE.openai.azure.com/openai/v1" : "https://HOST/v1");
         model.value = profile.model;
@@ -1836,9 +1893,66 @@ function settingsDlg() {
           : id === "custom" ? "Set your OpenAI-compatible API base URL in Advanced. Enter a model ID or browse."
           : !profile.env ? "Start the local server and load a model. Browse lists available models."
           : "Enter a key for " + id + " or set " + profile.env + ". Test before saving.";
+        if (signed) {
+          if (!azure) url.value = "";
+          key.placeholder = "Browser session active";
+          $("#a-hint").textContent = azure ? "Use your resource URL and deployment name." : "Use the official endpoint. Browse for a model and test before saving.";
+        }
         if (!S.state.providers[id]) url.closest("details").open = true;
       }
+      $("#a-import-client").onclick = () => $("#a-client-file").click();
+      $("#a-client-file").onchange = guard(async e => {
+        const file = e.target.files[0];
+        e.target.value = "";
+        if (!file || prov.value !== "gemini") return;
+        if (file.size > 65536) throw new Error("Select the Google OAuth Desktop client JSON.");
+        let installed;
+        try { installed = JSON.parse(await file.text()).installed; } catch { /* show a generic error without file content */ }
+        if (!installed?.client_id || !installed.client_secret || !installed.project_id)
+          throw new Error("Select the Google OAuth Desktop client JSON.");
+        if (prov.value !== "gemini" || !prov.isConnected) return;
+        $("#a-client").value = installed.client_id;
+        $("#a-project").value = installed.project_id;
+        $("#a-secret").value = installed.client_secret;
+        $("#a-authstate").textContent = "Desktop registration loaded. Check the project, then sign in with Google.";
+      });
+      $("#a-router-option").onclick = () => {
+        prov.value = "openrouter";
+        selectProvider();
+        $("#a-authstate").textContent = "OpenRouter is a separate service. Sign in, browse its models and check routing and pricing before saving.";
+        $("#a-orsign").focus();
+      };
       prov.onchange = selectProvider;
+      prov.addEventListener("account", ({detail}) => {
+        if (detail.provider !== prov.value) return;
+        if (!detail.ok) { $("#a-authstate").textContent = "Sign-in failed. Check the browser for details."; return; }
+        const previous = [url.value, model.value];
+        selectProvider();
+        if (prov.value === "azure") [url.value, model.value] = previous;
+        if (S.settings.ai.profiles[prov.value].signed_in && prov.value !== "azure") {
+          url.value = "";
+          model.value = "auto";
+        }
+      });
+      async function browserAction(action) {
+        const provider = prov.value, account = $("#a-account").value;
+        const data = {provider, action, account};
+        if (action === "start") {
+          for (const field of ["client", "project", "secret", "tenant"]) data[field] = $("#a-" + field).value;
+          $("#a-secret").value = "";
+        }
+        try {
+          const r = await post("/api/ai/browser", data);
+          if (r.url) toast(action === "start" ? "Complete sign-in in your browser." : "Continue in your browser.", "info", r.url, 12000);
+        } catch (e) {
+          if (prov.isConnected && provider === prov.value) {
+            if (action === "start") $("#a-registration").open = true;
+            $("#a-authstate").textContent = e.message;
+          }
+        }
+      }
+      for (const [button, action] of Object.entries({login:"start", portal:"portal", logout:"disconnect", setup:"setup", switch:"switch"}))
+        $("#a-" + button).onclick = guard(() => browserAction(action));
       selectProvider();
       for (const el of [key, url, model, $("#a-proxy"), $("#a-ca"), $("#a-to"), $("#a-temp"), $("#a-maxtok")])
         el.oninput = invalidate;
@@ -1882,7 +1996,7 @@ function settingsDlg() {
         const models = r.models || [];
         const draw = () => { const words = $("#a-mq").value.toLowerCase().split(/\s+/).filter(Boolean);
           $("#a-mlist").innerHTML = models.filter(m => (!$("#a-free").checked || m.free) && (!$("#a-tools").checked || m.tools) && words.every(w => (m.id + " " + m.name).toLowerCase().includes(w))).slice(0, 400)
-            .map(m => `<div data-m="${esc(m.id)}">${esc(m.id)}${m.free ? " · free" : ""}${m.vision ? " · vision" : ""}${m.context ? " · " + Math.round(m.context / 1000) + "k" : ""}</div>`).join("") || "<div class='muted'>no match</div>"; };
+            .map(m => `<div data-m="${esc(m.id)}">${esc(m.name && m.name !== m.id ? m.name + " · " + m.id : m.id)}${m.free ? " · free" : ""}${m.vision ? " · vision" : ""}${m.context ? " · " + Math.round(m.context / 1000) + "k" : ""}</div>`).join("") || "<div class='muted'>no match</div>"; };
         $("#a-mq").oninput = $("#a-free").onchange = $("#a-tools").onchange = draw;
         $("#a-mq").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("#a-mlist div[data-m]")?.click(); } };
         $("#a-mlist").onclick = e => { if (e.target.dataset.m) { model.value = e.target.dataset.m; invalidate(); } };

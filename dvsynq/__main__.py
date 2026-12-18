@@ -51,7 +51,7 @@ def start_server(port: int, data_dir: str | None = None):
 
     def run():
         asyncio.set_event_loop(loop)
-        runner = web.AppRunner(app)
+        runner = web.AppRunner(app, access_log=None)
         loop.run_until_complete(runner.setup())
         site = web.TCPSite(runner, "127.0.0.1", port)
         loop.run_until_complete(site.start())

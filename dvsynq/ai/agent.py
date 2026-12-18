@@ -206,6 +206,8 @@ class Agent:
         if client.provider == "perplexity":
             return "sonar"
         models = await client.list_models()
+        if client.browser and client.provider == "openai" and models:
+            return models[0]["id"]
         new, tried = "", []
         for cand in rank_models(models, cur, provider=client.provider)[:4]:      # probe: a catalogue entry is only used if it really answers
             client.model = cand
@@ -231,14 +233,21 @@ class Agent:
         profile = st.ai_profile(prov)
         ai = {**self.cfg, **profile, **draft}
         url = (ai.get("base_url") or PROVIDER_DEFAULT_URLS[prov]).strip().rstrip("/")
-        key = (draft.get("api_key") or "").strip() or st.ai_api_key(prov)
+        from .browser_auth import endpoint_ok
+        account = profile.get("account")
+        if profile.get("auth_error"):
+            raise LLMError("Unable to read browser credentials. Check the Windows user and data folder.")
+        if account and not endpoint_ok(prov, url):
+            raise LLMError("Use the official provider endpoint for browser sign-in. For Azure use the resource /openai/v1 URL.")
+        key = None if account else (draft.get("api_key") or "").strip() or st.ai_api_key(prov)
         if draft and not url:
             raise LLMError(f"Set the {prov} base URL under Advanced.")
-        if draft and not key and prov not in ("ollama", "lmstudio", "custom"):
+        if draft and not account and not key and prov not in ("ollama", "lmstudio", "custom"):
             raise LLMError(f"Enter a {prov} API key or set {profile['env']}.")
         return LLMClient(prov, url, key, ai["model"] or "auto",
                          float(ai.get("temperature", 0.2)), proxy=ai.get("proxy", ""), ca_file=ai.get("ca_file", ""),
-                         timeout=float(ai.get("timeout", 300)), max_tokens=int(ai.get("max_tokens") or 0))
+                         timeout=float(ai.get("timeout", 300)), max_tokens=int(ai.get("max_tokens") or 0),
+                         browser=(st, account) if account else None)
 
     def reset(self) -> None:
         self._save_conversation()
@@ -1331,6 +1340,7 @@ class Agent:
         async def settings(patch: dict | None = None):
             if not patch:
                 s = A.store.public_settings()
+                s["ai"].pop("profiles", None)
                 return s
             if "ai" in patch and isinstance(patch["ai"], dict):
                 for protected in ("api_key", "profiles", "base_url", "proxy", "ca_file"):

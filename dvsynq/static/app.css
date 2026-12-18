@@ -251,6 +251,10 @@ body.is-light .approval.dangerous{background:#ffecec}
 .modal .mb{padding:12px 14px;overflow:auto;flex:1}
 .modal .mf{padding:10px 14px;border-top:1px solid var(--bd);display:flex;gap:6px;justify-content:flex-end}
 .form{display:grid;grid-template-columns:150px 1fr;gap:7px 10px;align-items:center}
+#a-registration[open]{display:grid;gap:6px}
+#a-registration summary{cursor:pointer}
+#a-registration button{justify-self:start}
+#a-instructions{margin:0}
 .form label{color:var(--mut);font-size:12px}
 .form .full{grid-column:1/-1}
 .form input,.form select,.form textarea{width:100%}

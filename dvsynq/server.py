@@ -19,6 +19,7 @@ from aiohttp import WSMsgType, web
 
 from . import __version__, brand, importers, transfer as xfer, kube as kubemod, mop as mopmod, nettools, pulse as pulsemod, scp as scpmod
 from .ai.agent import Agent
+from .ai import browser_auth as authn
 from .ai.privacy import Masker, decode_jwt
 from .attachments import AttachmentStore
 from .config import IS_WINDOWS, PROVIDER_DEFAULT_URLS, Store
@@ -54,6 +55,7 @@ class App:
         self.kb = KnowledgeBase(self.store.root)
         self.attachments = AttachmentStore(self.store.root)
         self.oauth: dict = {}
+        self.pending_login = {}
         self.agent = Agent(self)
         (self.store.root / "documents").mkdir(exist_ok=True)
         if self.cli:
@@ -465,6 +467,8 @@ footer{{text-align:center;opacity:.6;font-size:11px;padding:16px}}</style></head
 def build_app(core: App) -> web.Application:
     @web.middleware
     async def auth(request, handler):
+        if request.path in {f"/oauth/{p}/callback" for p in authn.PROVIDERS}:
+            return await handler(request)
         if request.path.startswith("/static/") or request.path in ("/favicon.ico", "/oauth/openrouter/callback") or request.path.startswith("/oauth/openrouter/callback/"):
             return await handler(request)
         tok = request.cookies.get("dt_token") or request.query.get("t") or request.headers.get("X-DT-Token")
@@ -1226,6 +1230,63 @@ def build_app(core: App) -> web.Application:
             return J({"id": core.agent.conv_id})
         return J({"error": "action load|delete|new"})
 
+    def account_event(provider, msg, ok=True):
+        core.emit({"t": "settings", "settings": core.store.public_settings()})
+        core.emit({"t": "browser_auth", "provider": provider, "ok": ok})
+        core.emit({"t": "toast", "level": "ok" if ok else "error", "msg": msg})
+
+    async def provider_browser(req):
+        b = await body(req)
+        provider = b.get("provider")
+        action = b.get("action")
+        if action in ("portal", "setup"):
+            url = (authn.PORTALS if action == "portal" else authn.SETUP).get(provider)
+            if not url:
+                raise web.HTTPBadRequest()
+        elif provider not in authn.PROVIDERS:
+            raise web.HTTPBadRequest()
+        elif action == "start":
+            url = authn.begin(core.store, core.pending_login, provider, req.transport.get_extra_info("sockname")[1], b)
+            for state, flow in core.pending_login.items():
+                if flow["provider"] == provider:
+                    asyncio.get_running_loop().call_later(600, core.pending_login.pop, state, None)
+        elif action in ("disconnect", "switch"):
+            for state, flow in list(core.pending_login.items()):
+                if flow["provider"] == provider:
+                    core.pending_login.pop(state)
+            if action == "disconnect":
+                msg = await authn.disconnect(core.store, provider)
+            else:
+                async with authn.locked(core.store, provider):
+                    db = authn.read(core.store, provider)
+                    if provider != "openai" or not db.get("accounts", {}).get(b.get("account"), {}).get("access_token"):
+                        raise web.HTTPBadRequest()
+                    db["active"] = b["account"]
+                    authn.write(core.store, provider, db)
+                msg = "ChatGPT account selected. Start a new conversation."
+            account_event(provider, msg)
+            return J({"ok": True})
+        else:
+            raise web.HTTPBadRequest()
+        if not os.environ.get("DVSYNQ_NO_BROWSER"):
+            await io(webbrowser.open, url)
+        return J({"url": url})
+
+    async def browser_callback(req):
+        provider = req.match_info["provider"]
+        ok = False
+        try:
+            await authn.complete(core.store, core.pending_login, provider, req.query)
+            ok = True
+            msg = "Signed in. Return to DVSynq, verify the model, then save."
+        except authn.LLMError as e:
+            msg = str(e)
+        except Exception:
+            msg = "Sign-in could not be verified. Check the registration and try again."
+        account_event(provider, msg, ok)
+        return web.Response(text=msg, status=200 if ok else 400,
+                            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+
     # ---- OpenRouter sign-in (OAuth PKCE, loopback callback)
     async def or_start(req):
         import base64
@@ -1269,6 +1330,7 @@ def build_app(core: App) -> web.Application:
         core.store.secrets.set("ai_key:openrouter", key)
         res = core.store.update_settings({"ai": {"provider": "openrouter", "base_url": ""}})
         core.emit({"t": "settings", "settings": res})
+        core.emit({"t": "browser_auth", "provider": "openrouter", "ok": True})
         core.emit({"t": "toast", "level": "ok", "msg": "Signed in with OpenRouter - key saved (DPAPI)."})
         return web.Response(content_type="text/html", text="<html><body style='font-family:Segoe UI;padding:40px'>"
                             "<h2>Signed in to OpenRouter</h2><p>You can close this tab and return to DVSynq.</p></body></html>")
@@ -1500,6 +1562,8 @@ def build_app(core: App) -> web.Application:
     r.add_delete("/api/attachments/{id}", att_delete)
     r.add_get("/api/agent/conversations", conv_get)
     r.add_post("/api/agent/conversations", conv_post)
+    r.add_post("/api/ai/browser", provider_browser)
+    r.add_get("/oauth/{provider:openai|gemini|azure}/callback", browser_callback)
     r.add_post("/api/ai/oauth/openrouter/start", or_start)
     r.add_get("/oauth/openrouter/callback", or_callback)
     r.add_get("/oauth/openrouter/callback/{state}", or_callback)

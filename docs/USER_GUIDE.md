@@ -1,6 +1,6 @@
 # DVSynq AI · Windows user guide
 
-**Version 1.1.23** · [Download PDF](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.23/DVSynq-User-Guide-1.1.23.pdf) · [Offline ZIP](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.23/DVSynq-User-Guide-1.1.23.zip) · [Release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.23) · [Repository](https://github.com/dheer629/DSyncGPT)
+**Version 1.1.24** · [Download PDF](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.24/DVSynq-User-Guide-1.1.24.pdf) · [Offline ZIP](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.24/DVSynq-User-Guide-1.1.24.zip) · [Release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.24) · [Repository](https://github.com/dheer629/DSyncGPT)
 
 Start with [your first five minutes](#your-first-five-minutes), [select terminal tabs](#identify-and-select-targets), [review AI commands](#review-every-ai-shell-command) or [find and replace text](#5-find-and-replace-text).
 
@@ -35,15 +35,15 @@ Start with [your first five minutes](#your-first-five-minutes), [select terminal
 
 | You have | Do this |
 |---|---|
-| `DVSynq-Setup-1.1.23.exe` (recommended) | Run it. No admin rights needed · it installs to `%LOCALAPPDATA%\Programs\DVSynq`, adds Start-menu and desktop shortcuts, and (tick **Add the dvsynq command to PATH**) installs the `dvsynq` command line. |
-| `DVSynq-Windows-1.1.23.zip` (portable) | Unzip it and double-click `DVSynq\DVSynq.exe`. Nothing is installed. |
-| `DVSynq-BuildKit-1.1.23.zip` (source + bundled Python) | Unzip it. `Build_EXE.bat` builds the app folder `dist\DVSynq\` (tests included) and `Run_DVSynq.bat` runs it. No Python install, venv, pip or internet is needed. |
+| `DVSynq-Setup-1.1.24.exe` (recommended) | Run it. No admin rights needed · it installs to `%LOCALAPPDATA%\Programs\DVSynq`, adds Start-menu and desktop shortcuts, and (tick **Add the dvsynq command to PATH**) installs the `dvsynq` command line. |
+| `DVSynq-Windows-1.1.24.zip` (portable) | Unzip it and double-click `DVSynq\DVSynq.exe`. Nothing is installed. |
+| `DVSynq-BuildKit-1.1.24.zip` (source + bundled Python) | Unzip it. `Build_EXE.bat` builds the app folder `dist\DVSynq\` (tests included) and `Run_DVSynq.bat` runs it. No Python install, venv, pip or internet is needed. |
 | The app does not open | Start menu → **DVSynq AI (debug start - shows errors)**, or run `DVSynq_Debug.bat`. It shows every message and the start-up log. |
 
-Download from the [latest release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.23) and compare with `SHA256SUMS.txt`:
+Download from the [latest release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.24) and compare with `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\DVSynq-Setup-1.1.23.exe -Algorithm SHA256
+Get-FileHash .\DVSynq-Setup-1.1.24.exe -Algorithm SHA256
 ```
 
 **Check an install:** Start menu → *DVSynq AI self test*, or `DVSynq.exe --smoke` (exit code 0 = all checks pass).
@@ -562,16 +562,45 @@ CLI: `dvsynq monitor ALPHA9 BRAVO9 --watch 30`.
 
 ## 10. Set up DVSynq Brain
 
-1. Open **Settings → AI agent**. Choose the provider first. Switching providers clears any unsaved key and loads that provider’s model and base URL. OpenRouter browser sign-in is available only with OpenRouter selected.
-2. Enter the selected provider’s API key or set its environment variable before starting DVSynq. A saved key takes priority. **Clear** removes the selected provider’s saved key immediately. Environment credentials may still apply.
-3. Check the endpoint in Advanced. Browse for a model or enter its ID. For a deployment or private server, see the next page. **Test connection** sends a short request and may incur a charge. Browse and Test leave saved settings unchanged.
-4. Check the tested model and click **Save**. Start a fresh conversation before moving to a different provider. Ask *“Explain stdout and stderr without using any tools.”*
+1. Open **Settings → AI agent**. Select the provider first. Switching providers clears unsaved key input. For OpenRouter, click **Sign in with OpenRouter** and approve the browser request to save a key.
+2. For OpenAI, choose **Continue with ChatGPT** and review the requested plan permissions. Availability depends on account eligibility and consent. Pick an existing registration or add an account. Click **Use account** for a connected registration.
+3. For Google and Microsoft, follow the next two pages. For other hosted services choose **Open API key portal**, sign in there and paste a key. Alternatively, switch to OpenRouter if it offers your model. That changes the service handling requests and billing.
+4. Click **Browse**, select a model and choose **Test connection**. Check the result and click **Save**. Start a new chat before switching contexts. A test sends a short request that can incur charges.
 
-**Data boundary** · Cloud providers can receive prompts, attachments, relevant excerpts and command results. Use an approved endpoint and sanitize data before sending. For local operation, verify the server and model on your computer.
+**Privacy** · Sign-in stores a credential immediately. Browser sessions take priority over saved keys. Sign out to use an API key again. Review attached data and terminal context before sharing them with a model.
 
-![OpenAI selected in the AI agent tab. The active provider changes when you save.](images/1.1.23/provider.jpg)
+![OpenAI offers ChatGPT plan sign-in and a separate API key option.](images/1.1.24/openai.jpg)
 
-*OpenAI selected in the AI agent tab. The active provider changes when you save.*
+*OpenAI offers ChatGPT plan sign-in and a separate API key option.*
+
+[Back to contents](#contents)
+
+### Sign in with Google for Gemini
+
+1. Choose **gemini** and expand **Desktop app registration**. Select **Open registration portal**. Use an authorized Google Cloud project with the Generative Language API enabled.
+2. Configure consent and authorized test users as needed. Create an OAuth client of type **Desktop app** and download its JSON. Keep this file private.
+3. Select **Load Google Desktop JSON**. Verify the project ID. Click **Sign in with Google**. Review the Cloud Platform permission, which extends beyond Gemini, before granting it. An API key is available as an alternative.
+4. Return to DVSynq, select an available model, test and save. If blocked, check project permissions, consent settings and the correct signed-in account.
+
+**Example** · Use a dedicated development project and ask “Explain the difference between a Kubernetes pod and a deployment without using tools.”
+
+![Select Desktop app registration to load a Google OAuth client file.](images/1.1.24/gemini.jpg)
+
+*Select Desktop app registration to load a Google OAuth client file.*
+
+[Back to contents](#contents)
+
+### Sign in with Microsoft for Azure
+
+1. Choose **azure** and expand **Desktop app registration**. Register a public mobile and desktop app in Microsoft Entra. Use the redirect URI `http://localhost/oauth/azure/callback`. DVSynq adds the local port at runtime.
+2. Enter the application client ID and, if required, the tenant ID. Your organization must grant the application delegated access and the user appropriate access to the Azure AI resource.
+3. In Advanced set `https://RESOURCE.openai.azure.com/openai/v1` using your resource name. Enter the **deployment name** as Model. Choose **Sign in with Microsoft**, finish consent, then test and save.
+
+**Sign out** · Google and Microsoft sign-out removes the session locally. Manage remote consent in your account. ChatGPT sign-out also requests session revocation. Windows protects the local browser session with DPAPI. DVSynq configuration exports exclude browser sessions.
+
+![Microsoft sign-in uses a public desktop client and your Azure resource.](images/1.1.24/azure.jpg)
+
+*Microsoft sign-in uses a public desktop client and your Azure resource.*
 
 [Back to contents](#contents)
 
@@ -831,7 +860,7 @@ session name or `Folder/Name`, case-insensitively · saved passwords, keys and V
 | `dvsynq ask "Generate a health check report" --session ALPHA9` | Saves an HTML report in Documents. |
 | `dvsynq history kubectl --unique` | Command history · `--source agent`, `--json`. |
 | `dvsynq config` / `dvsynq config --path` | Shows `dvsynq.yaml` / its path. |
-| `dvsynq version` | `DVSynq AI 1.1.23`. |
+| `dvsynq version` | `DVSynq AI 1.1.24`. |
 
 **Approvals in the console:** a change prints the command, its impact and asks `approve? [y/N]`. `--yes` applies only to eligible non-terminal steps. Shell commands always require approval. Without a console (piped input) changes are rejected. `--mode readonly`, `--mode ask` or `--mode auto` overrides the mode for one run.
 
@@ -939,7 +968,7 @@ Search supports case, whole words, match counts and JavaScript regular expressio
 | Symptom | What to do |
 |---|---|
 | "native window unavailable" | Install the Microsoft Edge WebView2 Runtime, or start with `DVSynq.exe --browser`. |
-| AI says "no API key" | Settings → AI → paste the key or *Sign in with OpenRouter* · or set `OPENROUTER_API_KEY`. Local Ollama/LM Studio need no key. |
+| AI says "no API key" | Open Settings → AI agent. Sign in or provide a key for the selected provider. Local Ollama/LM Studio need no key. |
 | AI model "no longer available" | Try model *auto*, then test the connection. |
 | `kubectl` asks for an OIDC login | Brain shows the device-login URL and code as a toast · finish the login in your browser and ask again. |
 | Transfer says SFTP is not available | Use *Auto* or *SCP* - DVSynq falls back to SCP for hosts without the SFTP subsystem. |
@@ -961,7 +990,7 @@ Built-in help: Memory → Knowledge contains this product's user guide, troubles
 
 ## 22. Release verification
 
-This guide accompanies [v1.1.23](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.23). The provider screen shows the new version. Other images show the same workflows in the v1.1.22 sandbox and test suite. Hostnames and service output are examples. AI test screens use controlled responses.
+This guide accompanies [v1.1.24](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.24). The browser sign-in screens show the new version. Other images show the same workflows in the v1.1.22 sandbox and test suite. Hostnames and service output are examples. AI test screens use controlled responses.
 
 - [Windows build and integration tests](https://github.com/dheer629/DSyncGPT/actions/workflows/ci.yml) · Open the run for the release commit to check test results and skipped scenarios.
 - [Desktop launch check](https://github.com/dheer629/DSyncGPT/actions/workflows/gui.yml) · Review the Windows executable and installer launch results.

@@ -1,4 +1,4 @@
-> **Historical gallery** · For v1.1.23, see the [illustrated user guide](USER_GUIDE.md).
+> **Historical gallery** · For v1.1.24, see the [illustrated user guide](USER_GUIDE.md).
 
 # DVSynq AI - screenshot gallery
 

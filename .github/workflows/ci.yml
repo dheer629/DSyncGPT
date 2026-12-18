@@ -87,8 +87,8 @@ jobs:
 
           if [[ -f "dist/DVSynq-User-Guide-$VER.pdf" ]]; then
             gh release upload "v$VER" dist/DVSynq-User-Guide-"$VER".* --clobber
-            if [[ "$VER" == "1.1.23" ]]; then
-              gh release edit "v$VER" --notes-file docs/releases/v1.1.23.md
+            if [[ -f "docs/releases/v$VER.md" ]]; then
+              gh release edit "v$VER" --notes-file "docs/releases/v$VER.md"
             fi
           fi
 

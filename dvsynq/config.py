@@ -522,7 +522,8 @@ class Store:
         saved = ai if prov == ai["provider"] else ai.get("profiles", {}).get(prov, {})
         default = "auto" if prov in ("ollama", "lmstudio") else FAST_MODEL.get(prov, "auto")
         env = PROVIDER_ENV_KEYS.get(prov, "")
-        return {"model": saved.get("model") or default, "base_url": saved.get("base_url", ""),
+        from .ai.browser_auth import status
+        return {**status(self, prov), "model": saved.get("model") or default, "base_url": saved.get("base_url", ""),
                 "key_source": "saved" if self.secrets.has("ai_key:" + prov) else
                 ("env" if env and os.getenv(env) else "none"), "env": env}
 
@@ -531,7 +532,9 @@ class Store:
         prov = s["ai"]["provider"]
         s["ai"]["has_key"] = bool(self.ai_api_key())
         s["ai"]["profiles"] = {p: self.ai_profile(p) for p in PROVIDER_DEFAULT_URLS}
-        s["ai"]["key_source"] = s["ai"]["profiles"][prov]["key_source"]
+        profile = s["ai"]["profiles"][prov]
+        s["ai"]["key_source"] = "browser" if profile.get("signed_in") else profile["key_source"]
+        s["ai"]["has_key"] |= bool(profile.get("signed_in"))
         s["ai"]["effective_base_url"] = self.ai_base_url()
         return s
 

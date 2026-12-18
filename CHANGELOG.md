@@ -1,5 +1,11 @@
 # Changelog
 
+## DVSynq AI 1.1.24
+
+- Added browser authorization for Google Gemini, Microsoft Entra for Azure OpenAI, and eligible ChatGPT accounts alongside OpenRouter.
+- Added Google Desktop JSON import, account selection, token renewal, sign-out and dedicated key portal links.
+- Added browser setup instructions and three new screenshots to the user guide.
+
 ## DVSynq AI 1.1.23
 
 - Separate model, base URL and credential status for all 16 providers. Clear unsaved key input on provider changes and restrict browser sign-in to OpenRouter.
