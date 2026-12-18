@@ -126,7 +126,11 @@ PROVIDER_DEFAULT_URLS = {
     "custom": "",
 }
 
+# SDK providers own their endpoints and do not use the HTTP provider matrix.
+PROVIDERS = {**PROVIDER_DEFAULT_URLS, "ericai": ""}
+
 PROVIDER_ENV_KEYS = {
+    "ericai": "ERICAI_API_KEY",
     "openrouter": "OPENROUTER_API_KEY",
     "openai": "OPENAI_API_KEY",
     "groq": "GROQ_API_KEY",
@@ -499,8 +503,13 @@ class Store:
             old = self.settings["ai"]
             change = patch.get("ai") or {}
             prov = change.get("provider", old["provider"])
-            if prov not in PROVIDER_DEFAULT_URLS:
+            if prov not in PROVIDERS:
                 raise ValueError("Unknown AI provider")
+            if prov == "ericai":
+                if ai_key:
+                    raise ValueError("Configure EricAI authentication through its SDK.")
+                if "ai" in patch:
+                    change["base_url"] = ""
             if prov != old["provider"]:
                 profile = self.ai_profile(prov)
                 change.setdefault("model", profile["model"])
@@ -531,7 +540,7 @@ class Store:
         s = copy.deepcopy(self.settings)
         prov = s["ai"]["provider"]
         s["ai"]["has_key"] = bool(self.ai_api_key())
-        s["ai"]["profiles"] = {p: self.ai_profile(p) for p in PROVIDER_DEFAULT_URLS}
+        s["ai"]["profiles"] = {p: self.ai_profile(p) for p in PROVIDERS}
         profile = s["ai"]["profiles"][prov]
         s["ai"]["key_source"] = "browser" if profile.get("signed_in") else profile["key_source"]
         s["ai"]["has_key"] |= bool(profile.get("signed_in"))

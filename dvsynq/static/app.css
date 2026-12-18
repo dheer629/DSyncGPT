@@ -258,6 +258,9 @@ body.is-light .approval.dangerous{background:#ffecec}
 .form label{color:var(--mut);font-size:12px}
 .form .full{grid-column:1/-1}
 .form input,.form select,.form textarea{width:100%}
+.mtab[data-mt=ai] .chk input[type=checkbox]{width:auto;flex:none;margin:0}
+.mtab[data-mt=ai] .chk{gap:7px;white-space:normal;color:var(--fg)}
+#a-eric-opt{margin-top:9px}
 .mtabs{display:flex;gap:2px;margin-bottom:10px;border-bottom:1px solid var(--bd)}
 .mtabs button{background:none;border:0;border-bottom:2px solid transparent;padding:6px 10px;cursor:pointer;color:var(--mut)}
 .mtabs button.active{color:var(--fg);border-bottom-color:var(--acc)}

@@ -11,11 +11,11 @@ from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
 from dvsynq.ai import browser_auth as auth, plan
 from dvsynq.ai.llm import LLMClient, LLMError
-from dvsynq.config import Store, PROVIDER_DEFAULT_URLS
+from dvsynq.config import Store, PROVIDER_DEFAULT_URLS, PROVIDERS
 
 
 def test_browser_routes():
-    assert set(auth.PORTALS) | {"openrouter"} == set(PROVIDER_DEFAULT_URLS)
+    assert set(auth.PORTALS) | {"openrouter"} == set(PROVIDERS)
     assert all(url.startswith("https://") for url in auth.PORTALS.values())
     assert auth.endpoint_ok("azure", "https://test.openai.azure.com/openai/v1")
     assert not auth.endpoint_ok("azure", "https://test.openai.azure.com.example.org/openai/v1")

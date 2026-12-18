@@ -716,7 +716,7 @@ async def run(out: Path):
         async def s_settings_ai(r):
             await pg.click(".mtabs [data-mt=ai]")
             await pg.wait_for_timeout(300)
-            S(r, "16 AI providers listed", len(await pg.query_selector_all("#a-prov option")) >= 16)
+            S(r, "17 AI providers listed", len(await pg.query_selector_all("#a-prov option")) >= 17)
             S(r, "Sign in with OpenRouter button present", await pg.is_visible("#a-orsign"))
             await W.close_modal()
         await W.step("Settings: AI providers + OpenRouter sign-in", s_settings_ai)

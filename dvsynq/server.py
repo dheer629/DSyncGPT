@@ -22,7 +22,7 @@ from .ai.agent import Agent
 from .ai import browser_auth as authn
 from .ai.privacy import Masker, decode_jwt
 from .attachments import AttachmentStore
-from .config import IS_WINDOWS, PROVIDER_DEFAULT_URLS, Store
+from .config import IS_WINDOWS, PROVIDERS, Store
 from .history import History
 from .kb import KnowledgeBase
 from .scripting import ScriptRunner
@@ -457,7 +457,7 @@ footer{{text-align:center;opacity:.6;font-size:11px;padding:16px}}</style></head
             "has_last_layout": "__last__" in self.store.layouts and bool(self.store.layouts["__last__"]["tabs"]),
             "macros": [{"name": k, "steps": len(v["steps"])} for k, v in self.store.macros.items()],
             "scripts": self.scripts.list(), "kb": self.kb.list_docs(), "documents": self.documents(),
-            "serial_ports": list_serial_ports(), "providers": PROVIDER_DEFAULT_URLS, "data_dir": str(self.store.root),
+            "serial_ports": list_serial_ports(), "providers": PROVIDERS, "data_dir": str(self.store.root),
             "is_windows": IS_WINDOWS, "brand": brand.info(__version__), "history": self.history.stats(),
             "config_error": self.store.config_error,
         }

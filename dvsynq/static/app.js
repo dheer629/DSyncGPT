@@ -140,7 +140,7 @@ function applySettings() {
   for (const t of S.tabs.values()) applyTabView(t, true);
   syncTypography();
   $("#agent-mode").value = st.ai.mode;
-  $("#agent-model").textContent = `${st.ai.provider} · ${st.ai.model}${st.ai.has_key || ["ollama", "lmstudio", "custom"].includes(st.ai.provider) ? "" : "  ⚠ no API key (Settings → AI)"}`;
+  $("#agent-model").textContent = `${st.ai.provider} · ${st.ai.model}${st.ai.has_key || ["ollama", "lmstudio", "custom", "ericai"].includes(st.ai.provider) ? "" : "  ⚠ no API key (Settings → AI)"}`;
   $("#st-ai").textContent = `AI: ${st.ai.provider}/${st.ai.model.split("/").pop()} · ${st.ai.mode}`;
   setMultiExec(!!st.multiexec, false);
 }
@@ -1773,10 +1773,11 @@ function settingsDlg() {
     <p class="small muted">Regex · ANSI color (1;31 red, 1;33 yellow, 32 green, 36 cyan, 35 magenta, 7 inverse) · ignore case · enabled</p>
     <div id="hl-rows">${hl}</div><button class="btn" id="hl-add">+ Rule</button></div>
   <div class="mtab" data-mt="ai"><div class="form">
-    <label for="a-prov">Provider</label><select id="a-prov">${provs.map(p => `<option ${p === ai.provider ? "selected" : ""}>${p}</option>`).join("")}</select>
+    <label for="a-prov">Provider</label><select id="a-prov">${provs.map(p => `<option value="${esc(p)}" ${p === ai.provider ? "selected" : ""}>${p === "ericai" ? "EricAI" : p}</option>`).join("")}</select>
     <label>Browser</label><div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
         <button class="btn primary" id="a-orsign" type="button" title="Sign in in your browser (OAuth PKCE) - no key copy/paste">Sign in with OpenRouter</button>
+        <button type="button" class="btn primary hidden" id="a-eric-login">Sign in with EricAI</button>
         <button type="button" class="btn primary" id="a-login"></button>
         <button type="button" class="btn" id="a-portal"></button>
         <button type="button" class="btn" id="a-router-option">Switch to OpenRouter for browser sign-in</button>
@@ -1795,6 +1796,7 @@ function settingsDlg() {
         <input id="a-tenant" aria-label="Microsoft tenant ID" placeholder="Tenant ID or domain (default organizations)">
         <button class="btn" type="button" id="a-setup">Open registration portal</button>
       </details>
+      <label class="chk hidden" id="a-eric-opt"><input type="checkbox" id="a-eric-tools" ${ai.ericai_tools ? "checked" : ""}> Enable tool calling for compatible EricAI models</label>
       <div id="a-authstate" role="status" class="small" style="margin-top:6px"></div>
     </div>
     <label for="a-key">API key</label><div style="display:flex;gap:6px"><input id="a-key" type="password" autocomplete="off" placeholder="${ai.has_key ? "saved (" + ai.key_source + ") - leave empty to keep" : "paste key"}"><button class="btn" id="a-keyclear" type="button">Clear</button></div>
@@ -1844,14 +1846,26 @@ function settingsDlg() {
       function selectProvider() {
         invalidate();
         const id = prov.value, profile = S.settings.ai.profiles[id];
+        const sdk = id === "ericai";
         const google = id === "gemini", azure = id === "azure", signed = !!profile.signed_in;
         const loginLabels = {openai: "Continue with ChatGPT", gemini: "Sign in with Google", azure: "Sign in with Microsoft"};
         const toggle = (selector, visible) => $(selector).classList.toggle("hidden", !visible);
+        toggle("#a-eric-login", sdk);
+        toggle("#a-eric-opt", sdk);
+        for (const field of [key.parentElement, $("#a-stream").closest("label")]) {
+          field.classList.toggle("hidden", sdk);
+          field.previousElementSibling.classList.toggle("hidden", sdk);
+        }
+        for (const field of [url, $("#a-temp"), $("#a-maxtok"), $("#a-proxy"), $("#a-ca")]) {
+          field.classList.toggle("hidden", sdk);
+          field.previousElementSibling.classList.toggle("hidden", sdk);
+        }
+        for (const field of ["#a-tools", "#a-free"]) $(field).closest("label").classList.toggle("hidden", sdk);
         toggle("#a-login", !!loginLabels[id]);
         $("#a-login").textContent = loginLabels[id] || "";
         toggle("#a-portal", id !== "openrouter");
-        toggle("#a-router-option", !loginLabels[id] && id !== "openrouter" && !!profile.env);
-        $("#a-portal").textContent = ["ollama", "lmstudio", "custom"].includes(id) ? "Open setup guide" : "Open API key portal";
+        toggle("#a-router-option", !sdk && !loginLabels[id] && id !== "openrouter" && !!profile.env);
+        $("#a-portal").textContent = ["ollama", "lmstudio", "custom", "ericai"].includes(id) ? "Open setup guide" : "Open API key portal";
         toggle("#a-logout", signed);
         toggle("#a-registration", google || azure);
         $("#a-registration").open = false;
@@ -1898,7 +1912,15 @@ function settingsDlg() {
           key.placeholder = "Browser session active";
           $("#a-hint").textContent = azure ? "Use your resource URL and deployment name." : "Use the official endpoint. Browse for a model and test before saving.";
         }
-        if (!S.state.providers[id]) url.closest("details").open = true;
+        if (sdk) {
+          url.value = "";
+          const envKey = profile.key_source === "env";
+          $("#a-eric-login").textContent = envKey ? "Check EricAI access" : "Sign in with EricAI";
+          $("#a-authstate").textContent = envKey ? "Using ERICAI_API_KEY from your environment."
+            : "The installed EricAI client manages SSO and may open your browser. Complete sign-in on this PC.";
+          $("#a-hint").textContent = "Select a model, test the connection and save. EricAI replies are non-streaming. Shell commands still require approval.";
+        }
+        if (!sdk && !S.state.providers[id]) url.closest("details").open = true;
       }
       $("#a-import-client").onclick = () => $("#a-client-file").click();
       $("#a-client-file").onchange = guard(async e => {
@@ -1985,15 +2007,18 @@ function settingsDlg() {
         result.className = "small " + (r.ok ? "ok-t" : "fail-t");
         result.textContent = r.ok ? "Connected · " + model.value + " · " + r.seconds + "s · Save to apply" : r.error;
       });
+      $("#a-eric-login").onclick = () => $("#a-models").click();
       $("#a-models").onclick = guard(async () => {
         invalidate();
         const current = revision;
         picker.classList.remove("hidden");
-        list.textContent = "Loading…";
+        const sdk = prov.value === "ericai";
+        list.textContent = sdk ? "Waiting for EricAI access and model list…" : "Loading…";
         const r = await api("/api/ai/models", {body: draft(), throws: false});
         if (revision !== current || !prov.isConnected) return;
-        if (r.error) { list.textContent = r.error + " You can enter the model manually."; return; }
+        if (r.error) { list.textContent = r.error + (sdk ? "" : " You can enter the model manually."); return; }
         const models = r.models || [];
+        if (sdk) $("#a-authstate").textContent = `EricAI access verified · ${models.length} model(s) returned. Select one below.`;
         const draw = () => { const words = $("#a-mq").value.toLowerCase().split(/\s+/).filter(Boolean);
           $("#a-mlist").innerHTML = models.filter(m => (!$("#a-free").checked || m.free) && (!$("#a-tools").checked || m.tools) && words.every(w => (m.id + " " + m.name).toLowerCase().includes(w))).slice(0, 400)
             .map(m => `<div data-m="${esc(m.id)}">${esc(m.name && m.name !== m.id ? m.name + " · " + m.id : m.id)}${m.free ? " · free" : ""}${m.vision ? " · vision" : ""}${m.context ? " · " + Math.round(m.context / 1000) + "k" : ""}</div>`).join("") || "<div class='muted'>no match</div>"; };
@@ -2012,7 +2037,7 @@ function settingsDlg() {
       sftp_auto_open: c("s-sftp"), show_latency: c("s-latency"), confirm_close_tab: c("s-confirm"), log_all_sessions: c("s-logall"), log_timestamps: c("s-logts"), putty_path: v("s-putty"), winscp_path: v("s-winscp"),
       font_family: v("s-font"), font_size: +v("s-fs"), scrollback: Math.max(1000, Math.min(+v("s-sb") || 100000, 1000000)), cursor_blink: c("s-blink"), copy_on_select: c("s-cos"), right_click_paste: c("s-rcp"),
       highlight_enabled: c("s-hl"), highlight_rules: rules,
-      ai: { provider: v("a-prov"), model: v("a-model").trim(), mode: v("a-mode"), stream: c("a-stream"), mask: c("a-mask"), mask_subscriber: c("a-masksub"), full_output: c("a-full"), send_media: c("a-media"),
+      ai: { provider: v("a-prov"), ericai_tools: c("a-eric-tools"), model: v("a-model").trim(), mode: v("a-mode"), stream: c("a-stream"), mask: c("a-mask"), mask_subscriber: c("a-masksub"), full_output: c("a-full"), send_media: c("a-media"),
         base_url: v("a-url").trim(), temperature: +v("a-temp"), max_tokens: +v("a-maxtok"), max_steps: +v("a-steps"), max_output_chars: +v("a-maxout"), proxy: v("a-proxy").trim(), ca_file: v("a-ca").trim(), timeout: +v("a-to"),
         extra_dangerous_patterns: v("a-dang").split("\n").filter(Boolean), extra_safe_prefixes: v("a-safe").split("\n").filter(Boolean) },
     };

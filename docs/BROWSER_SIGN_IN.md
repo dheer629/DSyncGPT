@@ -1,9 +1,10 @@
-# Browser sign-in · DVSynq AI 1.1.24
+# Browser sign-in · DVSynq AI 1.1.25
 
 Open **Settings → AI agent** and choose the target provider. Keep DVSynq running on the same computer as the browser. The app listens only on the local loopback interface. Each new attempt expires after ten minutes for Google, Microsoft and ChatGPT.
 
 | Selection | What the browser does | What you need |
 |---|---|---|
+| [EricAI](ERICAI.md) | The installed client manages SSO and may open the browser | Approved Python environment with EricAI and model access |
 | openrouter | Approves a key for OpenRouter | OpenRouter account |
 | openai | Authorizes eligible ChatGPT plan requests using the Responses API | ChatGPT account with plan access and consent |
 | gemini | Authorizes Gemini requests against a Google Cloud project | Google Desktop OAuth client, project access and enabled API |

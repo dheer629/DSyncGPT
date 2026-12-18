@@ -1,5 +1,11 @@
 # Changelog
 
+## DVSynq AI 1.1.25
+
+- Add EricAI using the approved local Python SDK, client-managed sign-in, model discovery, connection testing and non-streaming chat.
+- Add opt-in tool calling for compatible models using existing terminal approval controls.
+- Align AI settings checkboxes and add illustrated Windows setup instructions.
+
 ## DVSynq AI 1.1.24
 
 - Added browser authorization for Google Gemini, Microsoft Entra for Azure OpenAI, and eligible ChatGPT accounts alongside OpenRouter.
