@@ -342,25 +342,19 @@ async def run(out: Path):
                 r["title"] = r["title"] + " (kubectl stand-in: no cluster on this machine)"
             await W.js(f"activate('{T['alpha'].id}'); showPanel('kube')")
             await pg.fill("#kube-ns", "prod-demo")
-            if kube_real:
-                # The fixture briefly reports Running on each restart. Check the actual pod phase
-                # before asserting that the GUI correctly includes it in the non-running list.
-                for _ in range(20):
-                    probe = await asyncio.create_subprocess_exec(
-                        "kubectl", "-n", "prod-demo", "get", "pod", "crashy", "--no-headers",
-                        "--request-timeout=5s", stdout=asyncio.subprocess.PIPE)
-                    status = (await probe.communicate())[0].decode()
-                    if probe.returncode == 0 and "CrashLoopBackOff" in status:
-                        break
-                    await asyncio.sleep(1)
-                else:
-                    raise AssertionError("crashy fixture did not enter CrashLoopBackOff: " + status)
-            await pg.click("[data-ka=health]")
-            await pg.wait_for_selector(".kube-sum", timeout=60000)
+            # A restart may briefly put the fixture in Running. Use the same status
+            # values as the assertion below, and sample again only during that transition.
+            for attempt in range(3):
+                await pg.click("[data-ka=health]")
+                await pg.wait_for_selector(".kube-sum", timeout=60000)
+                non_running = await W.js("KS.last.sections.not_running_pods || ''")
+                if not kube_real or "crashy" in non_running or attempt == 2:
+                    break
+                await asyncio.sleep(3)  # fixture runs for two seconds before exiting
             sm = await pg.inner_text(".kube-sum")
             S(r, "health sweep summary: nodes Ready, crashy not running", "nodes 1" in sm and "NotReady" not in sm and "not running 0" not in sm, sm)
             body = await pg.inner_text("#kube-out")
-            S(r, "crashy shown in CrashLoopBackOff / Error", "crashy" in body and re.search(r"CrashLoopBackOff|Error", body) is not None, body[:400])
+            S(r, "crashy shown in CrashLoopBackOff / Error", re.search(r"(?m)^crashy\s+\d+/\d+\s+(?:CrashLoopBackOff|Error)\b", body) is not None, body[:600])
             await pg.click("[data-ka=pods]"); await pg.wait_for_selector("#kube-out pre", timeout=30000)
             pods = await pg.inner_text("#kube-out")
             cmd = await pg.inner_text("#kube-cmd")

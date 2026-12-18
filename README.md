@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/dvsynq.png" width="120" alt="DVSynq AI logo"></p>
 
-# DVSynq AI 1.1.21 — Think. Connect. Command.
+# DVSynq AI 1.1.22 — Think. Connect. Command.
 
 An intelligent terminal for Windows: SSH / Telnet / Serial / local tabs with everything SuperPuTTY does, the best of
 MobaXterm and SecureCRT, and an AI brain that turns plain English into literal commands and runs approval-gated operations.
@@ -84,7 +84,7 @@ Search supports case, whole words, match counts and JavaScript regular expressio
 | Local database | `dvsynq.db` (SQLite command history) |
 | Brand colours | Midnight Black `#07090D`, Electric Cyan `#00E5FF`, Neon Violet `#A855F7` |
 | Logo | DV monogram (blue D, orange V) with a white terminal prompt and green network nodes on a black tile with a white rim |
-| Version | 1.1.21 |
+| Version | 1.1.22 |
 | Architecture | Windows-native, local-first, AI-enabled |
 
 ## Command line

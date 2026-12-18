@@ -1,5 +1,9 @@
 # Changelog
 
+## DVSynq AI 1.1.22
+
+- The Kubernetes integration check now accepts both Error and CrashLoopBackOff on the test pod's own row. Keyboard behavior is unchanged from 1.1.21.
+
 ## DVSynq AI 1.1.21
 
 - Restored the explicit Find in this tab menu label with Ctrl+F.
