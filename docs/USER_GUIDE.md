@@ -1,80 +1,91 @@
-<p align="center"><img src="../assets/dvsynq.png" width="110" alt="DVSynq AI logo"></p>
+# DVSynq AI · Windows user guide
 
-# DVSynq AI - User Guide
+**Version 1.1.23** · [Download PDF](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.23/DVSynq-User-Guide-1.1.23.pdf) · [Offline ZIP](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.23/DVSynq-User-Guide-1.1.23.zip) · [Release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.23) · [Repository](https://github.com/dheer629/DSyncGPT)
 
-**Version 1.1.18 · Think. Connect. Command. · Developer: Dheeraj Vishwakarma ([LinkedIn](https://www.linkedin.com/in/dheeraj-vishwakarma-61350918))**
-
-DVSynq AI is a Windows-native, local-first, AI-enabled intelligent terminal. It has everything SuperPuTTY does, the best features of
-MobaXterm and SecureCRT, and an AI brain (DVSynq Brain) that turns plain English into literal commands and runs approval-gated operations (DVSynq Agents) on your hosts.
-
-Every screenshot in this guide comes from the automated end-to-end tests of release 1.0.0 against real SSH servers, a real Kubernetes cluster and a live AI model.
-The full set (224 screenshots) is in the [screenshot gallery](SCREENSHOTS.md).
-
----
+Start with [your first five minutes](#your-first-five-minutes), [select terminal tabs](#identify-and-select-targets), [review AI commands](#review-every-ai-shell-command) or [find and replace text](#5-find-and-replace-text).
 
 ## Contents
 
-1. [Install, first start and upgrade from DheerTerm](#1-install-first-start-and-upgrade-from-dheerterm)
-2. [The window at a glance](#2-the-window-at-a-glance)
-3. [DVSynq Connect - sessions, folders, import, quick connect](#3-dvsynq-connect--sessions-folders-import-quick-connect)
-4. [Terminals - tabs, views, broadcast, search, logging](#4-terminals--tabs-views-broadcast-search-logging)
-   - [Tab colours](#tab-colours) · [Multi-tab command mode](#multi-tab-command-mode)
-5. [Hot-button toolbar and Notepad++-style tools](#5-hot-button-toolbar-and-notepad-style-tools)
-6. [DVSynq Transfer - SFTP and SCP](#6-dvsynq-transfer--sftp-and-scp)
-7. [SSH tunnels and the Tunnel Doctor](#7-ssh-tunnels-and-the-tunnel-doctor)
-8. [DVSynq Kube - Kubernetes](#8-dvsynq-kube--kubernetes)
-9. [DVSynq Pulse - monitoring](#9-dvsynq-pulse--monitoring)
-10. [DVSynq Brain and DVSynq Agents - the AI](#10-dvsynq-brain-and-dvsynq-agents--the-ai)
-11. [DVSynq Insight - AI root cause analysis](#11-dvsynq-insight--ai-root-cause-analysis)
-12. [DVSynq Memory - knowledge base (RAG) and command history](#12-dvsynq-memory--knowledge-base-rag-and-command-history)
-13. [DVSynq Flow - snippets, macros, scripts](#13-dvsynq-flow--snippets-macros-scripts)
-14. [DVSynq Vault - credentials](#14-dvsynq-vault--credentials)
-15. [Documents and MOPs](#15-documents-and-mops)
-16. [Workspace - docking, layouts, focus, reset](#16-workspace--docking-layouts-focus-reset)
-17. [Themes and settings](#17-themes-and-settings)
-18. [The `dvsynq` command line](#18-the-dvsynq-command-line)
-19. [Configuration files and data folder](#19-configuration-files-and-data-folder)
-20. [Keyboard shortcuts](#20-keyboard-shortcuts)
-21. [Troubleshooting](#21-troubleshooting)
-22. [How DVSynq is tested](#22-how-dvsynq-is-tested)
+- [1. Install and upgrade](#1-install-and-upgrade)
+- [2. Navigate the window](#2-navigate-the-window)
+- [3. Connect and import sessions](#3-connect-and-import-sessions)
+- [4. Work with terminal tabs](#4-work-with-terminal-tabs)
+- [5. Find and replace text](#5-find-and-replace-text)
+- [6. Transfer files](#6-transfer-files)
+- [7. SSH tunnels and Tunnel Doctor](#7-ssh-tunnels-and-tunnel-doctor)
+- [8. Kubernetes health checks](#8-kubernetes-health-checks)
+- [9. Monitor hosts with Pulse](#9-monitor-hosts-with-pulse)
+- [10. Set up DVSynq Brain](#10-set-up-dvsynq-brain)
+- [11. Diagnose with Insight](#11-diagnose-with-insight)
+- [12. Search local knowledge](#12-search-local-knowledge)
+- [13. Automate with Flow](#13-automate-with-flow)
+- [14. Manage credentials in Vault](#14-manage-credentials-in-vault)
+- [15. Write a method of procedure](#15-write-a-method-of-procedure)
+- [16. Arrange your workspace](#16-arrange-your-workspace)
+- [17. Themes and accessibility](#17-themes-and-accessibility)
+- [18. Command-line reference](#18-command-line-reference)
+- [19. Configuration and storage](#19-configuration-and-storage)
+- [20. Windows keyboard shortcuts](#20-windows-keyboard-shortcuts)
+- [21. Troubleshooting](#21-troubleshooting)
+- [22. Release verification](#22-release-verification)
 
----
+## 1. Install and upgrade
 
-## 1. Install, first start and upgrade from DheerTerm
+**Windows x64** · Save your work and close DheerTerm and DVSynq first. Setup can stop running copies. Download the package and SHA256SUMS.txt from the same release. Compare the full hash before launching.
 
 | You have | Do this |
 |---|---|
-| `DVSynq-Setup-<version>.exe` (recommended) | Run it. No admin rights needed; it installs to `%LOCALAPPDATA%\Programs\DVSynq`, adds Start-menu and desktop shortcuts, and (tick **Add the dvsynq command to PATH**) installs the `dvsynq` command line. |
-| `DVSynq-Windows-<version>.zip` (portable) | Unzip it and double-click `DVSynq\DVSynq.exe`. Nothing is installed. |
-| `DVSynq-BuildKit-<version>.zip` (source + bundled Python) | Unzip it. `Build_EXE.bat` builds the app folder `dist\DVSynq\` (tests included) and `Run_DVSynq.bat` runs it. No Python install, venv, pip or internet is needed. |
-| The app does not open | Start menu -> **DVSynq AI (debug start - shows errors)**, or run `DVSynq_Debug.bat`. It shows every message and the start-up log. |
+| `DVSynq-Setup-1.1.23.exe` (recommended) | Run it. No admin rights needed · it installs to `%LOCALAPPDATA%\Programs\DVSynq`, adds Start-menu and desktop shortcuts, and (tick **Add the dvsynq command to PATH**) installs the `dvsynq` command line. |
+| `DVSynq-Windows-1.1.23.zip` (portable) | Unzip it and double-click `DVSynq\DVSynq.exe`. Nothing is installed. |
+| `DVSynq-BuildKit-1.1.23.zip` (source + bundled Python) | Unzip it. `Build_EXE.bat` builds the app folder `dist\DVSynq\` (tests included) and `Run_DVSynq.bat` runs it. No Python install, venv, pip or internet is needed. |
+| The app does not open | Start menu → **DVSynq AI (debug start - shows errors)**, or run `DVSynq_Debug.bat`. It shows every message and the start-up log. |
 
-Download from the [latest release](https://github.com/dheer629/DVSynq/releases/latest) and compare with `SHA256SUMS.txt`:
+Download from the [latest release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.23) and compare with `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\DVSynq-Setup-1.1.18.exe -Algorithm SHA256
+Get-FileHash .\DVSynq-Setup-1.1.23.exe -Algorithm SHA256
 ```
 
-**Check an install:** Start menu -> *DVSynq AI self test*, or `DVSynq.exe --smoke` (exit code 0 = all checks pass).
+**Check an install:** Start menu → *DVSynq AI self test*, or `DVSynq.exe --smoke` (exit code 0 = all checks pass).
 
 **Upgrading from DheerTerm.** The installer replaces DheerTerm (same product id) and removes its old shortcuts. On first start DVSynq copies
 `%APPDATA%\DheerTerm` to `%APPDATA%\DVSynq` - sessions, folders, vault identities, saved passwords, tunnels, snippets, macros, knowledge base,
 conversations, logs and settings. The DheerTerm folder is left untouched, so you can roll back. A `MIGRATED_FROM.txt` file records the copy.
-The old default theme switches to the DVSynq brand theme; every other setting is kept.
-
-![Migration evidence](screenshots/01-dvsynq-brand-modules-cli/s06-migration-dheerterm-data-dvsynq-sessions-settings-kb-on-first-start-evidence-car.jpg)
+The old default theme switches to the DVSynq brand theme · every other setting is kept.
 
 **First start - the home screen** shows the logo, tagline, one chip per module (click a chip to open it) and the developer's LinkedIn button.
 
-![DVSynq AI home screen](screenshots/01-dvsynq-brand-modules-cli/s01-brand-home-screen-dvsynq-ai-logo-tagline-10-modules-developer.jpg)
+![The start screen before the first connection.](images/1.1.23/brand.jpg)
 
----
+*The start screen before the first connection.*
 
-## 2. The window at a glance
+[Back to contents](#contents)
+
+### Your first five minutes
+
+1. Open DVSynq. Press **Ctrl+T**, enter `local://` and connect. You can use the terminal without configuring an AI provider.
+2. In a Windows PowerShell tab, run the example below. If you use another shell, start PowerShell first with `powershell.exe`.
+3. Select **Ctrl+F**, search for `worker`, then press **Esc**. Press **Ctrl+H** to edit a copy. Replace `pending` with `under review` and save the copy. The original line remains in scrollback.
+4. Use **Ctrl+N** to save an SSH session named **ALPHA9** for an authorized lab host. Verify its host key fingerprint through a trusted channel before accepting a new key. Use **Ctrl+Tab** to return to your local shell.
+
+```powershell
+hostname
+'service=api status=ready'
+'service=worker status=pending'
+'service=queue status=ready'
+```
+
+**Example names** · Substitute your own sessions, paths, context and namespace throughout. Linux commands assume a compatible remote shell. Search the keyboard guide with **Ctrl+/**.
+
+![A connected session with the command bar below the terminal.](images/1.1.23/connect.jpg)
+
+*A connected session with the command bar below the terminal.*
+
+[Back to contents](#contents)
+
+## 2. Navigate the window
 
 DVSynq opens in a **minimal look, like SuperPuTTY**: a menu bar, quick connect, the sessions tree and your terminals. Everything else is in the menus.
-
-![Minimal look - File menu](@01/m_minimal)
 
 | Menu (keyboard) | What is in it |
 |---|---|
@@ -90,22 +101,18 @@ DVSynq opens in a **minimal look, like SuperPuTTY**: a menu bar, quick connect, 
 In an open menu, the arrow keys move between items and menus, Enter runs an item and Esc closes the menu.
 **Quick-access toolbar:** click **▾ Toolbar** (top right), press **Ctrl+F1**, or double-click the empty part of the menu bar. A second row opens under the menus with every quick-access button (Import, Export, layouts, palette, Brain, Transfer, Kube, Pulse, Memory, Docs), and the hot-button toolbar appears. **▴** (or Ctrl+F1 again) minimises it, like a ribbon.
 
-![Quick-access toolbar expanded](@01/m_quick)
+The developer's name and LinkedIn are under **Help → About**.
 
-The developer's name and LinkedIn are under **Help -> About**.
+![Search actions, sessions and themes from the command palette.](images/1.1.23/palette.jpg)
 
-| Area | What it holds |
-|---|---|
-| **Toolbar** (top) | Logo (click: About), menu bar, protocol + quick connect. In the full toolbar there are also: view buttons, MultiExec, **Import / Export**, View menu, focus, reset view, layouts, palette, theme, settings, and the module buttons **Brain, Transfer, Kube, Pulse, Memory, Docs**. |
-| **Left dock** | **Connect** (sessions), **Tunnels**, **Flow** (snippets, macros, scripts), **Tools** (Vault, Insight, network tools, JWT, logs, MOPs, About). |
-| **Centre** | Terminal tabs, the hot-button toolbar above them, the button bar and the command bar below. |
-| **Right dock** | Brain, Transfer, Kube, Pulse, Memory, Documents (any panel can be moved anywhere - see [Workspace](#16-workspace--docking-layouts-focus-reset)). |
-| **Status bar** | Active tab, connection, latency, bytes in/out, AI model and mode, version, tagline, developer link. |
+*Search actions, sessions and themes from the command palette.*
+
+[Back to contents](#contents)
+
+### Choose the right panel
 
 **About DVSynq** (click the logo) shows the product ecosystem - click a row to open that module - and the identity of your install
 (executable, CLI, `dvsynq.yaml` path, `dvsynq.db` with its command count, brand colours).
-
-![About DVSynq AI and the product ecosystem](screenshots/01-dvsynq-brand-modules-cli/s03-brand-about-dialog-product-ecosystem-table-identity-linkedin.jpg)
 
 | Module | Brand name | Capabilities |
 |---|---|---|
@@ -121,59 +128,54 @@ The developer's name and LinkedIn are under **Help -> About**.
 | Knowledge base | DVSynq Memory | Local RAG and command history |
 | AI agents | DVSynq Agents | Assisted operations |
 
-![Ecosystem rows open their module](screenshots/01-dvsynq-brand-modules-cli/s04-brand-ecosystem-rows-open-their-module-module-names-on-every-panel.jpg)
+![The session tree, active terminal and Brain panel share one window.](images/1.1.23/home.jpg)
 
----
+*The session tree, active terminal and Brain panel share one window.*
 
-## 3. DVSynq Connect - sessions, folders, import, quick connect
+[Back to contents](#contents)
 
-### Saved sessions
+## 3. Connect and import sessions
+
 **New session:** `+` in the Connect panel or **Ctrl+Shift+N**. Use `/` in *Folder* for nesting, e.g. `PROD/ALPHA`.
 
 - **General:** name, folder, protocol (SSH, Telnet, Raw, Serial, local shell, RDP, VNC), host, port, username, colour, notes.
-- **Credentials:** auth (auto / password / key / agent-Pageant), key file (OpenSSH/PEM; convert `.ppk` with PuTTYgen), *save password* (encrypted with Windows DPAPI), vault identity, jump host (another saved SSH session).
+- **Credentials:** auth (auto / password / key / agent-Pageant), key file (OpenSSH/PEM · convert `.ppk` with PuTTYgen), *save password* (encrypted with Windows DPAPI), vault identity, jump host (another saved SSH session).
 - **Advanced:** logon actions (SecureCRT-style expect/send pairs), startup commands (one per line), SSH tunnels started with the session, X11 forwarding, agent forwarding, auto-reconnect, keep-alive, session logging, keyword highlighting, terminal type, encoding, environment.
 
-![New session editor](screenshots/03-terminal-sessions-workspace/s05a-new-session-editor-password-logon-action-startup-command-logging-session-editor.jpg)
-
-Double-click a session to connect; logon actions and startup commands run, and the tab turns green.
-
-![Connect with logon actions and startup commands](screenshots/03-terminal-sessions-workspace/s07-connect-double-click-logon-actions-startup-commands.jpg)
-
-![Sessions by folder, ALPHA9 connected](screenshots/01-dvsynq-brand-modules-cli/s08-dvsynq-connect-sessions-by-folder-open-alpha9-over-ssh.jpg)
+Double-click a session to connect · logon actions and startup commands run, and the tab turns green.
 
 Right-click a session for: Connect, Edit, Duplicate, Delete, Move to folder, Open in PuTTY/WinSCP, Copy as ssh command.
-
-![Session context menu](screenshots/03-terminal-sessions-workspace/s38-session-context-menu-delete.jpg)
 
 ### Quick connect
 Type `user@host:port` in the toolbar box (**Ctrl+Shift+T**) and press Enter. Other protocols: `telnet://host:23`, `raw://host:7000`,
 `serial://COM3@115200`, `local://`. Tick **save** to keep it as a session. Without a saved password you are prompted (never echoed).
 
-![Quick connect with password prompt](screenshots/03-terminal-sessions-workspace/s10-quick-connect-user-host-port-with-password-prompt.jpg)
-
 ### Import
-Tools -> **Import / restore**. Sources:
+Tools → **Import / restore**. Sources:
 
 - PuTTY saved sessions (Windows registry) or a PuTTY `.reg` export - including port forwards, X11, agent forwarding, proxy, serial settings.
-- SuperPuTTY `Sessions.XML` (folders kept; sessions that load a PuTTY saved session inherit its tunnels and key; `ExtraArgs` `-L/-R/-D` are converted).
+- SuperPuTTY `Sessions.XML` (folders kept · sessions that load a PuTTY saved session inherit its tunnels and key · `ExtraArgs` `-L/-R/-D` are converted).
 - MobaXterm `.mxtsessions` / `MobaXterm.ini`, SecureCRT Sessions folder or a zip of it, OpenSSH `~/.ssh/config` (with `LocalForward`/`RemoteForward`/`DynamicForward`).
 
-![Import dialog](screenshots/05-import-and-tunnels/s01a-import-superputty-sessions-xml-putty-reg-together-tools-import-import-dialog.jpg)
+> **Try it**
+> Save two lab hosts in the same folder. Open each and run `hostname` to verify the tab labels. Use SSH for sensitive work. Telnet traffic is unencrypted.
 
-![Imported fields mapped correctly](screenshots/05-import-and-tunnels/s02-imported-fields-mapped-correctly-folders-ports-forwards-keepalive-proxy-serial.jpg)
+![Create a named session and choose its connection settings.](images/1.1.23/session.jpg)
 
-![Imported tunnels in the session editor](screenshots/05-import-and-tunnels/s03a-session-editor-shows-the-imported-tunnels-session-editor-tunnels.jpg)
+*Create a named session and choose its connection settings.*
 
-### Export and import the configuration (move to a new PC, share, back up)
+[Back to contents](#contents)
 
-Tools -> **Export config** saves one file, `DVSynq-config-<date>-<time>.json`, to your **Downloads** folder.
+### Back up settings
+
+
+Tools → **Export config** saves one file, `DVSynq-config-<date>-<time>.json`, to your **Downloads** folder.
 The dialog then shows its path and has an **Open folder** button.
 
 | Part | What is in it |
 |---|---|
-| Sessions and folders | every session with its folder, tunnels, jump host, colour and options; empty folders too |
-| Credential vault | identities (user, auth, key file); sessions keep pointing at them |
+| Sessions and folders | every session with its folder, tunnels, jump host, colour and options · empty folders too |
+| Credential vault | identities (user, auth, key file) · sessions keep pointing at them |
 | Tunnels | saved tunnels, still linked to their session |
 | Snippets | snippets, including the pinned hot buttons |
 | Recorded macros, saved layouts | as saved |
@@ -183,17 +185,24 @@ The dialog then shows its path and has an **Open folder** button.
   They are then encrypted with your passphrase (PBKDF2-SHA256, 600,000 rounds, plus Fernet/AES), so the file is safe to keep or mail.
 - The dialog also has *sessions only (JSON)* and *OpenSSH config* exports.
 
-![Export configuration](screenshots/01-dvsynq-brand-modules-cli/s43-configuration-export-everything-to-one-file-passwords-encrypted-with-a-passphras.jpg)
+> **Try it**
+> Export a sessions-only file for a teammate. Inspect it for internal hostnames, usernames and logon actions before sharing.
 
-Tools -> **Import / restore** -> *DVSynq configuration*: pick the file. A summary of what it holds is shown before anything changes.
+![Export options let you control which settings travel with the backup.](images/1.1.23/export.jpg)
+
+*Export options let you control which settings travel with the backup.*
+
+[Back to contents](#contents)
+
+### Restore on another PC
+
+Tools → **Import / restore** → *DVSynq configuration*: pick the file. A summary of what it holds is shown before anything changes.
 
 - **Merge** keeps your own sessions. Sessions with the same folder and name are updated, not duplicated, and running the import again changes nothing.
 - **Replace** makes the configuration exactly the file's.
 - If the file has encrypted passwords, type its passphrase. A wrong passphrase imports nothing, or you can choose to import without the passwords.
 - Your current configuration is always saved first to `%APPDATA%\DVSynq\backups\dvsynq-config-<time>-before-import.json`.
   To undo an import, import that file with **Replace**.
-
-![Import configuration](screenshots/01-dvsynq-brand-modules-cli/s44-configuration-import-preview-wrong-passphrase-refused-merge-restores-sessions-pa.jpg)
 
 From the command line:
 
@@ -204,18 +213,20 @@ dvsynq config --import D:\backup\dvsynq-config.json --replace
 dvsynq config --import D:\backup\dvsynq-config.json --skip-secrets
 ```
 
-![dvsynq config --export / --import](screenshots/01-dvsynq-brand-modules-cli/s45-cli-dvsynq-config-export-import-move-to-a-new-pc-console-output.jpg)
+> **Try it**
+> Start with Merge and skip secrets. Open one restored connection and confirm the folder, username, key path and proxy. Keep a separate protected backup before using Replace.
 
-![Import SuperPuTTY Sessions.XML](screenshots/03-terminal-sessions-workspace/s03-import-superputty-sessions-xml.jpg)
+![Choose the import mode and review the affected sessions.](images/1.1.23/restore.jpg)
 
-![Import OpenSSH config with LocalForward](screenshots/03-terminal-sessions-workspace/s04-import-openssh-config-with-localforward.jpg)
+*Choose the import mode and review the affected sessions.*
 
----
+[Back to contents](#contents)
 
-### Connecting (PuTTY-style)
+### Configure a connection
+
 
 Double-click a session, or use quick connect, and the terminal opens straight away. If the session has no user name, the terminal asks **`login as:`**.
-If the server wants a password, it asks **`user@host's password:`**; type it and press Enter. Nothing is echoed. A wrong password prints "Access denied" and asks again, up to 3 tries.
+If the server wants a password, it asks **`user@host's password:`** · type it and press Enter. Nothing is echoed. A wrong password prints "Access denied" and asks again, up to 3 tries.
 Ctrl+C cancels, and Enter on a closed tab reconnects. To skip the prompts, save the user name, the password (DPAPI-encrypted) or a key in the session or in the credential vault.
 Nothing else starts on connect: the Transfer panel opens only when you open it (Settings can make it open automatically).
 
@@ -233,61 +244,65 @@ Kex & Cipher, Host keys, Auth, X11, Tunnels, Serial, Telnet / Raw, Local shell a
   the gateway session with D1080. Left on *Automatic*, DVSynq finds it.
 - **Check tunnels** (tab menu, Session menu or **Ctrl+Shift+U**) tests the proxy and every forward through the server.
 
-## 4. Terminals - tabs, views, broadcast, search, logging
+![Session settings for port forwarding and connection options.](images/1.1.23/tunnels.jpg)
+
+*Session settings for port forwarding and connection options.*
+
+[Back to contents](#contents)
+
+## 4. Work with terminal tabs
 
 - **Views:** tabs, grid (**Ctrl+Shift+G**), split vertical, split horizontal.
-
-![Views](screenshots/03-terminal-sessions-workspace/s11-views-grid-split-vertical-split-horizontal.jpg)
-
-![Grid view](screenshots/03-terminal-sessions-workspace/s11gr-view-grid.jpg)
 
 - **Command bar** (bottom): type a command and press Enter to send it to the *active*, *selected* (ticked) or *all* tabs. Up/Down recall history.
   Start with `#` to have DVSynq Brain write the command for you (it is placed in the bar, never run automatically).
 
-![Command bar broadcast to selected tabs](screenshots/03-terminal-sessions-workspace/s12-command-bar-broadcast-to-selected-tabs.jpg)
-
 - **MultiExec** (**Ctrl+Shift+M**): keystrokes are mirrored into every ticked tab (MobaXterm style).
-
-![MultiExec mirrored typing](screenshots/03-terminal-sessions-workspace/s13-multiexec-mobaxterm-style-mirrored-typing.jpg)
 
 - **Keyword highlighting:** errors red, warnings yellow, success green, IPs cyan (rules editable in Settings).
 
-![Keyword highlighting on a real log](screenshots/03-terminal-sessions-workspace/s08-keyword-highlighting-on-a-real-log.jpg)
+- **Find in scrollback** (**Ctrl+F**), copy (**Ctrl+Shift+C**), paste (**Ctrl+Shift+V**), font size (**Ctrl+plus / Ctrl+minus**), next/previous tab (**Ctrl+Tab / Ctrl+Shift+Tab**).
 
-- **Find in scrollback** (**Ctrl+Shift+F**), copy (**Ctrl+Shift+C**), paste (**Ctrl+Shift+V**), font size (**Ctrl + / Ctrl -**), next/previous tab (**Ctrl+Tab / Ctrl+Shift+Tab**).
-
-![Find in scrollback](screenshots/03-terminal-sessions-workspace/s16-find-in-scrollback-ctrl-shift-f.jpg)
-
-- **Session logging** to `%APPDATA%\DVSynq\logs` with timestamps; Tools -> *Session logs* opens the viewer (with "analyse with AI").
-
-![Session logging and log viewer](screenshots/03-terminal-sessions-workspace/s18-session-logging-log-viewer.jpg)
+- **Session logging** to `%APPDATA%\DVSynq\logs` with timestamps · Tools → *Session logs* opens the viewer (with "analyse with AI").
 
 - **Tab menu:** duplicate (**Ctrl+Shift+D**), reconnect, rename, colour, start/stop log, record macro, save as session, close (**Ctrl+Shift+W**).
 
-![Duplicate tab and reconnect](screenshots/03-terminal-sessions-workspace/s36-duplicate-tab-reconnect.jpg)
+> **Try it**
+> Open two test sessions, toggle grid view and switch with Ctrl+Tab. Leave MultiExec off when entering a password or working at an interactive prompt.
 
+![Grid view keeps multiple shells visible at once.](images/1.1.23/grid.jpg)
 
-### Tab colours
+*Grid view keeps multiple shells visible at once.*
+
+[Back to contents](#contents)
+
+### Identify and select targets
+
 
 Every tab gets its **own colour**: the tab itself, a coloured frame around its terminal, the pane header in grid and split views,
 the chip in the status bar, its chip in the multi-tab bar and its card in Multi-run. The 8 most distinct hues are used first, and no two
 open tabs share a colour while a free one exists, so ALPHA9, BRAVO9, CHARLIE9 and DELTA9 never look alike. Tab numbers are shown and **Alt+1 … Alt+9** jumps to them.
 
-![Every tab its own colour](screenshots/01-dvsynq-brand-modules-cli/s22-tab-colours-every-tab-its-own-colour-tab-terminal-frame-status-bar-alt-number.jpg)
+- Tab menu (right-click a tab) → **Colour…**: 16 swatches, a custom colour, **Auto** (the next free colour) or no colour.
+- Settings → General → **Tab colours**: *Every tab its own colour* (default), *One colour per site folder* (all `PROD/ALPHA` tabs alike), or *Off*.
+- A colour set on a saved session (session editor → Tab color) always wins.
 
-- Tab menu (right-click a tab) -> **Colour…**: 16 swatches, a custom colour, **Auto** (the next free colour) or no colour.
-- Settings -> General -> **Tab colours**: *Every tab its own colour* (default), *One colour per site folder* (all `PROD/ALPHA` tabs alike), or *Off*.
-- A colour set on a saved session (session editor -> Tab color) always wins.
+Press **Ctrl+Shift+B** and choose **None**. Select only the chips you need. Confirm the target count and hostnames. **Alt+click** a chip to inspect its terminal. A focused tab and a selected broadcast target are separate states.
 
-![Tab colour picker](screenshots/01-dvsynq-brand-modules-cli/m_colour-tab-colour-picker-swatches-custom-auto-none.jpg)
+![The selected tab group and the command target controls.](images/1.1.23/group.jpg)
 
-### Multi-tab command mode
+*The selected tab group and the command target controls.*
 
-Press **Ctrl+Shift+B** (or **⧉ Multi-tab** at the left of the command bar). A bar opens above the command bar:
+[Back to contents](#contents)
+
+### Send or collect a command
+
+
+Press **Ctrl+Shift+B** (or **Multi-tab** at the left of the command bar). A bar opens above the command bar:
 
 | Control | What it does |
 |---|---|
-| Coloured chips | One per tab; click to include or exclude it (Alt+click jumps to the tab). Ticking a tab's checkbox does the same. |
+| Coloured chips | One per tab · click to include or exclude it (Alt+click jumps to the tab). Ticking a tab's checkbox does the same. |
 | **Site folder…** | Selects every open tab of a folder: `PROD` (all sites), `PROD/ALPHA`, ... |
 | **All / None / Invert** | Quick selection (only connected tabs count). |
 | **Type** | Enter **types** the command into every selected terminal, as if you typed it in each one (interactive tools, menus, sudo prompts). |
@@ -295,24 +310,27 @@ Press **Ctrl+Shift+B** (or **⧉ Multi-tab** at the left of the command bar). A 
 
 The colour stripes at the right of the command bar show exactly where Enter will go.
 
-![Type mode: one command typed into 3 terminals](screenshots/01-dvsynq-brand-modules-cli/s24-multi-tab-mode-type-one-command-typed-into-3-selected-terminals-grid-view-colour.jpg)
-
 **Multi-run panel:** one card per tab in the tab's colour, with exit code and time. Lines that differ from the first tab are highlighted, so for
 the same file on four sites the differences stand out. *Differences only* hides identical lines. **Copy** and **Save** export all results.
 **Compare with Brain** asks DVSynq Brain to explain the differences and say which site looks wrong. Double-click a card to open that tab.
 
-![Collect mode: results side by side, differences highlighted](screenshots/01-dvsynq-brand-modules-cli/s25-multi-tab-mode-collect-one-command-on-3-site-tabs-results-side-by-side-differenc.jpg)
-
 **Safety:** a dangerous command (service restarts, deletes, reboots, ...) sent to several tabs always shows a confirmation with its impact and
 the exact target tabs. Cancel and nothing runs anywhere.
 
-![Dangerous command on several tabs](screenshots/01-dvsynq-brand-modules-cli/m_danger-multi-tab-mode-dangerous-command-needs-confirmation-with-impact.jpg)
+> **Try it**
+> Select two lab SSH tabs. Choose Collect and run `hostname`. Check for two separate results. Switch to Type and run `pwd` in the live shells. Return the target to the active tab afterwards.
 
-**With DVSynq Brain:** in multi-tab mode, start the command bar with `#` - *"# compare the site config"* - and Brain runs on exactly
-the selected tabs, compares the results and fills the Multi-run panel. You can also just ask Brain: *"select the ALPHA and DELTA tabs and compare their
-roles"*, *"run df -h on all PROD/ALPHA tabs"*. Brain can tick tabs and switch the bar between Type and Collect for you.
+![Collect shows results in the Multi-run panel.](images/1.1.23/compare.jpg)
 
-![Brain on the selected tabs](screenshots/01-dvsynq-brand-modules-cli/s27-multi-tab-with-dvsynq-brain-on-selected-tabs-brain-selects-tabs-and-runs-side-by.jpg)
+*Collect shows results in the Multi-run panel.*
+
+[Back to contents](#contents)
+
+### Compare two sites
+
+**Compare like with like** · Select the intended Linux hosts and run the first example against the same available file. For the second example, use one matching cluster context at a time. Verify the context even when both sites have similar names.
+
+For AI assistance ask *“Compare the roles on ALPHA9 and BRAVO9. Show me each proposed command and identify missing data.”* Review the targets on every approval card. A separate SSH exec channel may have a different directory or environment from the interactive shell.
 
 Example (Collect, four site tabs selected):
 
@@ -323,50 +341,90 @@ kubectl --context alpha9-11-k8s1-oidc -n alpha9-prod-app-1131 get pods --no-head
 
 Every multi-tab send is kept in DVSynq Memory's command history (source *multitab* or *multirun*).
 
----
+![Separate tabs preserve the shell state on each host.](images/1.1.23/tabs.jpg)
 
-## 5. Hot-button toolbar and Notepad++-style tools
+*Separate tabs preserve the shell state on each host.*
+
+[Back to contents](#contents)
+
+### Read and format terminal output
+
+- Use **− / +** or **Ctrl − / Ctrl +** on the active tab. Choose a fixed-width font, toggle **B**, *I* or underline, or use **Reset** to restore the session settings. These changes last for the life of the tab.
+- **Page view** opens a read-only snapshot of selected text or up to 5,000 recent rows. Choose a reading font such as Segoe UI, Aptos or Arial. Copy text or close the page to return to the live terminal. Font availability depends on the PC.
+
+> **Try it**
+> Select several rows, open Page view and try Arial at 16 pt. Copy the text, close the page and check the live prompt. Ctrl+0 resets zoom. The toolbar Reset also clears temporary styling.
+
+![Page view uses a proportional reading font while the terminal keeps fixed-width columns.](images/1.1.23/page.jpg)
+
+*Page view uses a proportional reading font while the terminal keeps fixed-width columns.*
+
+[Back to contents](#contents)
+
+## 5. Find and replace text
+
+| Task | Action |
+|---|---|
+| Find in the active tab | Press **Ctrl+F**. Enter text, choose case or whole words and check the match count. **F3** moves forward and **Shift+F3** moves back. |
+| Replace | Press **Ctrl+H**. Enter the search and replacement text. Try **Replace** once before **Replace all**. Save or copy the result. In a file editor you are editing the document itself. |
+| Search open sessions | Press **Ctrl+Shift+H**, enter the term and press Enter. Click a result or move with **F4** and **Shift+F4**. |
+| Go to a line | Press **Ctrl+G**, enter the line number and confirm. Escape closes Find. |
+
+**Regular expression example** · Enable Regex and find `service=(\w+) status=ready`. Replace with `$1 is healthy`. The first sample row becomes `api is healthy`. The pending worker row stays unchanged. Replacing terminal text cannot change a running service.
+
+![Ctrl+H opens an editable copy of the terminal output.](images/1.1.23/replace.jpg)
+
+*Ctrl+H opens an editable copy of the terminal output.*
+
+[Back to contents](#contents)
+
+### Filter, bookmark and transform
 
 The toolbar above the terminals gives one-click access to the most used actions.
 
-![Hot-button toolbar](screenshots/03-terminal-sessions-workspace/s39-hot-button-toolbar-above-the-terminals.jpg)
-
 | Tool | Shortcut | What it does |
 |---|---|---|
-| Find in all tabs | Ctrl+Shift+H | Regex/case/whole-word search across every tab; results in a Notepad++-style **Search results** panel - click a line to jump. |
-| Mark all / bookmarks | Ctrl+F2, F2 | Highlight every match; jump between bookmarked lines. |
+| Find in all tabs | Ctrl+Shift+H | Regex/case/whole-word search across every tab · results in a Notepad++-style **Search results** panel - click a line to jump. |
+| Mark all / bookmarks | Ctrl+F2, F2 | Highlight every match · jump between bookmarked lines. |
 | Filter lines | Ctrl+Shift+L | grep the output (invert, context lines), copy/save/ask AI. |
 | Compare tabs | Ctrl+Shift+K | Side-by-side diff of two tabs (e.g. the same `kubectl` on ALPHA and BRAVO). |
-| Text workbench | Ctrl+Shift+Y | Sort, dedupe, JSON/YAML pretty, Base64, JWT, epoch, extract IPs/pods/errors, regex replace; opens and saves Notepad++ files in any encoding/EOL. |
-| Regex tester | - | Live matches and groups; save or copy output. |
+| Text workbench | Ctrl+Shift+Y | Sort, dedupe, JSON/YAML pretty, Base64, JWT, epoch, extract IPs/pods/errors, regex replace · opens and saves Notepad++ files in any encoding/EOL. |
+| Regex tester | - | Live matches and groups · save or copy output. |
 | Explain selection | Ctrl+Shift+E | DVSynq Brain explains the selected output. |
 
-![Find in all tabs - search results panel](screenshots/03-terminal-sessions-workspace/s40-find-in-all-tabs-search-results-panel-notepad-style.jpg)
+> **Try it**
+> Filter for `pending` in the sample. Include context to see the neighboring services. Copy the result to the workbench and remove duplicate rows.
 
-![Mark all and bookmarks](screenshots/03-terminal-sessions-workspace/s41-mark-all-bookmarks-ctrl-f2-f2.jpg)
+![Filter lines keeps matching output together for review.](images/1.1.23/filter.jpg)
 
-![Filter lines](screenshots/03-terminal-sessions-workspace/s42a-filter-lines-grep-the-output-invert-context-filter-lines.jpg)
+*Filter lines keeps matching output together for review.*
 
-![Compare two tabs](screenshots/03-terminal-sessions-workspace/s43a-compare-two-tabs-side-by-side-compare-tabs.jpg)
+[Back to contents](#contents)
 
-![Text workbench](screenshots/03-terminal-sessions-workspace/s44a-text-workbench-notepad-textfx-style-tools-text-workbench.jpg)
+### Inspect differences
 
-![Regex tester](screenshots/03-terminal-sessions-workspace/s45a-regex-tester-save-copy-output-regex-tester.jpg)
+1. Run the same read-only query on two authorized test hosts, for example `uname -sr`. Use comparable output and remove unrelated history from the comparison.
+2. Press **Ctrl+Shift+K** and choose the two tabs. Check which host appears on each side before interpreting a difference.
+3. Use **Ctrl+Shift+Y** for the text workbench. For a formatting exercise paste `{"service":"api","replicas":2}`, format JSON, and save a new file. Preserve its encoding and line endings if another tool consumes it.
 
----
+**Other tools** · Use the regex tester to inspect capture groups. Open Tools for network diagnostics or JWT decoding. Decoding a token does not verify its signature. Use synthetic values in examples and keep live tokens out of screenshots.
 
-## 6. DVSynq Transfer - SFTP and SCP
+![A side-by-side comparison highlights differing rows.](images/1.1.23/diff.jpg)
+
+*A side-by-side comparison highlights differing rows.*
+
+[Back to contents](#contents)
+
+## 6. Transfer files
 
 Open **Transfer** (or **Ctrl+Shift+S**). It works like **WinSCP**: **Local** (this PC) on the left and **Remote** (the active SSH tab's host)
-on the right, each with its own path bar, Up, Refresh and New folder. **⇔ Wide view** docks Transfer full-width at the bottom; in a narrow
+on the right, each with its own path bar, Up, Refresh and New folder. **⇔ Wide view** docks Transfer full-width at the bottom · in a narrow
 panel the two sides stack.
-
-![WinSCP-style dual pane, wide view](screenshots/01-dvsynq-brand-modules-cli/s36-dvsynq-transfer-winscp-style-dual-pane-local-this-pc-remote-wide-view.jpg)
 
 | Action | How |
 |---|---|
-| Browse | Double-click a folder; **↑** or Backspace goes up; type a path and press Enter. Local **Places…** has Home, Desktop, Downloads, Documents and every drive. |
-| Select | Click; **Ctrl+click** adds an item, **Shift+click** selects a range, **Ctrl+A** selects all. |
+| Browse | Double-click a folder · **↑** or Backspace goes up · type a path and press Enter. Local **Places…** has Home, Desktop, Downloads, Documents and every drive. |
+| Select | Click · **Ctrl+click** adds an item, **Shift+click** selects a range, **Ctrl+A** selects all. |
 | Upload | Drag local files/folders onto Remote, or **Upload →**, or **F5** in the Local pane, or double-click a local file. |
 | Download | Drag remote files/folders onto Local, or **← Download**, or **F5** in the Remote pane, or double-click a remote file. |
 | Into a sub-folder | Drop onto a folder **row** instead of the empty list. |
@@ -376,81 +434,58 @@ panel the two sides stack.
 | Existing files | Never overwritten silently: you get a list and an *Overwrite?* question. |
 | Rename / delete / chmod / edit | Row buttons on either side (Remote also has the editor, `tail -f` and *Analyze with AI*). |
 
+![Transfer shows local and remote folders alongside the transfer queue.](images/1.1.23/transfer.jpg)
+
+*Transfer shows local and remote folders alongside the transfer queue.*
+
+[Back to contents](#contents)
+
+### Check the queue and protocol
+
 The **transfer queue** under the panes shows each job: direction, files, folders, size, time and protocol.
-
-![Drag a local folder onto Remote - recursive upload](screenshots/01-dvsynq-brand-modules-cli/s37-dvsynq-transfer-drag-a-local-folder-onto-remote-recursive-upload.jpg)
-
-![Drag remote items onto Local - download](screenshots/01-dvsynq-brand-modules-cli/s38-dvsynq-transfer-drag-a-remote-file-folder-onto-local-download-folder-row-targets.jpg)
-
-![Multi-select, Upload, overwrite confirmation, F5](screenshots/01-dvsynq-brand-modules-cli/s39-dvsynq-transfer-multi-select-upload-overwrite-confirm-f5.jpg)
 
 **Protocol:** the selector at the top has three modes.
 
 | Mode | Behaviour |
 |---|---|
-| **Auto** (default) | SFTP; if the server has no SFTP subsystem it falls back to SCP automatically and remembers it for that connection. |
+| **Auto** (default) | SFTP · if the server has no SFTP subsystem it falls back to SCP automatically and remembers it for that connection. |
 | **SFTP** | SFTP only. |
 | **SCP** | SCP only (listing via `ls` on the exec channel). |
 
 Everything works in both protocols, including recursive folder copies.
 
-![Folder download over SCP from a host without SFTP](screenshots/01-dvsynq-brand-modules-cli/s41-dvsynq-transfer-folder-download-by-drag-on-the-host-without-sftp-scp.jpg)
-
-![SFTP upload and download](screenshots/01-dvsynq-brand-modules-cli/s09-dvsynq-transfer-sftp-upload-download-byte-identical.jpg)
-
-![SCP mode](screenshots/01-dvsynq-brand-modules-cli/s10-dvsynq-transfer-scp-mode-list-upload-download-mkdir-move-edit-delete.jpg)
-
-![Host without SFTP - automatic SCP fallback](screenshots/01-dvsynq-brand-modules-cli/s11-dvsynq-transfer-host-without-sftp-subsystem-automatic-scp-fallback.jpg)
-
 **With DVSynq Brain:** *"download /var/log/app from ALPHA9 to my Downloads"* or *"upload C:\Temp\fix.yaml to /home/opsuser"*. Brain uses
 `transfer_files` (approval-gated like any change) and opens Transfer to show the result.
 
-![Brain transfers a folder](screenshots/01-dvsynq-brand-modules-cli/s42-dvsynq-transfer-with-dvsynq-brain-transfer-files.jpg)
+Every transfer is recorded in the command history (source *transfer*). CLI: `dvsynq sftp ALPHA9 get|put ...` (see [the CLI](#18-command-line-reference)).
 
-Every transfer is recorded in the command history (source *transfer*). CLI: `dvsynq sftp ALPHA9 get|put ...` (see [the CLI](#18-the-dvsynq-command-line)).
+> **Try it**
+> Download a small test log to an empty folder. Wait for completion, check its size and open the copy. Verify a binary transfer with SHA-256 at both ends.
 
----|---|
-| **Auto** (default) | SFTP; if the server has no SFTP subsystem it falls back to SCP automatically and remembers it for that connection. |
-| **SFTP** | SFTP only. |
-| **SCP** | SCP only (listing via `ls` on the exec channel). |
+![Browse directories and check the destination before starting a copy.](images/1.1.23/folders.jpg)
 
-Everything works in both protocols: browse, upload (button or drag and drop), download, new folder, rename/move, delete, chmod, the remote editor (Ctrl+S saves), `tail -f` in the terminal, and "analyse with AI".
+*Browse directories and check the destination before starting a copy.*
 
-![SFTP upload and download](screenshots/01-dvsynq-brand-modules-cli/s09-dvsynq-transfer-sftp-upload-download-byte-identical.jpg)
+[Back to contents](#contents)
 
-![SCP mode](screenshots/01-dvsynq-brand-modules-cli/s10-dvsynq-transfer-scp-mode-list-upload-download-mkdir-move-edit-delete.jpg)
+## 7. SSH tunnels and Tunnel Doctor
 
-![Host without SFTP - automatic SCP fallback](screenshots/01-dvsynq-brand-modules-cli/s11-dvsynq-transfer-host-without-sftp-subsystem-automatic-scp-fallback.jpg)
-
-![SFTP remote editor, rename, delete](screenshots/03-terminal-sessions-workspace/s20-sftp-remote-editor-rename-delete.jpg)
-
-Every transfer operation is recorded in the command history (source *transfer*).
-
----
-
-## 7. SSH tunnels and the Tunnel Doctor
-
-**Tunnels** panel -> `+`: local (`-L`), remote (`-R`) or dynamic SOCKS5 (`-D`), listen host/port (*Find free port*), destination, via which session,
+**Tunnels** panel → `+`: local (`-L`), remote (`-R`) or dynamic SOCKS5 (`-D`), listen host/port (*Find free port*), destination, via which session,
 auto-start. Tunnels in a session start when the session connects.
 
-![Create a -L tunnel](screenshots/03-terminal-sessions-workspace/s21-create-l-tunnel-in-the-ui-find-free-port.jpg)
-
-![SOCKS5 -D tunnel](screenshots/03-terminal-sessions-workspace/s22-create-socks5-d-tunnel.jpg)
-
-![Tunnel manager overview](screenshots/03-terminal-sessions-workspace/s25-tunnel-manager-overview.jpg)
-
 **Tunnel Doctor** (DVSynq Insight) diagnoses a failing tunnel: local port already in use (and by which process), destination unreachable,
-`AllowTcpForwarding no` / `PermitOpen` on the server, firewall, wrong bind address. It proposes fixes with their impact; nothing changes until you click **Apply fix**.
+`AllowTcpForwarding no` / `PermitOpen` on the server, firewall, wrong bind address. It proposes fixes with their impact · nothing changes until you click **Apply fix**.
 
-![Tunnel Doctor on a real hardened sshd](screenshots/03-terminal-sessions-workspace/s23-tunnel-doctor-on-real-hardened-sshd-allowtcpforwarding-no.jpg)
+> **Try it**
+> For a lab HTTP service listening on the SSH host, create a local forward from port 18080 to `127.0.0.1:8080`. Start it, open `http://127.0.0.1:18080` locally, then stop the tunnel. Keep the listener private.
 
-![Tunnel Doctor - port in use, apply fix](screenshots/03-terminal-sessions-workspace/s24-tunnel-doctor-port-in-use-apply-fix.jpg)
+![Tunnel Doctor reports a forwarding failure and possible causes.](images/1.1.23/doctor.jpg)
 
-![Imported PuTTY tunnels carry real traffic](screenshots/05-import-and-tunnels/s04-putty-session-l-d-socks5-r-tunnels-carry-real-traffic.jpg)
+*Tunnel Doctor reports a forwarding failure and possible causes.*
 
----
+[Back to contents](#contents)
 
-## 8. DVSynq Kube - Kubernetes
+## 8. Kubernetes health checks
 
 Open **Kube**. It runs on the **active tab** - any host where `kubectl` works (your director host, a jump host with OIDC kubeconfig, WSL).
 Fill **context** (optional) and **namespace** (empty = all namespaces), then click an action. The literal command is shown above the output and
@@ -463,17 +498,26 @@ saved to the command history, ready to copy into a runbook.
 The **health sweep** runs nodes, not-running pods, restarts > 3, warning events, top pods, unbound PVCs, failed Helm releases and Flux
 objects that are not ready, with a summary line.
 
-![Kube health sweep and pods on a real cluster](screenshots/01-dvsynq-brand-modules-cli/s12-dvsynq-kube-health-sweep-pods-real-kind-cluster.jpg)
-
 Double-click a pod name in the output to select it, then **Prev. logs** shows why the last container crashed. If the container runtime has already
 discarded the previous log (common in CrashLoopBackOff), Kube shows the current container's log, which holds the last crash, and says so.
 
-![Previous logs of the crash-looping pod](screenshots/01-dvsynq-brand-modules-cli/s13-dvsynq-kube-previous-logs-of-the-crash-looping-pod-root-cause.jpg)
-
 **Changing actions** - *Rollout restart*, *Delete pod*, *Scale* - are only **typed** into the terminal for you to review and press Enter.
-DVSynq never runs them silently. Names are validated, so nothing can be injected.
+DVSynq never runs them silently. Check the context, namespace and resource name before confirming.
 
-![Changing actions are typed for review](screenshots/01-dvsynq-brand-modules-cli/s14-dvsynq-kube-changing-actions-are-typed-for-review-never-run-injection-refused.jpg)
+> **Try it**
+> Check `kubectl config current-context` and `kubectl auth can-i list pods -n prod-demo` on the target. Run the sweep. Treat Forbidden as missing visibility. Record what was skipped.
+
+![Kube runs checks through the active session.](images/1.1.23/kube.jpg)
+
+*Kube runs checks through the active session.*
+
+[Back to contents](#contents)
+
+### Investigate a restarting pod
+
+1. Set the context and namespace. Sort the findings by restart count and identify the affected pod and container.
+2. Compare current and previous logs. Use Describe and Events to locate the last termination, exit code and probe failures.
+3. Record timestamps, pod name and namespace. If the container has no previous instance, use events and current logs. Keep restart or delete actions separate from evidence collection.
 
 Example commands Kube shows (literal, per site):
 
@@ -483,11 +527,15 @@ kubectl --context alpha9-11-k8s1-oidc -n alpha9-prod-app-1131 logs app-fm-filese
 kubectl --context charlie9-11-k8s1-oidc get events -n charlie9-prod-app-1131 --field-selector type=Warning --sort-by=.lastTimestamp
 ```
 
-**Ask Brain** sends the result to DVSynq Brain for root cause and literal fixes. CLI: [`dvsynq kube`](#18-the-dvsynq-command-line).
+**Ask Brain** sends the result to DVSynq Brain for root cause and literal fixes. CLI: [`dvsynq kube`](#18-command-line-reference).
 
----
+![Previous container logs help distinguish startup failures from later crashes.](images/1.1.23/logs.jpg)
 
-## 9. DVSynq Pulse - monitoring
+*Previous container logs help distinguish startup failures from later crashes.*
+
+[Back to contents](#contents)
+
+## 9. Monitor hosts with Pulse
 
 Open **Pulse**. Every open tab is probed **read-only on the SSH exec channel** (nothing appears in your terminal): load per CPU, memory used,
 disk use of `/` and `/var`, uptime, failed systemd units, hostname, plus link latency. Tunnels are listed with their state.
@@ -501,90 +549,122 @@ disk use of `/` and `/var`, uptime, failed systemd units, hostname, plus link la
 Pulse refreshes every 30 s while visible (*auto*), or click **Probe now**. Click a card to open that tab. **Insight** asks DVSynq Brain for the root
 cause of every host that is not OK.
 
-![Pulse - values checked against /proc and df on the host](screenshots/01-dvsynq-brand-modules-cli/s15-dvsynq-pulse-host-health-checked-against-proc-and-df-on-the-host.jpg)
-
-![Pulse thresholds](screenshots/01-dvsynq-brand-modules-cli/s16-dvsynq-pulse-thresholds-warn-crit-and-failed-units-evidence-card.jpg)
-
 CLI: `dvsynq monitor ALPHA9 BRAVO9 --watch 30`.
 
----
+> **Try it**
+> Start a 30-second watch over two SSH hosts. Compare warnings with `df -h / /var` on the same host. Press Ctrl+C in the console to end the watch.
 
-## 10. DVSynq Brain and DVSynq Agents - the AI
+![Pulse brings host metrics into one table.](images/1.1.23/pulse.jpg)
 
-### Set up a provider
-Settings -> **AI**: pick a provider and paste its API key (stored encrypted, never in `dvsynq.yaml`), or click **Sign in with OpenRouter**. Model **auto**
-picks the best live tool-capable model from the provider's catalogue and switches automatically if a provider retires a model.
-16 providers: OpenRouter, OpenAI, Anthropic, Google Gemini, Groq, DeepSeek, Mistral, xAI, Together, Perplexity, Fireworks, Cerebras, Azure OpenAI,
-Ollama and LM Studio (local, no key), and any OpenAI-compatible custom endpoint. **Test connection** checks the key and model.
+*Pulse brings host metrics into one table.*
 
-![AI providers and OpenRouter sign-in](screenshots/03-terminal-sessions-workspace/s35-settings-ai-providers-openrouter-sign-in.jpg)
+[Back to contents](#contents)
 
-![16-provider matrix](screenshots/04-ai-helpers/s02-provider-matrix-16-providers-test-connection-auth-headers.jpg)
+## 10. Set up DVSynq Brain
 
-### Ask
+1. Open **Settings → AI agent**. Choose the provider first. Switching providers clears any unsaved key and loads that provider’s model and base URL. OpenRouter browser sign-in is available only with OpenRouter selected.
+2. Enter the selected provider’s API key or set its environment variable before starting DVSynq. A saved key takes priority. **Clear** removes the selected provider’s saved key immediately. Environment credentials may still apply.
+3. Check the endpoint in Advanced. Browse for a model or enter its ID. For a deployment or private server, see the next page. **Test connection** sends a short request and may incur a charge. Browse and Test leave saved settings unchanged.
+4. Check the tested model and click **Save**. Start a fresh conversation before moving to a different provider. Ask *“Explain stdout and stderr without using any tools.”*
+
+**Data boundary** · Cloud providers can receive prompts, attachments, relevant excerpts and command results. Use an approved endpoint and sanitize data before sending. For local operation, verify the server and model on your computer.
+
+![OpenAI selected in the AI agent tab. The active provider changes when you save.](images/1.1.23/provider.jpg)
+
+*OpenAI selected in the AI agent tab. The active provider changes when you save.*
+
+[Back to contents](#contents)
+
+### Provider and credential reference
+
+| Provider | Credential or setup |
+|---|---|
+| OpenRouter | Browser sign-in or `OPENROUTER_API_KEY` |
+| OpenAI | `OPENAI_API_KEY` · Choose a direct model ID from Browse. |
+| Anthropic | `ANTHROPIC_API_KEY` |
+| Gemini | `GEMINI_API_KEY` |
+| Groq | `GROQ_API_KEY` |
+| DeepSeek | `DEEPSEEK_API_KEY` |
+| Mistral | `MISTRAL_API_KEY` |
+| xAI | `XAI_API_KEY` |
+| Together | `TOGETHER_API_KEY` |
+| Perplexity | `PERPLEXITY_API_KEY` · Enter `sonar` if browsing is unavailable. |
+| Fireworks | `FIREWORKS_API_KEY` |
+| Cerebras | `CEREBRAS_API_KEY` |
+| Azure OpenAI | `AZURE_OPENAI_API_KEY` · Set the resource endpoint and enter your deployment name in Model. |
+| Ollama | Start the server at `http://127.0.0.1:11434/v1` and choose an installed model. |
+| LM Studio | Load a model and start the local server at `http://127.0.0.1:1234/v1`. |
+| Custom | Set the OpenAI-compatible API base and model. Supply a key if required. |
+
+**Example** · For Azure, replace RESOURCE in `https://RESOURCE.openai.azure.com/openai/v1`. Specify the deployment name directly. For local servers, a key is optional unless the server requires authentication.
+
+**Troubleshooting** · For HTTP 401, verify the provider and credential. For 403, check permissions. For 404, check the endpoint and model. If Browse is unavailable, enter the exact model ID. Test checks a chat request. Model support for tools, vision and streaming varies.
+
+[Back to contents](#contents)
+
+### Ask a question and check spelling
+
 Open **Brain** (**Ctrl+Shift+A**) and ask in plain English: *"why are my pods restarting on ALPHA9?"*, *"my tunnel to 6443 fails - fix it"*,
 *"compare fileserver6 config on ALPHA9 and BRAVO9"*, *"make a MOP of what we did"*. Brain reads screens, runs commands, traces logs, opens sessions,
 manages tunnels, SFTP, the knowledge base and the UI itself - showing each step in a timeline.
 
-![Brain working live](screenshots/02-live-ai-model/ui2-dvsynq-brain-working-live-streaming-tool-steps.jpg)
-
-![Answer with the agent timeline expanded](screenshots/02-live-ai-model/ui4-answer-with-the-agent-timeline-expanded.jpg)
-
-**Attach anything:** 📎, drag and drop, or paste a screenshot (Ctrl+V) - logs, images (vision models see them; text-only models get local OCR text),
-PDF, DOCX, XLSX, PPTX, ZIP of configs, the terminal's own output (**⊞ term**).
-
-![Attachments ready](screenshots/02-live-ai-model/ui1-attachments-ready-screenshot-log-in-the-brain-panel.jpg)
-
-![Attachments: image, log and text-only model fallback](screenshots/04-ai-helpers/s09-attachments-image-log-and-text-only-model-fallback.jpg)
-
-## DVSynq AI 1.1.19
-
-- Use **− / +** or **Ctrl − / Ctrl +** on the active tab. Choose a fixed-width font, toggle **B**, *I* or underline, or use **Reset** to restore the session settings. These changes last for the life of the tab.
-- **Page view** opens a read-only snapshot of selected text or up to 5,000 recent rows. Choose a reading font such as Segoe UI, Aptos or Arial. Copy text or close the page to return to the live terminal. Font availability depends on the PC.
 - In Brain, click a spelling suggestion to replace one word. English suggestions run locally using a frequency list derived from pyspellchecker 0.9.1 (MIT, see `dvsynq/static/vendor/spelling-LICENSE.txt`). Drafts are never silently rewritten by this feature.
+
+> **Try it**
+> Type “Plese chek the connection” and click the suggestion for one word. Review hostnames and command flags manually. Enter sends the prompt and Shift+Enter starts a new line.
+
+![Spelling suggestions appear near the draft. Select a suggestion to apply it.](images/1.1.23/spelling.jpg)
+
+*Spelling suggestions appear near the draft. Select a suggestion to apply it.*
+
+[Back to contents](#contents)
+
+### Review every AI shell command
+
 - AI shell commands require approval in every mode. Check the target list before approving. Edits trigger a fresh review. A command runs once per approved terminal using its current shell and working directory. Output combines stdout and stderr. The terminal may show an exit-status marker. If a command times out, check the tab before considering a retry.
 - Read-only still blocks changes. Auto and console `--yes` apply only to eligible non-terminal operations. Use an interactive console to approve terminal commands. Manual typing, background monitoring and file transfers retain their existing workflows.
 
 ### DVSynq Agents - approval modes
 | Mode | What Brain may do |
 |---|---|
-| **Read-only** | Only safe reads; any change is refused. |
+| **Read-only** | Only safe reads · any change is refused. |
 | **Ask before changes** (default) | Shell commands and changes require an approval card with the exact command, the reason and its impact. |
 | **Auto** | Shell commands and **dangerous** actions (restarts, deletes, `rm -rf`, service stops, reboots...) always ask. |
 
 You can edit the command in the card before approving. Rejected commands are never run.
 
-![Dangerous command approval card](screenshots/02-live-ai-model/ui5-dangerous-command-approval-card-with-impact-warning.jpg)
+**Privacy** · Check identifier masking in Settings. Review anything sent to a model, including terminal output, attachments and retrieved text. Masking cannot guarantee removal of all secrets.
 
-![Approval modes](screenshots/04-ai-helpers/s08-approval-modes-readonly-ask-reject-approve-auto-dangerous.jpg)
+> **Try it**
+> In a clean Linux lab shell ask “Propose pwd on this tab only.” Reject the first proposal and check that nothing ran. Ask again, verify the command and approve once. Watch the terminal for the command and output. Check the shell prompt before a retry.
 
-**Privacy:** subscriber identifiers (IMSI/MSISDN/IMEI...) are masked before anything leaves your PC (toggle in Settings).
+![An approval card for pwd in the Sandbox terminal. This example was rejected.](images/1.1.23/review.jpg)
 
-![Privacy masking](screenshots/04-ai-helpers/s10-privacy-masking-on-off.jpg)
+*An approval card for pwd in the Sandbox terminal. This example was rejected.*
+
+[Back to contents](#contents)
+
+### Attach evidence to a conversation
+
+**Attach files**, drag and drop, or paste a screenshot (Ctrl+V) - logs, images (vision models see them · text-only models get local OCR text),
+PDF, DOCX, XLSX, PPTX, ZIP of configs, the terminal's own output (**term**).
 
 ### AI helpers everywhere
 Diagnose tab, Explain selection, Analyse search results, AI in Filter lines and Compare tabs, `#` natural-language-to-command in the command bar,
 quick chips (K8s health, Analyze screen, Tunnel doctor, MOP), conversation history, export (MD/TXT/JSON), regenerate, Stop.
 
-![Diagnose tab](screenshots/04-ai-helpers/s03-ai-helper-diagnose-tab-openrouter-streaming-ask-mode.jpg)
+> **Try it**
+> Attach a sanitized error excerpt and ask “Quote the failing line, identify what remains unknown and propose one read-only check.” Confirm each quoted line against the source. Start a fresh conversation when changing environments.
 
-![Natural language to command](screenshots/04-ai-helpers/s07-ai-helper-natural-language-command-ollama-no-key.jpg)
+![Attachment previews in a test conversation.](images/1.1.23/attach.jpg)
 
-![Conversation history, export and Stop](screenshots/04-ai-helpers/s13-conversation-history-export-stop.jpg)
+*Attachment previews in a test conversation.*
 
-### Live-model proof (real hosts, real cluster)
+[Back to contents](#contents)
 
-![Why are my pods restarting - real kind cluster](screenshots/02-live-ai-model/c27-dvsynq-kube-why-are-my-pods-restarting-on-a-real-kind-cluster-live-answer-checks.jpg)
+## 11. Diagnose with Insight
 
-![Find certificates expiring in 30 days](screenshots/02-live-ai-model/c28-cli-dvsynq-ask-find-certificates-expiring-in-30-days-live-model-real-host-live-a.jpg)
-
-![Compare configuration across all four sites](screenshots/02-live-ai-model/c30-cli-dvsynq-ask-compare-configuration-across-all-four-sites-live-model-4-site-acc.jpg)
-
----
-
-## 11. DVSynq Insight - AI root cause analysis
-
-Tools -> **Insight** offers ready-made investigations; each hands a precise question to DVSynq Brain, which investigates with read-only commands first,
+Tools → **Insight** offers ready-made investigations · each hands a precise question to DVSynq Brain, which investigates with read-only commands first,
 cites evidence and proposes literal fixes (changes still need your approval):
 
 - Analyze the active screen
@@ -594,109 +674,112 @@ cites evidence and proposes literal fixes (changes still need your approval):
 - Certificates expiring in 30 days
 - Trace an ID across tabs (merged timeline from several hosts' logs or a namespace)
 
-![Insight dialog](screenshots/01-dvsynq-brand-modules-cli/s19b-dvsynq-insight-root-cause-workflows-dialog.jpg)
+> **Try it**
+> Choose the trace task and search for a synthetic ID such as `REQ-1042` across the relevant tabs. Check time zones and clock drift before assuming events are sequential. Ask for the first failure and its supporting line.
 
-![Insight hands the question to Brain](screenshots/01-dvsynq-brand-modules-cli/s19-dvsynq-insight-root-cause-workflows-brain.jpg)
+![Insight provides starting points for a targeted investigation.](images/1.1.23/insight.jpg)
 
----
+*Insight provides starting points for a targeted investigation.*
 
-## 12. DVSynq Memory - knowledge base (RAG) and command history
+[Back to contents](#contents)
 
-### Knowledge (RAG)
-**Memory -> Knowledge**: upload runbooks, MOPs and screenshots (↥) or drop them into `%APPDATA%\DVSynq\kb` - new and changed files are picked up automatically.
+## 12. Search local knowledge
+
+**Memory → Knowledge**: upload runbooks, MOPs and screenshots (↥) or drop them into `%APPDATA%\DVSynq\kb` - new and changed files are picked up automatically.
 Supported: PDF (scanned ones are OCR'd locally), DOCX, XLSX, PPTX, Markdown, images (PNG/JPG/GIF/BMP/WEBP/TIFF - local OCR) and any Notepad++ text file
-in any encoding and with any extension. Search shows passages with a citation `document:line (page/sheet/slide)`; click to open the document at that line.
+in any encoding and with any extension. Search shows passages with a citation `document:line (page/sheet/slide)` · click to open the document at that line.
 Brain answers from your runbooks with the same citations and says so when the answer is not in them.
 
-![Knowledge base panel](screenshots/06-memory-knowledge-base/s01-knowledge-base-panel.jpg)
+> **Try it**
+> Add a Markdown file containing “Demo queue maintenance window is Sunday 03:00 UTC.” Search for the exact phrase. Open the citation and verify the source file and time before relying on an answer.
 
-![Upload runbooks in 6 formats](screenshots/06-memory-knowledge-base/s02a-upload-real-runbooks-in-6-formats-a-scanned-pdf-kb-documents.jpg)
+![A knowledge result opens at the cited passage.](images/1.1.23/citation.jpg)
 
-![Citation viewer](screenshots/06-memory-knowledge-base/s04a-citations-open-the-document-at-the-cited-line-original-file-citation-viewer.jpg)
+*A knowledge result opens at the cited passage.*
 
-![Brain answers from your runbook with a citation](screenshots/06-memory-knowledge-base/s07a-agent-rag-answer-with-citation-openrouter-openai-protocol-agent-rag-answer.jpg)
+[Back to contents](#contents)
 
-![Question not covered by the KB](screenshots/06-memory-knowledge-base/s09-agent-rag-question-not-covered-by-the-kb.jpg)
+### Reuse previous commands
 
-### Command history (`dvsynq.db`)
-**Memory -> Command history** lists every command DVSynq ran or sent for you, with source (*cmdbar, flow, agent, kube, transfer, cli*), session, host
+**Memory → Command history** lists every command DVSynq ran or sent for you, with source (*cmdbar, flow, agent, kube, transfer, cli*), session, host
 and exit code. Search, filter by source, show each command once (*unique*), click to put it in the command bar, ▶ to run it on the active tab, 📋 to copy.
 Brain can search it too ("what did I run on DELTA9 last time?"), and so can `dvsynq history`.
 
-![Command history](screenshots/01-dvsynq-brand-modules-cli/s17-dvsynq-memory-command-history-in-dvsynq-db-command-bar-flow-kube-transfer.jpg)
+> **Try it**
+> Run `dvsynq history kubectl --unique` in PowerShell. Review the saved cluster and namespace before reusing a command. Avoid putting credentials on a command line.
 
----
+![Search the local history and inspect the source before reusing a command.](images/1.1.23/history.jpg)
 
-## 13. DVSynq Flow - snippets, macros, scripts
+*Search the local history and inspect the source before reusing a command.*
 
-- **Snippets:** saved commands by folder; click to run on the active tab, Shift+click for the ticked tabs, ★ to pin to the button bar.
+[Back to contents](#contents)
+
+## 13. Automate with Flow
+
+- **Snippets:** saved commands by folder · click to run on the active tab, Shift+click for the ticked tabs, ★ to pin to the button bar.
   Placeholders build commands from choices: `kubectl --context {{context:alpha9-11-k8s2-oidc|alpha9-11-k8s1-oidc|charlie9-11-k8s1-oidc}} -n {{namespace}} logs {{pod}}`.
-- **Macros:** tab menu -> record, then replay on any tab.
+- **Macros:** tab menu → record, then replay on any tab.
 - **Python scripts** (SecureCRT style): the `dt` API opens sessions, sends text, waits for prompts, runs commands and reads output.
 - **MultiExec** toggle.
 
-![Flow panel](screenshots/01-dvsynq-brand-modules-cli/s18-dvsynq-flow-snippets-macros-multiexec-and-scripts-in-one-panel.jpg)
+> **Try it**
+> Save `kubectl -n {{namespace}} get pods` as a lab snippet. Supply `prod-demo` and verify the target before execution. Record a short macro with `hostname` and replay only in a compatible shell. Review Python scripts as executable code.
 
-![Command builder with placeholder choices](screenshots/03-terminal-sessions-workspace/s15-command-builder-snippet-with-placeholder-choices.jpg)
+![A reusable snippet can take inputs at run time.](images/1.1.23/snippet.jpg)
 
-![Button bar snippet](screenshots/03-terminal-sessions-workspace/s14-button-bar-snippet.jpg)
+*A reusable snippet can take inputs at run time.*
 
-![Macro record and replay](screenshots/03-terminal-sessions-workspace/s17-macro-record-replay.jpg)
+[Back to contents](#contents)
 
-![Python script with the dt API](screenshots/03-terminal-sessions-workspace/s28-securecrt-style-python-script-dt-api.jpg)
+## 14. Manage credentials in Vault
 
----
+Tools → **DVSynq Vault**: an identity holds a username plus a password or key file. Point many sessions at one identity and change the password once.
+Secrets are encrypted with Windows DPAPI for your Windows user for saved credentials. Check logs and reports for sensitive terminal output before sharing.
 
-## 14. DVSynq Vault - credentials
+> **Try it**
+> Use one lab identity on two sessions. Reconnect after updating the identity and test both. Windows user protection ties stored secrets to the original account. Use protected export for migration.
 
-Tools -> **DVSynq Vault**: an identity holds a username plus a password or key file. Point many sessions at one identity and change the password once.
-Secrets are encrypted with Windows DPAPI for your Windows user and are never written to `dvsynq.yaml`, logs or reports.
+![Create a reusable identity and assign it to a session.](images/1.1.23/vault.jpg)
 
-![Credential vault identity](screenshots/03-terminal-sessions-workspace/s06-credential-vault-identity-shared-by-sessions.jpg)
+*Create a reusable identity and assign it to a session.*
 
-![Connect using the vault identity](screenshots/03-terminal-sessions-workspace/s09-connect-using-the-vault-identity.jpg)
+[Back to contents](#contents)
 
----
+## 15. Write a method of procedure
 
-## 15. Documents and MOPs
-
-Ask Brain to *"create a MOP of what we did"*, or Tools -> **New MOP**. Exports: **TXT** (Notepad++ friendly - UTF-8 with BOM, CRLF, ASCII rules, every command
+Ask Brain to *"create a MOP of what we did"*, or Tools → **New MOP**. Exports: **TXT** (Notepad++ friendly - UTF-8 with BOM, CRLF, ASCII rules, every command
 on its own line), PDF, HTML, Markdown, `.sh` and `.ps1`. Commands are always literal. Reports (health checks, sweeps) are saved as filterable HTML.
 All carry the DVSynq AI footer.
 
-![MOP generator and Documents panel](screenshots/03-terminal-sessions-workspace/s31-mop-generator-txt-pdf-html-md-documents-panel.jpg)
+> **Try it**
+> Create a document called “Pod health baseline”. Include scope, prechecks, commands, expected output, stop conditions and recovery steps. Export TXT for peer review. Inspect commands and remove sensitive output before distributing an executable script.
 
-![MOP .txt opens cleanly in Notepad++](screenshots/07-notepadpp-files-and-ocr/s12-mop-txt-export-opens-cleanly-in-notepad-utf-8-bom-cr-lf.jpg)
+![Create a method of procedure (MOP) from the steps of a task.](images/1.1.23/mop.jpg)
 
-![Documents and MOPs created by the model](screenshots/02-live-ai-model/ui7-documents-and-mops-created-by-the-model.jpg)
+*Create a method of procedure (MOP) from the steps of a task.*
 
----
+[Back to contents](#contents)
 
-## 16. Workspace - docking, layouts, focus, reset
+## 16. Arrange your workspace
 
 Every panel can be resized, docked left/right/bottom, stacked as tabs, split into panes or floated as a window. Drag a panel's tab to move it, or use its ⋮ menu.
-**View ▾** shows or hides panels and docks. **⛶ Focus** (**Ctrl+Shift+Z**) hides all panels. **⟲ Reset view** (**Ctrl+Shift+0**) restores the default.
+**View ▾** shows or hides panels and docks. **Focus** (**Ctrl+Shift+Z**) hides all panels. **Reset view** (**Ctrl+Shift+0**) restores the default.
 The layout is saved and restored across restarts. **Layouts** saves sets of open tabs.
-
-![Resize docks with splitters](screenshots/03-terminal-sessions-workspace/s46-workspace-resize-docks-with-splitters.jpg)
-
-![Drag panels between docks](screenshots/03-terminal-sessions-workspace/s47-workspace-drag-panels-to-dock-bottom-onto-another-group.jpg)
-
-![Float a panel](screenshots/03-terminal-sessions-workspace/s49-workspace-float-a-panel-as-a-movable-resizable-window.jpg)
-
-![Focus mode and reset view](screenshots/03-terminal-sessions-workspace/s51-workspace-focus-mode-reset-view-ctrl-shift-0.jpg)
-
-![Session layouts](screenshots/03-terminal-sessions-workspace/s29-layouts-save-close-all-restore.jpg)
 
 **Command palette** (**Ctrl+Shift+P**) finds any action, session, snippet or theme by name.
 
-![Command palette](screenshots/03-terminal-sessions-workspace/s33-command-palette-ctrl-shift-p.jpg)
+> **Try it**
+> Dock Connect on the left and Brain on the right. Open your lab tabs and save their layout. Toggle focus mode twice. If a dock goes missing, reset the view with Ctrl+Shift+0.
 
----
+![A workspace with docked panes and two file listings.](images/1.1.23/workspace.jpg)
 
-## 17. Themes and settings
+*A workspace with docked panes and two file listings.*
 
-Toolbar **◐** or Settings -> General. **12 app themes**, each with a matching terminal (CLI) scheme. Every one is checked by the tests: the
+[Back to contents](#contents)
+
+## 17. Themes and accessibility
+
+Toolbar **◐** or Settings → General. **12 app themes**, each with a matching terminal (CLI) scheme. Every one is checked by the tests: the
 terminal really renders its background, text has at least 4.5:1 contrast and every ANSI colour at least 3:1, and the screenshot shows real coloured CLI output.
 
 | Theme | Look | Terminal (CLI) background |
@@ -716,83 +799,49 @@ terminal really renders its background, text has at least 4.5:1 contrast and eve
 Terminal colours follow the app theme (*Match app theme*), or pick any scheme separately (White, One Half Light, Campbell, PuTTY classic, ...).
 **Windows High Contrast** mode always wins: the whole UI switches to your system colours and the CLI to a matching high-contrast scheme.
 
-![DVSynq brand theme](screenshots/03-terminal-sessions-workspace/s52-theme-gallery-dvsynq.jpg)
-
-![Windows light - white CLI, system colours](screenshots/03-terminal-sessions-workspace/s53-theme-gallery-windows-light.jpg)
-
-![System theme following Windows dark mode](screenshots/03-terminal-sessions-workspace/s64a-system-theme-follows-windows-light-dark-mode-live-white-cli-in-light-mode-system.jpg)
-
-![GitHub light - readable bright colours on near-white](screenshots/03-terminal-sessions-workspace/s56-theme-gallery-light.jpg)
-
-![Solarized light](screenshots/03-terminal-sessions-workspace/s58-theme-gallery-solarized-light.jpg)
-
-![Dracula](screenshots/03-terminal-sessions-workspace/s60-theme-gallery-dracula.jpg)
-
-![High contrast](screenshots/03-terminal-sessions-workspace/s62-theme-gallery-high-contrast.jpg)
-
-![Matrix](screenshots/03-terminal-sessions-workspace/s63-theme-gallery-matrix.jpg)
-
-![Windows High Contrast - system colours](screenshots/03-terminal-sessions-workspace/s65a-windows-high-contrast-mode-app-follows-the-system-colours-forced-colours.jpg)
-
-![Theme swatches in Settings](screenshots/03-terminal-sessions-workspace/s34-settings-theme-swatches-app-terminal-colours.jpg)
-
 Settings also cover fonts, scrollback, copy-on-select, right-click paste, highlight rules, logging, keep-alive, tab colours, PuTTY/WinSCP paths and the AI provider.
 
----
+![Choose an application theme and a terminal color scheme.](images/1.1.23/theme.jpg)
 
-## 18. The `dvsynq` command line
+*Choose an application theme and a terminal color scheme.*
+
+[Back to contents](#contents)
+
+## 18. Command-line reference
 
 The installer adds `dvsynq` to PATH (it is `dvsynq.cmd` next to `DVSynq.exe`). Output can be piped and redirected. Session names match the
-session name or `Folder/Name`, case-insensitively; saved passwords, keys and Vault identities are used, otherwise you are asked (never echoed).
+session name or `Folder/Name`, case-insensitively · saved passwords, keys and Vault identities are used, otherwise you are asked (never echoed).
 
 | Command | What it does |
 |---|---|
 | `dvsynq` | Opens the DVSynq window and returns the prompt. |
 | `dvsynq connect ALPHA9` | Opens ALPHA9 in the running window (or starts DVSynq with it). |
 | `dvsynq sessions` / `dvsynq sessions --json` | Lists saved sessions by folder. |
-| `dvsynq kube ALPHA9 -n alpha9-prod-app-1131` | Health sweep; exit code 1 if pods are not running. |
-| `dvsynq kube ALPHA9 previous -n alpha9-prod-app-1131 --pod app-fm-fileserver6-7d9f5` | Previous container logs. Other actions: `nodes pods notrunning restarts events top deploy svc pvc logs describe contexts`; `--context alpha9-11-k8s1-oidc`. |
+| `dvsynq kube ALPHA9 -n alpha9-prod-app-1131` | Health sweep · exit code 1 if pods are not running. |
+| `dvsynq kube ALPHA9 previous -n alpha9-prod-app-1131 --pod app-fm-fileserver6-7d9f5` | Previous container logs. Other actions: `nodes pods notrunning restarts events top deploy svc pvc logs describe contexts` · `--context alpha9-11-k8s1-oidc`. |
 | `dvsynq monitor ALPHA9 BRAVO9 CHARLIE9 DELTA9 --watch 30` | Pulse table (exit 0 ok / 1 warn / 2 crit without `--watch`). |
 | `dvsynq sftp ALPHA9 ls /var/log` | Directory listing (falls back to SCP when there is no SFTP). |
 | `dvsynq sftp ALPHA9 get /var/log/messages C:\Temp\messages` | Download. |
 | `dvsynq sftp ALPHA9 put C:\Temp\fix.yaml /home/opsuser/fix.yaml` | Upload. `dvsynq scp ...` forces SCP. |
 | `dvsynq ai --session ALPHA9` | Interactive DVSynq Brain chat in the console (`/reset`, `/exit`). |
-| `dvsynq ask "Why are my Kubernetes pods restarting?" --session ALPHA9` | One question; tool steps and approvals in the console. |
-| `dvsynq ask "Find certificates expiring in 30 days" --session ALPHA9` | |
-| `dvsynq ask "Analyse these logs and identify the root cause" --attach C:\Temp\fileserver6.log` | |
-| `dvsynq ask "Compare configuration across all four sites" -s ALPHA9 -s BRAVO9 -s CHARLIE9 -s DELTA9` | |
+| `dvsynq ask "Why are my Kubernetes pods restarting?" --session ALPHA9` | One question · tool steps and approvals in the console. |
+| `dvsynq ask "Find certificates expiring in 30 days" --session ALPHA9` | Review proposed checks. |
+| `dvsynq ask "Analyse these logs and identify the root cause" --attach C:\Temp\fileserver6.log` | Send a redacted log for analysis. |
+| `dvsynq ask "Compare configuration across all four sites" -s ALPHA9 -s BRAVO9 -s CHARLIE9 -s DELTA9` | Compare four sessions. |
 | `dvsynq ask "Generate a health check report" --session ALPHA9` | Saves an HTML report in Documents. |
-| `dvsynq history kubectl --unique` | Command history; `--source agent`, `--json`. |
+| `dvsynq history kubectl --unique` | Command history · `--source agent`, `--json`. |
 | `dvsynq config` / `dvsynq config --path` | Shows `dvsynq.yaml` / its path. |
-| `dvsynq version` | `DVSynq AI 1.0.0`. |
+| `dvsynq version` | `DVSynq AI 1.1.23`. |
 
-**Approvals in the console:** a change prints the command, its impact and asks `approve? [y/N]`. `--yes` applies only to eligible non-terminal steps. Shell commands always require approval. Without a console (piped input) changes are rejected. `--mode readonly|ask|auto` overrides the mode for one run.
+**Approvals in the console:** a change prints the command, its impact and asks `approve? [y/N]`. `--yes` applies only to eligible non-terminal steps. Shell commands always require approval. Without a console (piped input) changes are rejected. `--mode readonly`, `--mode ask` or `--mode auto` overrides the mode for one run.
 
-![dvsynq sessions / version / help](screenshots/01-dvsynq-brand-modules-cli/s29-cli-dvsynq-sessions-version-help-console-output.jpg)
+Use `dvsynq --help` or add `--help` after a subcommand for options. Open a fresh Windows console after installing. Use quotes around session names containing spaces.
 
-![dvsynq connect - tab opens in the running window](screenshots/01-dvsynq-brand-modules-cli/s30-cli-dvsynq-connect-alpha9-style-tab-opens-in-the-running-window-console-output.jpg)
+[Back to contents](#contents)
 
-![dvsynq monitor](screenshots/01-dvsynq-brand-modules-cli/s31-cli-dvsynq-monitor-dvsynq-pulse-in-the-console-console-output.jpg)
+## 19. Configuration and storage
 
-![dvsynq sftp / scp](screenshots/01-dvsynq-brand-modules-cli/s32-cli-dvsynq-sftp-scp-put-get-sha-256-and-scp-fallback-console-output.jpg)
-
-![dvsynq kube on a real cluster](screenshots/01-dvsynq-brand-modules-cli/s33-cli-dvsynq-kube-health-sweep-previous-logs-real-kind-cluster-console-output.jpg)
-
-![dvsynq ask / ai](screenshots/01-dvsynq-brand-modules-cli/s34-cli-dvsynq-ask-ai-dvsynq-brain-in-the-console-tools-on-the-real-host-console-out.jpg)
-
-![dvsynq history / config](screenshots/01-dvsynq-brand-modules-cli/s35-cli-dvsynq-history-dvsynq-config-console-output.jpg)
-
-![Live model: dvsynq ask "Why are my Kubernetes pods restarting?"](screenshots/02-live-ai-model/c29-cli-dvsynq-ask-why-are-my-kubernetes-pods-restarting-live-model-kind-cluster-liv.jpg)
-
-![Live model: dvsynq ask "Generate a health check report"](screenshots/02-live-ai-model/c31-cli-dvsynq-ask-generate-a-health-check-report-live-model-real-host-live-answer-c.jpg)
-
-![Live model: dvsynq ask "Analyse these logs" --attach](screenshots/02-live-ai-model/c32-cli-dvsynq-ask-analyse-these-logs-and-identify-the-root-cause-attach-live-model.jpg)
-
----
-
-## 19. Configuration files and data folder
-
-Everything lives in `%APPDATA%\DVSynq` (Tools -> *Data folder*; `dvsynq config --path`). Override with the `DVSYNQ_HOME` environment variable
+The default user data folder is `%APPDATA%\DVSynq` (Tools → *Data folder* · `dvsynq config --path`). Override with the `DVSYNQ_HOME` environment variable
 or `DVSynq.exe --data-dir D:\DVSynqData`.
 
 | File / folder | Contents |
@@ -806,11 +855,16 @@ or `DVSynq.exe --data-dir D:\DVSynqData`.
 | `logs\` | Session logs. |
 | `agent\` | Brain conversations. |
 
-![dvsynq.yaml and dvsynq.db](screenshots/01-dvsynq-brand-modules-cli/s07-configuration-dvsynq-yaml-local-database-dvsynq-db-evidence-card.jpg)
+> **Try it**
+> Open the path returned by `dvsynq config --path`. Back up your data before editing settings. Restrict access to transcripts, history, attachments and exported reports.
 
----
+![Console output for configuration and backup operations.](images/1.1.23/config.jpg)
 
-## 20. Keyboard shortcuts
+*Console output for configuration and backup operations.*
+
+[Back to contents](#contents)
+
+## 20. Windows keyboard shortcuts
 
 Press **Ctrl+/** for a searchable guide. In the desktop app, select **Edit → Pass Ctrl keys to shell** to restore terminal control sequences for shell editors. Browsers may reserve shortcuts such as Ctrl+W and Ctrl+T.
 
@@ -832,6 +886,12 @@ Press **Ctrl+/** for a searchable guide. In the desktop app, select **Edit → P
 | Ctrl+comma | Settings |
 
 Search supports case, whole words, match counts and JavaScript regular expressions. Enable Regex to use capture groups such as `$1` in a replacement. Escape dismisses search. The existing Ctrl+Shift+F shortcut still finds text in the active terminal.
+
+![The searchable shortcut guide opens with Ctrl+/.](images/1.1.23/keys.jpg)
+
+*The searchable shortcut guide opens with Ctrl+/.*
+
+[Back to contents](#contents)
 
 ### Additional shortcuts
 
@@ -866,42 +926,52 @@ Search supports case, whole words, match counts and JavaScript regular expressio
 | Ctrl+Shift+Z | Focus terminals |
 | Ctrl+Shift+0 | Reset view |
 | Ctrl+Shift+C / Ctrl+Shift+V | Copy / paste in the terminal |
-| Ctrl + / Ctrl - | Font size |
+| Ctrl+plus / Ctrl+minus | Font size |
 | Ctrl+S | Save in the remote editor |
 | Enter / Shift+Enter | Send / new line in Brain |
 
----
+**If a shortcut fails** · Click the intended pane. Check **Edit → Pass Ctrl keys to shell** and turn it off for Windows-style editing. Try the desktop window when a browser intercepts a shortcut.
+
+[Back to contents](#contents)
 
 ## 21. Troubleshooting
 
 | Symptom | What to do |
 |---|---|
 | "native window unavailable" | Install the Microsoft Edge WebView2 Runtime, or start with `DVSynq.exe --browser`. |
-| AI says "no API key" | Settings -> AI -> paste the key or *Sign in with OpenRouter*; or set `OPENROUTER_API_KEY`. Local Ollama/LM Studio need no key. |
-| AI model "no longer available" | Nothing to do: with model *auto* DVSynq switches to a live model and tells you which. |
-| `kubectl` asks for an OIDC login | Brain shows the device-login URL and code as a toast; finish the login in your browser and ask again. |
+| AI says "no API key" | Settings → AI → paste the key or *Sign in with OpenRouter* · or set `OPENROUTER_API_KEY`. Local Ollama/LM Studio need no key. |
+| AI model "no longer available" | Try model *auto*, then test the connection. |
+| `kubectl` asks for an OIDC login | Brain shows the device-login URL and code as a toast · finish the login in your browser and ask again. |
 | Transfer says SFTP is not available | Use *Auto* or *SCP* - DVSynq falls back to SCP for hosts without the SFTP subsystem. |
-| Tunnel will not start | Tunnels -> 🩺 Tunnel Doctor (port in use, `AllowTcpForwarding no`, unreachable destination...). |
-| A panel disappeared | View ▾ -> tick the panel, or ⟲ Reset view (Ctrl+Shift+0). |
+| Tunnel will not start | Tunnels → Tunnel Doctor (port in use, `AllowTcpForwarding no`, unreachable destination...). |
+| A panel disappeared | View ▾ → tick the panel, or Reset view (Ctrl+Shift+0). |
 | `dvsynq` not found in cmd | Re-run the installer with *Add the dvsynq command to PATH*, then open a new terminal. |
 | Check the install | `DVSynq.exe --smoke` (exit code 0 = OK) or `DVSynq.exe --selftest`. |
 
-Built-in help: Memory -> Knowledge contains this product's user guide, troubleshooting, tunnels and PROD quick reference, so Brain can answer "how do I..." questions offline.
+Built-in help: Memory → Knowledge contains this product's user guide, troubleshooting, tunnels and PROD quick reference, which you can search locally. Brain also needs a working model.
 
----
+| Symptom | Next check |
+|---|---|
+| Approved command appears delayed | Inspect the target tab for a prompt, timeout or active foreground program. Verify completion before resubmitting. |
+| Unexpected SSH host key | Stop and verify the change independently with the host owner. |
+| No spelling suggestion | Try a common English typo in the Brain draft. Check technical terms manually. |
+| Missing Kubernetes metrics | Check authorization and availability of the metrics API. Missing data does not imply zero usage. |
 
-## 22. How DVSynq is tested
+[Back to contents](#contents)
 
-Every release is built and tested by GitHub Actions:
+## 22. Release verification
 
-- **Windows:** unit tests, a PyInstaller build, `DVSynq.exe --smoke`, a CLI smoke test through `dvsynq.cmd` with piped output, and the installer.
-- **Linux runner, real systems:** three real OpenSSH servers (normal; `AllowTcpForwarding no`; no SFTP subsystem), four site accounts with different configs, and a real Kubernetes (kind) cluster with a healthy deployment and a crash-looping pod.
-- **UI sweeps in a real browser** (158 steps in 1.1.0): brand + modules + multi-tab + CLI + WinSCP-style Transfer 42, full UI 65 (12 themes with rendered-colour checks), AI helpers 16, import + tunnels 10, RAG 12, Notepad++ + OCR 13.
-- **Live AI model** (33 cases in 1.0.0): real OpenRouter calls, with every answer checked against ground truth from the hosts and the cluster.
-- The API key lives only in an encrypted GitHub secret; reports are scrubbed and the build fails if a key ever appears in a report.
+This guide accompanies [v1.1.23](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.23). The provider screen shows the new version. Other images show the same workflows in the v1.1.22 sandbox and test suite. Hostnames and service output are examples. AI test screens use controlled responses.
 
-Each release carries `DVSynq-E2E-report.zip` with every result and screenshot. The screenshots in this guide and the [gallery](SCREENSHOTS.md) come from that run.
+- [Windows build and integration tests](https://github.com/dheer629/DSyncGPT/actions/workflows/ci.yml) · Open the run for the release commit to check test results and skipped scenarios.
+- [Desktop launch check](https://github.com/dheer629/DSyncGPT/actions/workflows/gui.yml) · Review the Windows executable and installer launch results.
+- The local provider matrix checks request routing and authentication headers using a simulated server. Only a test with your own account can confirm access to a hosted model.
+- Download **DVSynq-E2E-report.zip** or **DVSynq-GUI-launch-check.zip** from the release for test evidence. For a local check, run `DVSynq.exe --selftest` from its folder.
 
----
+**Reporting a problem** · [Open an issue](https://github.com/dheer629/DSyncGPT/issues/new) with the version, Windows build, affected pane, exact steps and expected versus actual behavior. Remove access tokens, credentials, host identifiers and customer data.
 
-<p align="center"><b>DVSynq AI</b> · Think. Connect. Command. · by <a href="https://www.linkedin.com/in/dheeraj-vishwakarma-61350918">Dheeraj Vishwakarma</a></p>
+![A command-line connection check from the automated release suite.](images/1.1.23/cli.jpg)
+
+*A command-line connection check from the automated release suite.*
+
+[Back to contents](#contents)

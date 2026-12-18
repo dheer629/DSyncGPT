@@ -139,7 +139,7 @@ const MENUS = {
     ["Keyboard shortcuts   Ctrl+/", shortcutGuide],
     ["Command palette   Ctrl+Shift+P", () => palette()],
     "-",
-    ["Releases and updates on GitHub", () => post("/api/open_url", { url: "https://github.com/dheer629/DVSynq/releases/latest" }).catch(e => toast(e.message, "err"))],
+    ["Releases and updates on GitHub", () => post("/api/open_url", { url: "https://github.com/dheer629/DSyncGPT/releases/latest" }).catch(e => toast(e.message, "err"))],
     ["Open data and log folder", () => tool("datadir")],
     "-",
     ["About DVSynq AI", () => brandAbout()],

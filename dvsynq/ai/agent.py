@@ -17,7 +17,7 @@ from typing import Any, Awaitable, Callable
 
 from .. import mop as mopmod
 from .. import nettools, tunnel_doctor
-from ..config import IS_WINDOWS
+from ..config import IS_WINDOWS, PROVIDER_DEFAULT_URLS
 
 from . import logtools
 from .llm import LLMClient, LLMError, model_gone, rank_models
@@ -187,31 +187,56 @@ class Agent:
     async def resolve_model(self, reason: str = "") -> str:
         """Choose a live, tool-capable model from the provider's catalogue (auto default / retired model), save it,
         and tell the user. Raises LLMError when nothing suitable is listed."""
-        cur = self.cfg.get("model") or "auto"
-        models = await self.client().list_models()
-        new, tried = "", []
-        for cand in rank_models(models, cur)[:4]:      # probe: a catalogue entry is only used if it really answers
-            probe = self.client()
-            probe.model = cand
-            try:
-                await probe.chat([{"role": "user", "content": "Reply with: ok"}], max_tokens=16)
-                new = cand
-                break
-            except Exception as e:
-                tried.append(f"{cand}: {str(e)[:120]}")
-        if not new:
-            raise LLMError(f"{reason}; no working tool-capable model found in the provider's list"
-                           + (f" (tried {'; '.join(tried)})" if tried else "") + " - pick one in Settings -> AI")
+        client = self.client()
+        cur = client.model
+        new = await self.choose_model(client, reason)
+        if (client.provider, client.base_url, cur) != (self.cfg["provider"], self.app.store.ai_base_url(), self.cfg["model"]):
+            raise LLMError("AI settings changed. Try again with the selected provider.")
         res = self.app.store.update_settings({"ai": {"model": new}})
         self.app.emit({"t": "settings", "settings": res})
         self.app.emit({"t": "toast", "level": "warn" if cur != "auto" else "ok",
                        "msg": (f"AI model {cur} is no longer available - switched to {new}." if cur != "auto" else f"AI model: {new} (auto-selected)")})
         return new
 
-    def client(self) -> LLMClient:
+    @staticmethod
+    async def choose_model(client: LLMClient, reason: str) -> str:
+        cur = client.model
+        if client.provider == "azure":
+            raise LLMError("Azure requires the deployment name in Model.")
+        if client.provider == "perplexity":
+            return "sonar"
+        models = await client.list_models()
+        new, tried = "", []
+        for cand in rank_models(models, cur, provider=client.provider)[:4]:      # probe: a catalogue entry is only used if it really answers
+            client.model = cand
+            try:
+                await client.chat([{"role": "user", "content": "Reply with: ok"}], max_tokens=16)
+                new = cand
+                break
+            except Exception as e:
+                if "HTTP 401" in str(e) or "HTTP 403" in str(e):
+                    raise
+                tried.append(f"{cand}: {str(e)[:120]}")
+        if not new:
+            raise LLMError(f"{reason}; no working tool-capable model found in the provider's list"
+                           + (f" (tried {'; '.join(tried)})" if tried else "") + " - pick one in Settings -> AI")
+        return new
+
+    def client(self, draft: dict | None = None) -> LLMClient:
         st = self.app.store
-        ai = self.cfg
-        return LLMClient(ai["provider"], st.ai_base_url(), st.ai_api_key(), ai["model"],
+        draft = draft or {}
+        prov = draft.get("provider") or self.cfg["provider"]
+        if prov not in PROVIDER_DEFAULT_URLS:
+            raise LLMError("Unknown provider")
+        profile = st.ai_profile(prov)
+        ai = {**self.cfg, **profile, **draft}
+        url = (ai.get("base_url") or PROVIDER_DEFAULT_URLS[prov]).strip().rstrip("/")
+        key = (draft.get("api_key") or "").strip() or st.ai_api_key(prov)
+        if draft and not url:
+            raise LLMError(f"Set the {prov} base URL under Advanced.")
+        if draft and not key and prov not in ("ollama", "lmstudio", "custom"):
+            raise LLMError(f"Enter a {prov} API key or set {profile['env']}.")
+        return LLMClient(prov, url, key, ai["model"] or "auto",
                          float(ai.get("temperature", 0.2)), proxy=ai.get("proxy", ""), ca_file=ai.get("ca_file", ""),
                          timeout=float(ai.get("timeout", 300)), max_tokens=int(ai.get("max_tokens") or 0))
 
@@ -1308,7 +1333,8 @@ class Agent:
                 s = A.store.public_settings()
                 return s
             if "ai" in patch and isinstance(patch["ai"], dict):
-                patch["ai"].pop("api_key", None)
+                for protected in ("api_key", "profiles", "base_url", "proxy", "ca_file"):
+                    patch["ai"].pop(protected, None)
                 patch["ai"].pop("mode", None)  # the agent may not escalate its own permissions
             r = A.store.update_settings(patch)
             A.tabs.reload_highlighter()

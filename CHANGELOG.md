@@ -1,5 +1,11 @@
 # Changelog
 
+## DVSynq AI 1.1.23
+
+- Separate model, base URL and credential status for all 16 providers. Clear unsaved key input on provider changes and restrict browser sign-in to OpenRouter.
+- Browse and test draft settings without activating them. Restore direct OpenAI defaults for legacy OpenRouter model IDs and support tagged local models.
+- Add the illustrated Windows user guide in Markdown, PDF and offline HTML, with provider setup, approvals and keyboard examples.
+
 ## DVSynq AI 1.1.22
 
 - The Kubernetes integration check now accepts both Error and CrashLoopBackOff on the test pod's own row. Keyboard behavior is unchanged from 1.1.21.

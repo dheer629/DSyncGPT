@@ -50,7 +50,7 @@ class LLMClient:
                  proxy: str = "", ca_file: str = "", timeout: float = 300, max_tokens: int = 0):
         self.provider = provider
         self.base_url = base_url.rstrip("/")
-        self.api_key = api_key
+        self.api_key = (api_key or "").strip() or None
         self.model = model
         self.temperature = temperature
         self.proxy = proxy or None
@@ -109,23 +109,21 @@ class LLMClient:
         raise last or LLMError("request failed")
 
     def _check(self, status: int, txt: str) -> dict:
-        if True:
-            if True:
-                if status == 402:                      # out of credit: say what to do, keep only the provider's message
-                    try:
-                        detail = json.loads(txt).get("error", {}).get("message", "") or txt[:300]
-                    except Exception:
-                        detail = txt[:300]
-                    raise LLMError(f"{self.provider} HTTP 402: not enough credit for this request ({detail}). "
-                                   "Add credit at https://openrouter.ai/settings/credits, or pick a free model "
-                                   "(name ending in ':free') in Settings -> AI.")
-                if status >= 400:
-                    raise LLMError(f"{self.provider} HTTP {status}: {txt[:800]}")
-                try:
-                    return json.loads(txt)
-                except json.JSONDecodeError:
-                    raise LLMError(f"bad JSON from provider: {txt[:300]}")
-        return {}
+        if status in (401, 403):
+            hint = "check the API key" if status == 401 else "check project, model and endpoint permissions"
+            raise LLMError(f"{self.provider} HTTP {status}: {hint} for this provider.")
+        if self.api_key and status >= 400:
+            txt = txt.replace(self.api_key, "[redacted]")
+        if status == 402:
+            hint = ("Add credit at https://openrouter.ai/settings/credits or pick a :free model."
+                    if self.provider == "openrouter" else "Check this provider's billing settings.")
+            raise LLMError(f"{self.provider} HTTP 402: not enough credit ({txt[:300]}). {hint}")
+        if status >= 400:
+            raise LLMError(f"{self.provider} HTTP {status}: {txt[:800]}")
+        try:
+            return json.loads(txt)
+        except json.JSONDecodeError:
+            raise LLMError(f"Invalid JSON from {self.provider}. Check the API base URL.")
 
     # ------------------------------------------------------------------ OpenAI-compatible
     def _oa_headers(self) -> dict:
@@ -135,14 +133,16 @@ class LLMClient:
         elif self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
         if self.provider == "openrouter":
-            headers["HTTP-Referer"] = "https://github.com/dheer629/DVSynq"
+            headers["HTTP-Referer"] = "https://github.com/dheer629/DSyncGPT"
             headers["X-Title"] = "DVSynq"
         return headers
 
     def _oa_body(self, messages, tools, max_tokens) -> dict:
         body: dict[str, Any] = {"model": self.model, "messages": messages, "temperature": self.temperature}
+        if self.provider in ("openai", "azure") and re.match(r"^(gpt-[5-9]|o[1-9])", self.model, re.I):
+            body.pop("temperature")
         if max_tokens:
-            body["max_tokens"] = max_tokens
+            body["max_completion_tokens" if self.provider in ("openai", "azure") else "max_tokens"] = max_tokens
         if tools:
             body["tools"] = [{"type": "function", "function": {"name": t["name"], "description": t["description"],
                                                                "parameters": t["parameters"]}} for t in tools]
@@ -317,7 +317,7 @@ class LLMClient:
         return {"content": "\n".join(text), "reasoning": "\n".join(thinking), "tool_calls": calls,
                 "usage": data.get("usage", {}), "finish_reason": data.get("stop_reason", "")}
 
-    async def list_models(self) -> list[str]:
+    async def list_models(self) -> list[dict]:
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         if self.provider == "azure":
             headers = {"api-key": self.api_key or ""}
@@ -327,7 +327,7 @@ class LLMClient:
         async with self._session() as s:
             async with s.get(url, headers=headers, proxy=self.proxy, ssl=self.ssl) as r:
                 if r.status >= 400:
-                    raise LLMError(f"HTTP {r.status}: {(await r.text())[:300]}")
+                    self._check(r.status, await r.text())
                 d = await r.json(content_type=None)
         items = d.get("data") or d.get("models") or []
         out = []
@@ -337,7 +337,11 @@ class LLMClient:
             mid = i.get("id") or i.get("name") or ""
             if not mid:
                 continue
+            if self.provider == "gemini":
+                mid = mid.removeprefix("models/")
             pr = i.get("pricing") or {}
+            if not isinstance(pr, dict):
+                pr = {}
             free = mid.endswith(":free") or (str(pr.get("prompt", "x")) in ("0", "0.0") and str(pr.get("completion", "x")) in ("0", "0.0"))
             mods = (i.get("architecture") or {}).get("input_modalities") or []
             tools_ok = "tools" in (i.get("supported_parameters") or ["tools"])
@@ -346,7 +350,7 @@ class LLMClient:
             except (TypeError, ValueError):
                 price = 0.0
             out.append({"id": mid, "name": i.get("name") or mid, "free": free, "vision": "image" in mods,
-                        "tools": tools_ok, "context": i.get("context_length") or 0, "created": int(i.get("created") or 0),
+                        "tools": tools_ok, "context": i.get("context_length") or 0, "created": int(i["created"]) if str(i.get("created")).isdigit() else 0,
                         "price": price})
         return sorted(out, key=lambda x: x["id"])
 
@@ -365,16 +369,18 @@ def model_gone(err: str) -> bool:
     return bool(MODEL_GONE.search(err or ""))
 
 
-def rank_models(models: list[dict], current: str = "", need_vision: bool = False) -> list[str]:
+def rank_models(models: list[dict], current: str = "", need_vision: bool = False, provider: str = "openrouter") -> list[str]:
     """Live tool-capable models, best replacement first: same family as `current` (e.g. gemini ... flash), plain chat ids
     (no ':batch' / ':nitro' / ':free' ... routing variants - ':batch' cannot serve chat/completions), stable releases,
     preferred family tier, newest, cheapest."""
-    cand = [m for m in models if m.get("tools") and m.get("id") != current and ":" not in m.get("id", "")
+    cand = [m for m in models if m.get("tools") and m.get("id") != current and (provider != "openrouter" or ":" not in m.get("id", ""))
             and (m.get("vision") or not need_vision)]
     fam = [t for t in re.split(r"[/\-:.\d]+", (current.split("/", 1)[-1] if current and current != "auto" else "")) if len(t) > 2]
 
     def rank(m):
         mid = m["id"]
+        if provider == "openai" and mid.startswith(("gpt-4.1", "gpt-4o", "gpt-5")):
+            return (0, UNSTABLE.search(mid) is not None, -1, 0, len(mid))
         tier = next(i for i, rx in enumerate(MODEL_TIERS) if re.search(rx, mid))
         return (-sum(1 for t in fam if t in mid), UNSTABLE.search(mid) is not None, tier, -(m.get("created") or 0), m.get("price") or 0)
     return [m["id"] for m in sorted(cand, key=rank)]

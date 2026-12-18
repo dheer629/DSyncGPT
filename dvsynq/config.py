@@ -361,6 +361,13 @@ class Store:
         self.config_error = ""
         self.secrets = SecretStore(self.root / "secrets.json")
         self.settings = _deep_merge(DEFAULT_SETTINGS, self._load_settings())
+        # Older dialogs carried OpenRouter slugs into a direct OpenAI connection.
+        ai = self.settings["ai"]
+        if ai["provider"] == "openai" and (ai.get("base_url") or "").rstrip("/") == PROVIDER_DEFAULT_URLS["openrouter"]:
+            ai["base_url"] = ""
+        if (ai["provider"] == "openai" and not ai.get("base_url") and "/" in (ai.get("model") or "")
+                and not ai["model"].startswith("ft:")):
+            ai["model"] = FAST_MODEL["openai"]
         if not self.settings.get("brand") and self.settings.get("theme") == "midnight":
             self.settings["theme"] = "dvsynq"          # DheerTerm's default theme -> the DVSynq brand theme (once)
         if self.settings.get("brand") != "dvsynq":
@@ -489,27 +496,47 @@ class Store:
             if isinstance(patch.get("ai"), dict):
                 patch["ai"] = dict(patch["ai"])
                 ai_key = patch["ai"].pop("api_key", None)
-            old_prov = self.settings["ai"]["provider"]
+            old = self.settings["ai"]
+            change = patch.get("ai") or {}
+            prov = change.get("provider", old["provider"])
+            if prov not in PROVIDER_DEFAULT_URLS:
+                raise ValueError("Unknown AI provider")
+            if prov != old["provider"]:
+                profile = self.ai_profile(prov)
+                change.setdefault("model", profile["model"])
+                change.setdefault("base_url", profile["base_url"])
             self.settings = _deep_merge(self.settings, patch)
             ai = self.settings["ai"]
-            if ai["provider"] != old_prov and not (patch.get("ai") or {}).get("model") and ai["provider"] in FAST_MODEL:
-                ai["model"] = FAST_MODEL[ai["provider"]]
+            ai["model"] = (ai.get("model") or "").strip() or "auto"
+            ai["base_url"] = (ai.get("base_url") or "").strip().rstrip("/")
+            profiles = ai.setdefault("profiles", {})
+            for item in (old, ai):
+                profiles[item["provider"]] = {field: item.get(field, "") for field in ("model", "base_url")}
             self.save_settings()
             if ai_key is not None:
-                self.secrets.set("ai_key:" + self.settings["ai"]["provider"], ai_key or None)
+                self.secrets.set("ai_key:" + self.settings["ai"]["provider"], ai_key.strip() or None)
             return self.public_settings()
+
+    def ai_profile(self, prov: str) -> dict:
+        ai = self.settings["ai"]
+        saved = ai if prov == ai["provider"] else ai.get("profiles", {}).get(prov, {})
+        default = "auto" if prov in ("ollama", "lmstudio") else FAST_MODEL.get(prov, "auto")
+        env = PROVIDER_ENV_KEYS.get(prov, "")
+        return {"model": saved.get("model") or default, "base_url": saved.get("base_url", ""),
+                "key_source": "saved" if self.secrets.has("ai_key:" + prov) else
+                ("env" if env and os.getenv(env) else "none"), "env": env}
 
     def public_settings(self) -> dict:
         s = copy.deepcopy(self.settings)
         prov = s["ai"]["provider"]
         s["ai"]["has_key"] = bool(self.ai_api_key())
-        s["ai"]["key_source"] = "saved" if self.secrets.has("ai_key:" + prov) else (
-            "env" if os.environ.get(PROVIDER_ENV_KEYS.get(prov, "-")) else "none")
+        s["ai"]["profiles"] = {p: self.ai_profile(p) for p in PROVIDER_DEFAULT_URLS}
+        s["ai"]["key_source"] = s["ai"]["profiles"][prov]["key_source"]
         s["ai"]["effective_base_url"] = self.ai_base_url()
         return s
 
-    def ai_api_key(self) -> str | None:
-        prov = self.settings["ai"]["provider"]
+    def ai_api_key(self, prov: str = "") -> str | None:
+        prov = prov or self.settings["ai"]["provider"]
         return self.secrets.get("ai_key:" + prov) or os.environ.get(PROVIDER_ENV_KEYS.get(prov, "-")) or None
 
     def ai_base_url(self) -> str:

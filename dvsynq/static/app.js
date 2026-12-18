@@ -1772,9 +1772,10 @@ function settingsDlg() {
     <p class="small muted">Regex · ANSI color (1;31 red, 1;33 yellow, 32 green, 36 cyan, 35 magenta, 7 inverse) · ignore case · enabled</p>
     <div id="hl-rows">${hl}</div><button class="btn" id="hl-add">+ Rule</button></div>
   <div class="mtab" data-mt="ai"><div class="form">
-    <label>Provider</label><select id="a-prov">${provs.map(p => `<option ${p === ai.provider ? "selected" : ""}>${p}</option>`).join("")}</select>
-    <label>API key</label><div style="display:flex;gap:6px"><input id="a-key" type="password" placeholder="${ai.has_key ? "saved (" + ai.key_source + ") - leave empty to keep" : "paste key"}"><button class="btn" id="a-keyclear" type="button">Clear</button><button class="btn primary" id="a-orsign" type="button" title="Sign in in your browser (OAuth PKCE) - no key copy/paste">Sign in with OpenRouter</button></div>
-    <label>Model</label><div><div style="display:flex;gap:6px"><input id="a-model" value="${esc(ai.model)}" spellcheck="false"><button class="btn" type="button" id="a-models">Browse…</button></div>
+    <label for="a-prov">Provider</label><select id="a-prov">${provs.map(p => `<option ${p === ai.provider ? "selected" : ""}>${p}</option>`).join("")}</select>
+    <label for="a-key">API key</label><div style="display:flex;gap:6px"><input id="a-key" type="password" autocomplete="off" placeholder="${ai.has_key ? "saved (" + ai.key_source + ") - leave empty to keep" : "paste key"}"><button class="btn" id="a-keyclear" type="button">Clear</button><button class="btn primary" id="a-orsign" type="button" title="Sign in in your browser (OAuth PKCE) - no key copy/paste">Sign in with OpenRouter</button></div>
+    <span></span><span class="small" id="a-hint" aria-live="polite"></span>
+    <label for="a-model">Model</label><div><div style="display:flex;gap:6px"><input id="a-model" value="${esc(ai.model)}" spellcheck="false"><button class="btn" type="button" id="a-models">Browse…</button></div>
       <div id="a-pick" class="hidden"><div style="display:flex;gap:8px;margin-top:4px"><input id="a-mq" placeholder="search words…" style="flex:1"><label class="chk"><input type="checkbox" id="a-free"> free</label><label class="chk"><input type="checkbox" id="a-tools" checked> tools</label></div><div class="modelpick" id="a-mlist"></div></div></div>
     <label>Mode</label><select id="a-mode"><option value="readonly">Read-only</option><option value="ask">Ask before changes</option><option value="auto">Auto · CLI asks</option></select>
     <label></label><label class="chk"><input type="checkbox" id="a-stream" ${ai.stream !== false ? "checked" : ""}> stream replies (with Stop)</label>
@@ -1793,7 +1794,7 @@ function settingsDlg() {
       <label>Timeout (s)</label><input id="a-to" type="number" value="${ai.timeout || 300}">
       <label>Extra dangerous regex</label><textarea id="a-dang" rows="2">${esc((ai.extra_dangerous_patterns || []).join("\n"))}</textarea>
       <label>Extra safe prefixes</label><textarea id="a-safe" rows="2">${esc((ai.extra_safe_prefixes || []).join("\n"))}</textarea></div></details></label>
-    <label></label><div><button class="btn" type="button" id="a-test">Test connection</button> <span id="a-testres" class="small"></span></div>
+    <label></label><div><button class="btn" type="button" id="a-test">Test connection</button> <span id="a-testres" role="status" class="small"></span></div>
   </div></div>`, [["Save", "primary", async () => { await saveSettings(); return true; }]], {
     wide: true, onopen: ov => {
       mtabs(ov);
@@ -1807,20 +1808,84 @@ function settingsDlg() {
       $("#s-proto").value = st.default_protocol; $("#a-mode").value = ai.mode; $("#s-tabcolors").value = st.tab_colors || "distinct";
       $("#hl-add").onclick = () => $("#hl-rows").insertAdjacentHTML("beforeend", hlRow({ pattern: "", color: "1;35", ignore_case: true, enabled: true }));
       $("#hl-rows").onclick = e => { if (e.target.dataset.rm !== undefined) e.target.closest(".hl-row").remove(); };
-      $("#a-prov").onchange = () => { $("#a-url").placeholder = S.state.providers[$("#a-prov").value]; };
+      const prov = $("#a-prov"), key = $("#a-key"), url = $("#a-url"), model = $("#a-model");
+      const result = $("#a-testres"), picker = $("#a-pick"), list = $("#a-mlist");
+      let revision = 0;
+      function invalidate() {
+        revision++;
+        result.textContent = "";
+        picker.classList.add("hidden");
+        list.replaceChildren();
+      }
+      function selectProvider() {
+        invalidate();
+        const id = prov.value, profile = S.settings.ai.profiles[id];
+        key.value = "";
+        key.placeholder = profile.key_source === "saved" ? "Saved for " + id + " · leave blank to keep"
+          : profile.key_source === "env" ? "Using " + profile.env
+          : profile.env ? "Enter " + id + " API key" : "Optional if your server requires a key";
+        $("#a-orsign").classList.toggle("hidden", id !== "openrouter");
+        $("#a-keyclear").disabled = profile.key_source !== "saved";
+        url.value = profile.base_url;
+        url.placeholder = S.state.providers[id] || (id === "azure" ? "https://RESOURCE.openai.azure.com/openai/v1" : "https://HOST/v1");
+        model.value = profile.model;
+        $("#a-mq").value = "";
+        $("#a-free").checked = false;
+        $("#a-tools").checked = id === "openrouter";
+        $("#a-hint").textContent = id === "azure" ? "Set the resource URL in Advanced and enter your deployment name."
+          : id === "custom" ? "Set your OpenAI-compatible API base URL in Advanced. Enter a model ID or browse."
+          : !profile.env ? "Start the local server and load a model. Browse lists available models."
+          : "Enter a key for " + id + " or set " + profile.env + ". Test before saving.";
+        if (!S.state.providers[id]) url.closest("details").open = true;
+      }
+      prov.onchange = selectProvider;
+      selectProvider();
+      for (const el of [key, url, model, $("#a-proxy"), $("#a-ca"), $("#a-to"), $("#a-temp"), $("#a-maxtok")])
+        el.oninput = invalidate;
+      function draft() {
+        return {provider: prov.value, api_key: key.value.trim(), model: model.value.trim() || "auto",
+          base_url: url.value.trim(), proxy: $("#a-proxy").value.trim(), ca_file: $("#a-ca").value.trim(),
+          timeout: +$("#a-to").value, temperature: +$("#a-temp").value, max_tokens: +$("#a-maxtok").value};
+      }
       $("#a-orsign").onclick = guard(async () => { const r = await post("/api/ai/oauth/openrouter/start", { open: true }); toast("Finish signing in in your browser - DVSynq saves the key automatically.", "info", r.url, 12000); });
-      $("#a-keyclear").onclick = guard(async () => { await post("/api/ai/key", { provider: $("#a-prov").value, api_key: "" }); toast("Key cleared", "ok"); });
-      $("#a-test").onclick = guard(async () => { await saveSettings(); $("#a-testres").innerHTML = '<span class="spinner"></span>'; const r = await api("/api/ai/test", { body: {}, throws: false }); $("#a-testres").innerHTML = r.ok ? `<span class="ok-t">✔ ${esc(r.reply)} (${r.seconds}s)</span>` : `<span class="fail-t">✖ ${esc(r.error)}</span>`; });
+      $("#a-keyclear").onclick = guard(async () => {
+        const id = prov.value;
+        invalidate();
+        const updated = await post("/api/ai/key", {provider: id, api_key: ""});
+        S.settings.ai = updated;
+        applySettings();
+        if (prov.isConnected && id === prov.value) {
+          const previous = [url.value, model.value];
+          selectProvider();
+          [url.value, model.value] = previous;
+        }
+        toast("Saved key cleared for " + id, "ok");
+      });
+      $("#a-test").onclick = guard(async () => {
+        invalidate();
+        const current = revision;
+        result.textContent = "Testing " + prov.value + "…";
+        const r = await api("/api/ai/test", {body: draft(), throws: false});
+        if (revision !== current || !prov.isConnected) return;
+        if (r.ok && r.model) model.value = r.model;
+        result.className = "small " + (r.ok ? "ok-t" : "fail-t");
+        result.textContent = r.ok ? "Connected · " + model.value + " · " + r.seconds + "s · Save to apply" : r.error;
+      });
       $("#a-models").onclick = guard(async () => {
-        await saveSettings(); $("#a-pick").classList.remove("hidden"); $("#a-mlist").innerHTML = '<span class="spinner"></span>';
-        const r = await api("/api/ai/models", { body: {}, throws: false }); S.models = r.models || [];
-        if (r.error) toast(r.error, "error");
+        invalidate();
+        const current = revision;
+        picker.classList.remove("hidden");
+        list.textContent = "Loading…";
+        const r = await api("/api/ai/models", {body: draft(), throws: false});
+        if (revision !== current || !prov.isConnected) return;
+        if (r.error) { list.textContent = r.error + " You can enter the model manually."; return; }
+        const models = r.models || [];
         const draw = () => { const words = $("#a-mq").value.toLowerCase().split(/\s+/).filter(Boolean);
-          $("#a-mlist").innerHTML = S.models.filter(m => (!$("#a-free").checked || m.free) && (!$("#a-tools").checked || m.tools) && words.every(w => (m.id + " " + m.name).toLowerCase().includes(w))).slice(0, 400)
+          $("#a-mlist").innerHTML = models.filter(m => (!$("#a-free").checked || m.free) && (!$("#a-tools").checked || m.tools) && words.every(w => (m.id + " " + m.name).toLowerCase().includes(w))).slice(0, 400)
             .map(m => `<div data-m="${esc(m.id)}">${esc(m.id)}${m.free ? " · free" : ""}${m.vision ? " · vision" : ""}${m.context ? " · " + Math.round(m.context / 1000) + "k" : ""}</div>`).join("") || "<div class='muted'>no match</div>"; };
         $("#a-mq").oninput = $("#a-free").onchange = $("#a-tools").onchange = draw;
         $("#a-mq").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("#a-mlist div[data-m]")?.click(); } };
-        $("#a-mlist").onclick = e => { if (e.target.dataset.m) { $("#a-model").value = e.target.dataset.m; $("#a-pick").classList.add("hidden"); } };
+        $("#a-mlist").onclick = e => { if (e.target.dataset.m) { model.value = e.target.dataset.m; invalidate(); } };
         draw(); $("#a-mq").focus();
       });
     }
@@ -1837,7 +1902,7 @@ function settingsDlg() {
         base_url: v("a-url").trim(), temperature: +v("a-temp"), max_tokens: +v("a-maxtok"), max_steps: +v("a-steps"), max_output_chars: +v("a-maxout"), proxy: v("a-proxy").trim(), ca_file: v("a-ca").trim(), timeout: +v("a-to"),
         extra_dangerous_patterns: v("a-dang").split("\n").filter(Boolean), extra_safe_prefixes: v("a-safe").split("\n").filter(Boolean) },
     };
-    if (v("a-key")) body.ai.api_key = v("a-key");
+    if (v("a-key").trim()) body.ai.api_key = v("a-key").trim();
     S.settings = await post("/api/settings", body); applySettings();
   }
 }

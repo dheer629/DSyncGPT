@@ -1128,7 +1128,7 @@ def build_app(core: App) -> web.Application:
 
     async def ai_models(req):
         try:
-            return J({"models": await core.agent.client().list_models()})
+            return J({"models": await core.agent.client(await body(req)).list_models()})
         except Exception as e:
             return J({"error": str(e), "models": []})
 
@@ -1136,19 +1136,18 @@ def build_app(core: App) -> web.Application:
         t0 = time.time()
         try:
             from .ai.llm import LLMError, model_gone
-            switched = ""
-            if (core.store.settings["ai"].get("model") or "auto") == "auto":
-                switched = await core.agent.resolve_model("auto")
+            client = core.agent.client(await body(req))
+            if client.model == "auto":
+                client.model = await core.agent.choose_model(client, "auto")
+            messages = [{"role": "user", "content": "Reply with exactly: DVSynq OK"}]
             try:
-                r = await core.agent.client().chat([{"role": "user", "content": "Reply with exactly: DVSynq OK"}], max_tokens=0)
+                r = await client.chat(messages)
             except LLMError as e:
-                if switched or not model_gone(str(e)):
+                if not model_gone(str(e)) or client.provider in ("azure", "custom"):
                     raise
-                switched = await core.agent.resolve_model("retired model")
-                r = await core.agent.client().chat([{"role": "user", "content": "Reply with exactly: DVSynq OK"}], max_tokens=0)
-            if switched:
-                r["content"] = (r.get("content") or "") + f"  (model: {switched})"
-            return J({"ok": True, "reply": r.get("content", "")[:200], "reasoning": bool(r.get("reasoning")),
+                client.model = await core.agent.choose_model(client, "retired model")
+                r = await client.chat(messages)
+            return J({"ok": True, "model": client.model, "reply": r.get("content", "")[:200], "reasoning": bool(r.get("reasoning")),
                       "seconds": round(time.time() - t0, 2)})
         except Exception as e:
             return J({"ok": False, "error": str(e)})
@@ -1268,7 +1267,7 @@ def build_app(core: App) -> web.Application:
         if not key:
             return web.Response(status=400, text=f"DVSynq: OpenRouter did not return a key: {str(d)[:300]}")
         core.store.secrets.set("ai_key:openrouter", key)
-        res = core.store.update_settings({"ai": {"provider": "openrouter"}})
+        res = core.store.update_settings({"ai": {"provider": "openrouter", "base_url": ""}})
         core.emit({"t": "settings", "settings": res})
         core.emit({"t": "toast", "level": "ok", "msg": "Signed in with OpenRouter - key saved (DPAPI)."})
         return web.Response(content_type="text/html", text="<html><body style='font-family:Segoe UI;padding:40px'>"

@@ -1,3 +1,5 @@
+> **Historical gallery** · For v1.1.23, see the [illustrated user guide](USER_GUIDE.md).
+
 # DVSynq AI - screenshot gallery
 
 Every screenshot below was taken by the automated end-to-end tests of **DVSynq AI 1.1.1** against real OpenSSH hosts, a real Kubernetes (kind) cluster

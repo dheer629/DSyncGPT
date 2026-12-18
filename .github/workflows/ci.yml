@@ -69,6 +69,9 @@ jobs:
           Copy-Item installer\dvsynq.cmd, Smoke_Test.bat, DVSynq_Debug.bat, README.md, CHANGELOG.md pkg\DVSynq\
           $ver = python -c "import dvsynq;print(dvsynq.__version__)"
           Compress-Archive pkg\DVSynq "dist\DVSynq-Windows-$ver.zip"
+          if (Test-Path "docs/releases/DVSynq-User-Guide-$ver.pdf") {
+            Copy-Item "docs/releases/DVSynq-User-Guide-$ver.*" dist/
+          }
           $sums = Get-ChildItem dist -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } | Get-FileHash -Algorithm SHA256 |
             ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" }
           $sums | Set-Content dist\SHA256SUMS.txt -Encoding ascii
@@ -81,6 +84,13 @@ jobs:
           gh release view "v$VER" >/dev/null 2>&1 || gh release create "v$VER" --latest --title "DVSynq AI $VER" --notes "DVSynq AI - Think. Connect. Command. (by Dheeraj Vishwakarma). Built by CI from ${GITHUB_SHA::7}. See CHANGELOG.md." --target "$GITHUB_SHA"
           gh release delete-asset "v$VER" DVSynq.exe -y 2>/dev/null || true
           gh release upload "v$VER" dist/DVSynq-Setup-*.exe dist/DVSynq-Windows-*.zip dist/DVSynq-BuildKit-*.zip dist/DVSynq-runtime-win64-py312.zip dist/SHA256SUMS.txt --clobber
+
+          if [[ -f "dist/DVSynq-User-Guide-$VER.pdf" ]]; then
+            gh release upload "v$VER" dist/DVSynq-User-Guide-"$VER".* --clobber
+            if [[ "$VER" == "1.1.23" ]]; then
+              gh release edit "v$VER" --notes-file docs/releases/v1.1.23.md
+            fi
+          fi
 
   e2e-real:
     # Real end-to-end: real OpenSSH host + real OpenRouter model calls (secret OPENROUTER_API_KEY)
