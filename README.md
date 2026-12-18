@@ -1,8 +1,8 @@
 <div align="center">
   <img src="assets/dvsynq.png" width="88" alt="DVSynq AI logo">
   <h1>DVSynq AI</h1>
-  <p><strong>Think. Connect. Command.</strong></p>
-  <p>A Windows terminal for SSH sessions, file transfers and Kubernetes operations.<br>Compare hosts side by side and review AI commands before they run.</p>
+  <p><strong>One Windows workspace for SSH, file transfers and Kubernetes.</strong></p>
+  <p>Compare host output side by side, follow a failing pod into its logs<br>and review each AI shell command before it runs in your terminal.</p>
   <p>
     <a href="https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.26"><img alt="Version 1.1.26" src="https://img.shields.io/badge/release-1.1.26-00676e"></a>
     <a href="https://github.com/dheer629/DSyncGPT/actions/workflows/ci.yml"><img alt="Build and integration tests" src="https://github.com/dheer629/DSyncGPT/actions/workflows/ci.yml/badge.svg?branch=main"></a>
@@ -12,9 +12,61 @@
   <p><strong><a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-Setup-1.1.26.exe">Install for Windows x64</a></strong> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-Windows-1.1.26.zip">Portable ZIP</a> &nbsp; · &nbsp; <a href="docs/USER_GUIDE.md">Read the guide</a> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-User-Guide-1.1.26.pdf">Download PDF</a></p>
 </div>
 
-[![Four connected terminals arranged in a grid with the target selector open](docs/images/1.1.23/group.jpg)](docs/USER_GUIDE.md#identify-and-select-targets)
+<p align="center">
+  <a href="#release-validation">Validation</a> &nbsp; · &nbsp;
+  <a href="#inside-the-workspace">Screenshots</a> &nbsp; · &nbsp;
+  <a href="#start-with-one-terminal">Quick start</a> &nbsp; · &nbsp;
+  <a href="#connect-an-ai-provider">AI setup</a> &nbsp; · &nbsp;
+  <a href="#keyboard-shortcuts">Shortcuts</a> &nbsp; · &nbsp;
+  <a href="#use-the-command-line">CLI</a>
+</p>
 
-**New in [1.1.26](CHANGELOG.md)** · Open Ericli in a separate Windows Command Prompt from **Settings → AI agent**. Review the launcher path and continue with browser sign-in if prompted. The [illustrated guide](docs/USER_GUIDE.md) includes 41 screenshots and an [offline edition](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-User-Guide-1.1.26.zip).
+[![DVSynq checking the release downloads and counting the end-to-end test results in two local terminals](docs/validation/1.1.26/live/workspace.png)](docs/validation/1.1.26/live/workspace.png)
+
+*Two live terminals, one release check.* The installer, portable build and both guides matched their published hashes. The adjoining terminal reads the [original test reports](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-E2E-report.zip) with [verify.py](docs/validation/1.1.26/verify.py).
+
+## Release validation
+
+**167 scenarios passed · 661 checks passed · 6 suites** &nbsp; [View the complete results](docs/validation/1.1.26/README.md)
+
+The [v1.1.26 run](https://github.com/dheer629/DSyncGPT/actions/runs/50315986599) used OpenSSH, live forwarding traffic, a Kubernetes test cluster, generated documents and local OCR. The [Windows launch run](https://github.com/dheer629/DSyncGPT/actions/runs/50315986778) tested the packaged app and installer. Select a suite for individual outputs and full-size captures.
+
+| Suite | Scenarios | Checks | What the run showed |
+|:---|---:|---:|:---|
+| [Terminal and workspace](docs/validation/1.1.26/ui.md) | 68 | 199 | A broadcast reached two selected terminals. The third stayed untouched. |
+| [Operations and CLI](docs/validation/1.1.26/dvsynq.md) | 47 | 208 | Pulse matched the host’s CPU count, memory total and disk usage. |
+| [SSH forwarding](docs/validation/1.1.26/tunnels.md) | 11 | 59 | Local, reverse and SOCKS5 forwards carried web traffic. Tunnel Doctor identified a server refusal. |
+| [Document search](docs/validation/1.1.26/rag.md) | 12 | 46 | The expected source ranked first for 8 of 10 questions and in the top three for all 10. |
+| [Text files and OCR](docs/validation/1.1.26/npp_ocr.md) | 13 | 75 | The suite processed 26 text files and 14 image or scan inputs. OCR results survived restart. |
+| [AI and command approval](docs/validation/1.1.26/ai.md) | 16 | 74 | A local server checked 16 provider protocols and headers. Approved commands ran on real SSH sessions. |
+
+> **Scope** &nbsp; The lab used isolated accounts and sample workloads. Live provider access, corporate SSO and physical devices remain unverified. The OpenRouter live test was skipped because the CI key was absent. [Coverage and limitations](docs/validation/1.1.26/README.md#what-was-exercised)
+
+## Inside the workspace
+
+### Compare hosts before you act
+
+Press **Ctrl+Shift+B** to select targets. **Type** sends input to the selected terminals. **Collect** runs an SSH command separately and groups the replies. In this run, three sessions returned configuration files. The DELTA file showed `file_mediation=stopped`. The comparison highlighted the differing lines without typing into the open shells.
+
+[![Three configuration results with differences highlighted in the multi-tab comparison](docs/validation/1.1.26/dvsynq/S26.png)](docs/validation/1.1.26/dvsynq/S26.png)
+
+| Investigate a failing pod | Verify a file transfer |
+|:---|:---|
+| [![Kubernetes health sweep in the prod-demo test namespace](docs/validation/1.1.26/dvsynq/S13.png)](docs/validation/1.1.26/dvsynq/S13.png) | [![SFTP folder transfer with the transfer queue open](docs/validation/1.1.26/dvsynq/S38.png)](docs/validation/1.1.26/dvsynq/S38.png) |
+| **Kube** found one ready node, a running web pod and a failing pod. When the runtime had discarded the previous log, [the log view](docs/validation/1.1.26/dvsynq/S14.png) explained the fallback to the current container. | **Transfer** uploaded three files across two folders. The binary matched byte for byte. A separate [SCP round trip](docs/validation/1.1.26/dvsynq/S11.png) returned the same SHA-256 digest. |
+| **Diagnose a refused forward** | **Check the source of an answer** |
+| [![Tunnel Doctor showing a forwarding refusal and suggested actions](docs/validation/1.1.26/tunnels/S08a.png)](docs/validation/1.1.26/tunnels/S08a.png) | [![Local document viewer highlighting the source passage](docs/validation/1.1.26/rag/S04a.png)](docs/validation/1.1.26/rag/S04a.png) |
+| The SSH shell worked while forwarding failed. **Tunnel Doctor** traced the refusal to `AllowTcpForwarding no`. The diagnostic stayed out of the interactive shell. | **Memory** opened the source passage from a search result. The scale test indexed 5,587 passages from 300 documents. [See an OCR example](docs/validation/1.1.26/npp_ocr/S09b.png). |
+
+### See exactly what ran
+
+The local follow-up called the Brain command tool directly. The first request proposed hashing the portable ZIP. **Reject** left the terminal unchanged. **Approve** on a separate installer request printed the command in the active terminal and returned a [matching digest](docs/validation/1.1.26/README.md#follow-a-command-from-approval-to-output).
+
+| 1 &nbsp; Review the target | 2 &nbsp; Reject the ZIP command | 3 &nbsp; Approve the installer check |
+|:---|:---|:---|
+| [![Approval card for a ZIP checksum](docs/validation/1.1.26/live/approval.png)](docs/validation/1.1.26/live/approval.png) | [![Rejected request and unchanged terminal](docs/validation/1.1.26/live/rejected.png)](docs/validation/1.1.26/live/rejected.png) | [![Approved command and installer digest in the active terminal](docs/validation/1.1.26/live/approved.png)](docs/validation/1.1.26/live/approved.png) |
+
+[Find and Replace](docs/validation/1.1.26/live/replace.png) · [Page view](docs/validation/1.1.26/live/reader.png) · [Spelling suggestions](docs/validation/1.1.26/live/spelling.png) · [CLI monitoring](docs/validation/1.1.26/dvsynq/S32.png) · [All screenshots and results](docs/validation/1.1.26/README.md)
 
 ## Start with one terminal
 
@@ -26,15 +78,7 @@
 Get-FileHash .\DVSynq-Setup-1.1.26.exe -Algorithm SHA256
 ```
 
-## Explore the workspace
-
-| [Compare sessions](docs/USER_GUIDE.md#send-or-collect-a-command) | [Transfer files](docs/USER_GUIDE.md#6-transfer-files) |
-|---|---|
-| [![Collected output grouped by host](docs/images/1.1.23/compare.jpg)](docs/images/1.1.23/compare.jpg) | [![Local and remote file panes](docs/images/1.1.23/transfer.jpg)](docs/images/1.1.23/transfer.jpg) |
-| **Ctrl+Shift+B** selects targets. **Type** writes to each live shell. **Collect** runs a separate SSH command and groups the results. | **Ctrl+Shift+S** opens local and remote folders. Inspect the queue, choose SFTP or SCP and edit remote text files. |
-| **[Investigate Kubernetes](docs/USER_GUIDE.md#8-kubernetes-health-checks)** | **[Review AI commands](docs/USER_GUIDE.md#review-every-ai-shell-command)** |
-| [![Kubernetes health check](docs/images/1.1.23/kube.jpg)](docs/images/1.1.23/kube.jpg) | [![Approval prompt showing the command and target](docs/images/1.1.23/review.jpg)](docs/images/1.1.23/review.jpg) |
-| Check context and namespace, inspect pod restarts and compare current and previous container logs. | Inspect the exact command and target. Reject it or approve once per target. Editing a command starts another review. |
+[Illustrated user guide](docs/USER_GUIDE.md) · [Offline guide](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-User-Guide-1.1.26.zip) · [What changed](CHANGELOG.md)
 
 ## Choose a workflow
 
