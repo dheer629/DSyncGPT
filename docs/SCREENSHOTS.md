@@ -1,4 +1,4 @@
-> **Historical gallery** · For v1.1.25, see the [illustrated user guide](USER_GUIDE.md).
+> **Historical gallery** · For v1.1.26, see the [illustrated user guide](USER_GUIDE.md).
 
 # DVSynq AI - screenshot gallery
 
@@ -11,7 +11,7 @@ For how to use each feature, see the [User guide](USER_GUIDE.md).
 ## Contents
 
 - [DVSynq AI brand, product modules, tab colours, multi-tab mode and the dvsynq CLI](#01-dvsynq-brand-modules-cli) - 48 screenshots
-- [Live AI model (DVSynq Brain) on real hosts and a real Kubernetes cluster](#02-live-ai-model) - 40 screenshots
+- [Live AI model (DVSynq Brain) on real hosts and a real Kubernetes cluster](#02-live-ai-model) - 41 screenshots
 - [Terminal, sessions, tunnels, tools, workspace and themes](#03-terminal-sessions-workspace) - 82 screenshots
 - [AI helpers, approval modes and providers](#04-ai-helpers) - 21 screenshots
 - [PuTTY / SuperPuTTY import and SSH tunnels](#05-import-and-tunnels) - 13 screenshots

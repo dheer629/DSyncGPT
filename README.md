@@ -4,26 +4,26 @@
   <p><strong>Think. Connect. Command.</strong></p>
   <p>A Windows terminal for SSH sessions, file transfers and Kubernetes operations.<br>Compare hosts side by side and review AI commands before they run.</p>
   <p>
-    <a href="https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.25"><img alt="Version 1.1.25" src="https://img.shields.io/badge/release-1.1.25-00676e"></a>
+    <a href="https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.26"><img alt="Version 1.1.26" src="https://img.shields.io/badge/release-1.1.26-00676e"></a>
     <a href="https://github.com/dheer629/DSyncGPT/actions/workflows/ci.yml"><img alt="Build and integration tests" src="https://github.com/dheer629/DSyncGPT/actions/workflows/ci.yml/badge.svg?branch=main"></a>
     <a href="https://github.com/dheer629/DSyncGPT/actions/workflows/gui.yml"><img alt="Windows launch check" src="https://github.com/dheer629/DSyncGPT/actions/workflows/gui.yml/badge.svg?branch=main"></a>
     <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-37465f"></a>
   </p>
-  <p><strong><a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.25/DVSynq-Setup-1.1.25.exe">Install for Windows x64</a></strong> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.25/DVSynq-Windows-1.1.25.zip">Portable ZIP</a> &nbsp; · &nbsp; <a href="docs/USER_GUIDE.md">Read the guide</a> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.25/DVSynq-User-Guide-1.1.25.pdf">Download PDF</a></p>
+  <p><strong><a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-Setup-1.1.26.exe">Install for Windows x64</a></strong> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-Windows-1.1.26.zip">Portable ZIP</a> &nbsp; · &nbsp; <a href="docs/USER_GUIDE.md">Read the guide</a> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-User-Guide-1.1.26.pdf">Download PDF</a></p>
 </div>
 
 [![Four connected terminals arranged in a grid with the target selector open](docs/images/1.1.23/group.jpg)](docs/USER_GUIDE.md#identify-and-select-targets)
 
-**New in [1.1.25](CHANGELOG.md)** · [EricAI setup](docs/ERICAI.md) with client-managed SSO, model discovery, chat and optional tool calling. The [illustrated guide](docs/USER_GUIDE.md) includes 40 screenshots and an [offline edition](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.25/DVSynq-User-Guide-1.1.25.zip).
+**New in [1.1.26](CHANGELOG.md)** · Open Ericli in a separate Windows Command Prompt from **Settings → AI agent**. Review the launcher path and continue with browser sign-in if prompted. The [illustrated guide](docs/USER_GUIDE.md) includes 41 screenshots and an [offline edition](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-User-Guide-1.1.26.zip).
 
 ## Start with one terminal
 
-1. Download the [installer and SHA256SUMS.txt](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.25). Compare the installer hash with the matching entry before launching it. Save your work and close running DVSynq or DheerTerm windows before upgrading.
+1. Download the [installer and SHA256SUMS.txt](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.26). Compare the installer hash with the matching entry before launching it. Save your work and close running DVSynq or DheerTerm windows before upgrading.
 2. Run Setup and choose **Add the dvsynq command to PATH**. For portable use, extract the Windows ZIP and launch `DVSynq\DVSynq.exe`.
 3. Open **Ctrl+T**, enter `local://` and run `hostname`. Press **Ctrl+N** to save an SSH host. Verify the server fingerprint on first connection. AI is optional.
 
 ```powershell
-Get-FileHash .\DVSynq-Setup-1.1.25.exe -Algorithm SHA256
+Get-FileHash .\DVSynq-Setup-1.1.26.exe -Algorithm SHA256
 ```
 
 ## Explore the workspace
@@ -55,6 +55,7 @@ Choose **Settings → AI agent → Provider**. After authorization, verify the m
 
 | Provider | Browser options |
 |---|---|
+| Ericli (external CLI) | Launch the installed client in CMD. Set `DVSYNQ_ERICLI_PATH` to a trusted local launcher if needed. Ericli controls its own sign-in and commands. |
 | [EricAI](docs/ERICAI.md) | Sign in through the installed EricAI Python client. Browse authorized models or supply the model ID. |
 | OpenRouter | Authorize in the browser to save an OpenRouter key. |
 | OpenAI | Continue with ChatGPT for eligible plan usage, or enter an API key. |
@@ -94,7 +95,7 @@ dvsynq monitor ALPHA9 BRAVO9 --watch 30
 
 ## Build and verify
 
-For a Windows build with bundled Python, extract the [BuildKit](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.25/DVSynq-BuildKit-1.1.25.zip) and run `Build_EXE.bat`. For development from a checkout, use Python 3.12 in a virtual environment.
+For a Windows build with bundled Python, extract the [BuildKit](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-BuildKit-1.1.26.zip) and run `Build_EXE.bat`. For development from a checkout, use Python 3.12 in a virtual environment.
 
 ```powershell
 python -m pip install -r requirements-dev.txt

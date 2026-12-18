@@ -1,6 +1,6 @@
 # DVSynq AI · Windows user guide
 
-**Version 1.1.25** · [Download PDF](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.25/DVSynq-User-Guide-1.1.25.pdf) · [Offline ZIP](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.25/DVSynq-User-Guide-1.1.25.zip) · [Release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.25) · [Repository](https://github.com/dheer629/DSyncGPT)
+**Version 1.1.26** · [Download PDF](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-User-Guide-1.1.26.pdf) · [Offline ZIP](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-User-Guide-1.1.26.zip) · [Release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.26) · [Repository](https://github.com/dheer629/DSyncGPT)
 
 Start with [your first five minutes](#your-first-five-minutes), [select terminal tabs](#identify-and-select-targets), [review AI commands](#review-every-ai-shell-command) or [find and replace text](#5-find-and-replace-text).
 
@@ -35,15 +35,15 @@ Start with [your first five minutes](#your-first-five-minutes), [select terminal
 
 | You have | Do this |
 |---|---|
-| `DVSynq-Setup-1.1.25.exe` (recommended) | Run it. No admin rights needed · it installs to `%LOCALAPPDATA%\Programs\DVSynq`, adds Start-menu and desktop shortcuts, and (tick **Add the dvsynq command to PATH**) installs the `dvsynq` command line. |
-| `DVSynq-Windows-1.1.25.zip` (portable) | Unzip it and double-click `DVSynq\DVSynq.exe`. Nothing is installed. |
-| `DVSynq-BuildKit-1.1.25.zip` (source + bundled Python) | Unzip it. `Build_EXE.bat` builds the app folder `dist\DVSynq\` (tests included) and `Run_DVSynq.bat` runs it. No Python install, venv, pip or internet is needed. |
+| `DVSynq-Setup-1.1.26.exe` (recommended) | Run it. No admin rights needed · it installs to `%LOCALAPPDATA%\Programs\DVSynq`, adds Start-menu and desktop shortcuts, and (tick **Add the dvsynq command to PATH**) installs the `dvsynq` command line. |
+| `DVSynq-Windows-1.1.26.zip` (portable) | Unzip it and double-click `DVSynq\DVSynq.exe`. Nothing is installed. |
+| `DVSynq-BuildKit-1.1.26.zip` (source + bundled Python) | Unzip it. `Build_EXE.bat` builds the app folder `dist\DVSynq\` (tests included) and `Run_DVSynq.bat` runs it. No Python install, venv, pip or internet is needed. |
 | The app does not open | Start menu → **DVSynq AI (debug start - shows errors)**, or run `DVSynq_Debug.bat`. It shows every message and the start-up log. |
 
-Download from the [latest release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.25) and compare with `SHA256SUMS.txt`:
+Download from the [latest release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.26) and compare with `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\DVSynq-Setup-1.1.25.exe -Algorithm SHA256
+Get-FileHash .\DVSynq-Setup-1.1.26.exe -Algorithm SHA256
 ```
 
 **Check an install:** Start menu → *DVSynq AI self test*, or `DVSynq.exe --smoke` (exit code 0 = all checks pass).
@@ -607,7 +607,7 @@ CLI: `dvsynq monitor ALPHA9 BRAVO9 --watch 30`.
 ### Sign in with EricAI
 
 1. Use the approved EricAI Python environment on your PC. In PowerShell, run `ericai --ericsson-test-connectivity` and `ericai api models.list`. Complete any required client login.
-2. If detection fails, set `DVSYNQ_ERICAI_PYTHON` to the absolute path of the trusted Python executable containing EricAI. Restart DVSynq. See the [Windows setup instructions](https://github.com/dheer629/DSyncGPT/blob/v1.1.25/docs/ERICAI.md).
+2. If detection fails, set `DVSYNQ_ERICAI_PYTHON` to the absolute path of the trusted Python executable containing EricAI. Restart DVSynq. See the [Windows setup instructions](https://github.com/dheer629/DSyncGPT/blob/v1.1.26/docs/ERICAI.md).
 3. Choose **Settings → AI agent → EricAI**. Click **Sign in with EricAI** to request the model list. The installed client manages SSO. If `ERICAI_API_KEY` is set, choose **Check EricAI access**.
 4. Pick an authorized chat model, use **Test connection** and **Save**. Start a new conversation and ask *“Explain the main reasons a pod might restart.”*
 
@@ -616,6 +616,23 @@ CLI: `dvsynq monitor ALPHA9 BRAVO9 --watch 30`.
 ![Example model list from the simulated EricAI client. Available models depend on your account.](images/1.1.25/ericai.jpg)
 
 *Example model list from the simulated EricAI client. Available models depend on your account.*
+
+[Back to contents](#contents)
+
+### Open Ericli in Windows CMD
+
+1. Install the approved Ericli client. In Command Prompt, run `where.exe ericli` to check the location.
+2. In **Settings → AI agent**, select **Ericli · Open in CMD**. You can also use the Brain shortcut or search the command palette for Ericli.
+3. Verify the displayed path. Choose **Open CMD window** to run the launcher once without arguments. Choose **Cancel** to leave it closed.
+4. If prompted, select your work account in the Microsoft browser window. After authentication completes, return to CMD. Keep callback URLs private.
+
+**If detection fails** · Set the Windows user environment variable `DVSYNQ_ERICLI_PATH` to the full path of a trusted local .exe, .cmd or .bat file, without quotes or arguments. Restart DVSynq. For example, use `C:/Tools/Ericli/ericli.cmd` if that is the approved launcher.
+
+**Session boundary** · Ericli controls its browser callback and actions. DVSynq command approval, redaction and terminal logging do not apply in the external console. Your Brain provider stays selected. Use EricAI for SDK chat inside Brain.
+
+![Review the path before launch. This example uses a simulated installation.](images/1.1.26/ericli.jpg)
+
+*Review the path before launch. This example uses a simulated installation.*
 
 [Back to contents](#contents)
 
@@ -876,7 +893,7 @@ session name or `Folder/Name`, case-insensitively · saved passwords, keys and V
 | `dvsynq ask "Generate a health check report" --session ALPHA9` | Saves an HTML report in Documents. |
 | `dvsynq history kubectl --unique` | Command history · `--source agent`, `--json`. |
 | `dvsynq config` / `dvsynq config --path` | Shows `dvsynq.yaml` / its path. |
-| `dvsynq version` | `DVSynq AI 1.1.25`. |
+| `dvsynq version` | `DVSynq AI 1.1.26`. |
 
 **Approvals in the console:** a change prints the command, its impact and asks `approve? [y/N]`. `--yes` applies only to eligible non-terminal steps. Shell commands always require approval. Without a console (piped input) changes are rejected. `--mode readonly`, `--mode ask` or `--mode auto` overrides the mode for one run.
 
@@ -1006,7 +1023,7 @@ Built-in help: Memory → Knowledge contains this product's user guide, troubles
 
 ## 22. Release verification
 
-This guide accompanies [v1.1.25](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.25). The EricAI screen shows the new version. Google, Microsoft and ChatGPT examples are from v1.1.24. Other images show the same workflows in the v1.1.22 sandbox and test suite. Hostnames and service output are examples. AI test screens use controlled responses.
+This guide accompanies [v1.1.26](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.26). The Ericli dialog uses a simulated installation. The EricAI screen is from v1.1.25. Google, Microsoft and ChatGPT examples are from v1.1.24. Other images show the same workflows in the v1.1.22 sandbox and test suite. Hostnames and service output are examples. AI test screens use controlled responses.
 
 - [Windows build and integration tests](https://github.com/dheer629/DSyncGPT/actions/workflows/ci.yml) · Open the run for the release commit to check test results and skipped scenarios.
 - [Desktop launch check](https://github.com/dheer629/DSyncGPT/actions/workflows/gui.yml) · Review the Windows executable and installer launch results.

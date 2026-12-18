@@ -1403,7 +1403,7 @@ $("#agent-stop").onclick = () => wsSend({ t: "agent_stop" });
 $("#agent-reset").onclick = () => post("/api/agent/conversations", { action: "new" });
 $("#agent-mop").onclick = () => askAgent("Create a MOP of everything done in this conversation (use command_history): prerequisites, pre-checks, steps with literal commands, expected results, impact, verification and rollback. Formats txt, pdf, html.");
 $("#agent-mode").onchange = guard(async e => { await post("/api/settings", { ai: { mode: e.target.value } }); });
-$$("#agent-quick button").forEach(b => b.onclick = () => askAgent(b.dataset.q));
+$$("#agent-quick button[data-q]").forEach(b => b.onclick = () => askAgent(b.dataset.q));
 $("#agent-explain").onclick = () => explainSelection();
 $("#agent-export").onclick = e => menu(e, [["Export chat as Markdown", () => window.open("/api/agent/conversations?export=md")], ["Export as text", () => window.open("/api/agent/conversations?export=txt")], ["Export as JSON", () => window.open("/api/agent/conversations?export=json")]]);
 $("#agent-history").onclick = guard(async () => {
@@ -1773,6 +1773,7 @@ function settingsDlg() {
     <p class="small muted">Regex · ANSI color (1;31 red, 1;33 yellow, 32 green, 36 cyan, 35 magenta, 7 inverse) · ignore case · enabled</p>
     <div id="hl-rows">${hl}</div><button class="btn" id="hl-add">+ Rule</button></div>
   <div class="mtab" data-mt="ai"><div class="form">
+    <label for="a-ericli">External CLI</label><div><button type="button" class="btn" id="a-ericli">Ericli · Open in CMD…</button></div>
     <label for="a-prov">Provider</label><select id="a-prov">${provs.map(p => `<option value="${esc(p)}" ${p === ai.provider ? "selected" : ""}>${p === "ericai" ? "EricAI" : p}</option>`).join("")}</select>
     <label>Browser</label><div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
@@ -1834,6 +1835,7 @@ function settingsDlg() {
       $("#s-proto").value = st.default_protocol; $("#a-mode").value = ai.mode; $("#s-tabcolors").value = st.tab_colors || "distinct";
       $("#hl-add").onclick = () => $("#hl-rows").insertAdjacentHTML("beforeend", hlRow({ pattern: "", color: "1;35", ignore_case: true, enabled: true }));
       $("#hl-rows").onclick = e => { if (e.target.dataset.rm !== undefined) e.target.closest(".hl-row").remove(); };
+      $("#a-ericli").onclick = ericliDlg;
       const prov = $("#a-prov"), key = $("#a-key"), url = $("#a-url"), model = $("#a-model");
       const result = $("#a-testres"), picker = $("#a-pick"), list = $("#a-mlist");
       let revision = 0;
@@ -2051,6 +2053,28 @@ function hlRow(r) {
 
 // ------------------------------------------------------------------ command palette
 $("#btn-palette").onclick = palette;
+async function ericliDlg() {
+  try {
+    const {path, errorMessage} = await api("/api/ericli");
+    const buttons = [[path ? "Cancel" : "Close", "", () => true]];
+    if (path) buttons.push(["Open CMD window", "primary", async () => {
+      await post("/api/ericli", {approve: true, path});
+      toast("CMD started. Continue in the Ericli window.");
+      return true;
+    }]);
+    const previous = document.activeElement;
+    modal("Ericli · Windows Command Prompt", path ?
+      `<p>Check the launcher before opening a separate CMD window.</p>
+       <pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(path)}</pre>
+       <p>If prompted, sign in with your work account in the browser and return to CMD.</p>
+       <p>Ericli manages sign-in and actions in that window. Brain settings and command approvals apply only inside DVSynq.</p>`
+      : `<p>${esc(errorMessage)}</p>`, buttons, {
+        onopen: ov => $(".mf button", ov).focus(),
+        onclose: () => previous?.focus()
+      });
+  } catch (e) { toast(e.message, "error"); }
+}
+$("#agent-ericli").onclick = ericliDlg;
 function palette() {
   const items = [
     ...S.state.sessions.sessions.map(s => ({ label: "Connect: " + (s.folder ? s.folder + "/" : "") + s.name, k: s.host, fn: () => openSession(s.id) })),
@@ -2059,6 +2083,7 @@ function palette() {
     ...(S.state.layouts || []).map(n => ({ label: "Load layout: " + n, k: "layout", fn: () => post("/api/layouts", { action: "load", name: n }) })),
     ...Object.entries(APP_THEMES).map(([k, v]) => ({ label: "Theme: " + v[0], k: "theme", fn: () => setTheme(k) })),
     { label: "View: reset view to the default layout", k: "view Ctrl+Shift+0", fn: resetLayout },
+    { label: "Ericli · Windows Command Prompt", k: "CMD SSO", fn: ericliDlg },
     { label: "Keyboard shortcuts", k: "Ctrl+/", fn: shortcutGuide },
     { label: "Find…", k: "Ctrl+F", fn: () => SearchUI.open(false, S.tabs.get(S.active)) },
     { label: "Replace in copy…", k: "Ctrl+H", fn: () => SearchUI.open(true, S.tabs.get(S.active)) },

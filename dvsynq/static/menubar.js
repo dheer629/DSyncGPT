@@ -127,6 +127,7 @@ const MENUS = {
     ["Command palette…   Ctrl+Shift+P", () => palette()],
   ],
   ai: () => [
+    ["Ericli · Windows Command Prompt…", ericliDlg],
     [ck(panelVisible("agent")) + "DVSynq Brain (AI assistant)   Ctrl+Shift+A", () => togglePanel("agent")],
     ["Explain selected output   Ctrl+Shift+E", () => explainSelection()],
     ["Diagnose the active tab", () => diagnoseTab()],

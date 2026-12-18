@@ -1,5 +1,10 @@
 # Changelog
 
+## DVSynq AI 1.1.26
+
+- Launch Ericli in a separate Windows CMD window from Brain, Settings, the AI menu or the command palette. Confirm the detected local path before launch.
+- Document setup and browser sign-in, including the boundary between the external CLI and Brain.
+
 ## DVSynq AI 1.1.25
 
 - Add EricAI using the approved local Python SDK, client-managed sign-in, model discovery, connection testing and non-streaming chat.

@@ -1,4 +1,4 @@
-# Browser sign-in · DVSynq AI 1.1.25
+# Browser sign-in · DVSynq AI 1.1.26
 
 Open **Settings → AI agent** and choose the target provider. Keep DVSynq running on the same computer as the browser. The app listens only on the local loopback interface. Each new attempt expires after ten minutes for Google, Microsoft and ChatGPT.
 
