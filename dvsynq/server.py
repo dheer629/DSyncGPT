@@ -638,6 +638,15 @@ def build_app(core: App) -> web.Application:
         return web.Response(text=data, content_type="application/json", headers={
             "Content-Disposition": f"attachment; filename=dvsynq_sessions_{time.strftime('%Y%m%d')}.json"})
 
+    from .diagnosis import Reviews
+    reviews = Reviews()
+
+    async def diagnosis(req):
+        data = await body(req)
+        if not isinstance(data, dict):
+            return J({"error": "Expected a diagnosis request."}, status=400)
+        return J(await reviews.handle(core, data), headers={"Cache-Control": "no-store"})
+
     async def ericli_client(req):
         from . import ericli
         if req.method == "POST":
@@ -1530,6 +1539,7 @@ def build_app(core: App) -> web.Application:
     r.add_get("/api/config/export", config_export)
     r.add_post("/api/config/export", config_export)
     r.add_post("/api/config/import", config_import)
+    r.add_post("/api/insight/diagnosis", diagnosis)
     r.add_get("/api/ericli", ericli_client)
     r.add_post("/api/ericli", ericli_client)
     r.add_post("/api/tabs/open", tab_open)

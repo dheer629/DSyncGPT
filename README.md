@@ -4,12 +4,12 @@
   <p><strong>One Windows workspace for SSH, file transfers and Kubernetes.</strong></p>
   <p>Compare host output side by side, follow a failing pod into its logs<br>and review each AI shell command before it runs in your terminal.</p>
   <p>
-    <a href="https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.26"><img alt="Version 1.1.26" src="https://img.shields.io/badge/release-1.1.26-00676e"></a>
+    <a href="https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.27"><img alt="Version 1.1.27" src="https://img.shields.io/badge/release-1.1.27-00676e"></a>
     <a href="https://github.com/dheer629/DSyncGPT/actions/workflows/ci.yml"><img alt="Build and integration tests" src="https://github.com/dheer629/DSyncGPT/actions/workflows/ci.yml/badge.svg?branch=main"></a>
     <a href="https://github.com/dheer629/DSyncGPT/actions/workflows/gui.yml"><img alt="Windows launch check" src="https://github.com/dheer629/DSyncGPT/actions/workflows/gui.yml/badge.svg?branch=main"></a>
     <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-37465f"></a>
   </p>
-  <p><strong><a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-Setup-1.1.26.exe">Install for Windows x64</a></strong> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-Windows-1.1.26.zip">Portable ZIP</a> &nbsp; · &nbsp; <a href="docs/USER_GUIDE.md">Read the guide</a> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-User-Guide-1.1.26.pdf">Download PDF</a></p>
+  <p><strong><a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.27/DVSynq-Setup-1.1.27.exe">Install for Windows x64</a></strong> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.27/DVSynq-Windows-1.1.27.zip">Portable ZIP</a> &nbsp; · &nbsp; <a href="docs/USER_GUIDE.md">Read the guide</a> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.27/DVSynq-User-Guide-1.1.27.pdf">Download PDF</a></p>
 </div>
 
 <p align="center">
@@ -24,6 +24,17 @@
 [![DVSynq checking the release downloads and counting the end-to-end test results in two local terminals](docs/validation/1.1.26/live/workspace.png)](docs/validation/1.1.26/live/workspace.png)
 
 *Two live terminals, one release check.* The installer, portable build and both guides matched their published hashes. The adjoining terminal reads the [original test reports](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-E2E-report.zip) with [verify.py](docs/validation/1.1.26/verify.py).
+
+## Safe incident diagnosis
+
+Open **AI → Safe diagnosis** to investigate pasted logs or a snapshot of one terminal. Review local signals before deciding whether to share the masked evidence with your selected model. This mode has no shell access, agent tools or automatic fixes.
+
+| Review locally | Check the hypothesis |
+|---|---|
+| [![Masked evidence with local memory and restart signals](docs/images/1.1.27/safe.jpg)](docs/images/1.1.27/safe.jpg) | [![Example assessment with line references and alternative explanations](docs/images/1.1.27/findings.jpg)](docs/images/1.1.27/findings.jpg) |
+| Inspect the numbered lines and remove confidential details before approval. | Follow each citation to the evidence. Review gaps and alternatives before planning recovery. |
+
+[Walk through the example](docs/USER_GUIDE.md#safe-diagnosis) · Sample logs and a simulated AI reply are shown above.
 
 ## Release validation
 
@@ -70,15 +81,15 @@ The local follow-up called the Brain command tool directly. The first request pr
 
 ## Start with one terminal
 
-1. Download the [installer and SHA256SUMS.txt](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.26). Compare the installer hash with the matching entry before launching it. Save your work and close running DVSynq or DheerTerm windows before upgrading.
+1. Download the [installer and SHA256SUMS.txt](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.27). Compare the installer hash with the matching entry before launching it. Save your work and close running DVSynq or DheerTerm windows before upgrading.
 2. Run Setup and choose **Add the dvsynq command to PATH**. For portable use, extract the Windows ZIP and launch `DVSynq\DVSynq.exe`.
 3. Open **Ctrl+T**, enter `local://` and run `hostname`. Press **Ctrl+N** to save an SSH host. Verify the server fingerprint on first connection. AI is optional.
 
 ```powershell
-Get-FileHash .\DVSynq-Setup-1.1.26.exe -Algorithm SHA256
+Get-FileHash .\DVSynq-Setup-1.1.27.exe -Algorithm SHA256
 ```
 
-[Illustrated user guide](docs/USER_GUIDE.md) · [Offline guide](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-User-Guide-1.1.26.zip) · [What changed](CHANGELOG.md)
+[Illustrated user guide](docs/USER_GUIDE.md) · [Offline guide](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.27/DVSynq-User-Guide-1.1.27.zip) · [What changed](CHANGELOG.md)
 
 ## Choose a workflow
 
@@ -139,7 +150,7 @@ dvsynq monitor ALPHA9 BRAVO9 --watch 30
 
 ## Build and verify
 
-For a Windows build with bundled Python, extract the [BuildKit](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-BuildKit-1.1.26.zip) and run `Build_EXE.bat`. For development from a checkout, use Python 3.12 in a virtual environment.
+For a Windows build with bundled Python, extract the [BuildKit](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.27/DVSynq-BuildKit-1.1.27.zip) and run `Build_EXE.bat`. For development from a checkout, use Python 3.12 in a virtual environment.
 
 ```powershell
 python -m pip install -r requirements-dev.txt

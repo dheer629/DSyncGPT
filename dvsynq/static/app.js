@@ -2083,6 +2083,7 @@ function palette() {
     ...(S.state.layouts || []).map(n => ({ label: "Load layout: " + n, k: "layout", fn: () => post("/api/layouts", { action: "load", name: n }) })),
     ...Object.entries(APP_THEMES).map(([k, v]) => ({ label: "Theme: " + v[0], k: "theme", fn: () => setTheme(k) })),
     { label: "View: reset view to the default layout", k: "view Ctrl+Shift+0", fn: resetLayout },
+    { label: "Safe diagnosis · Incident investigation", k: "Insight RCA", fn: safeDiagnosis },
     { label: "Ericli · Windows Command Prompt", k: "CMD SSO", fn: ericliDlg },
     { label: "Keyboard shortcuts", k: "Ctrl+/", fn: shortcutGuide },
     { label: "Find…", k: "Ctrl+F", fn: () => SearchUI.open(false, S.tabs.get(S.active)) },

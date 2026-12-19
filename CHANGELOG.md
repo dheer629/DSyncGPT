@@ -1,5 +1,11 @@
 # Changelog
 
+## DVSynq AI 1.1.27
+
+- Add Safe diagnosis with local signals, a masked preview and optional tool-free AI analysis.
+- Bind approval to one snapshot and provider configuration for five minutes. Reject invalid citations and tool requests.
+- Export a plain-text incident report with observed evidence, alternatives and verification steps.
+
 ## DVSynq AI 1.1.26
 
 - Launch Ericli in a separate Windows CMD window from Brain, Settings, the AI menu or the command palette. Confirm the detected local path before launch.

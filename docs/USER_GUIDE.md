@@ -1,6 +1,6 @@
 # DVSynq AI · Windows user guide
 
-**Version 1.1.26** · [Download PDF](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-User-Guide-1.1.26.pdf) · [Offline ZIP](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-User-Guide-1.1.26.zip) · [Release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.26) · [Repository](https://github.com/dheer629/DSyncGPT)
+**Version 1.1.27** · [Download PDF](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.27/DVSynq-User-Guide-1.1.27.pdf) · [Offline ZIP](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.27/DVSynq-User-Guide-1.1.27.zip) · [Release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.27) · [Repository](https://github.com/dheer629/DSyncGPT)
 
 Start with [your first five minutes](#your-first-five-minutes), [select terminal tabs](#identify-and-select-targets), [review AI commands](#review-every-ai-shell-command) or [find and replace text](#5-find-and-replace-text).
 
@@ -35,15 +35,15 @@ Start with [your first five minutes](#your-first-five-minutes), [select terminal
 
 | You have | Do this |
 |---|---|
-| `DVSynq-Setup-1.1.26.exe` (recommended) | Run it. No admin rights needed · it installs to `%LOCALAPPDATA%\Programs\DVSynq`, adds Start-menu and desktop shortcuts, and (tick **Add the dvsynq command to PATH**) installs the `dvsynq` command line. |
-| `DVSynq-Windows-1.1.26.zip` (portable) | Unzip it and double-click `DVSynq\DVSynq.exe`. Nothing is installed. |
-| `DVSynq-BuildKit-1.1.26.zip` (source + bundled Python) | Unzip it. `Build_EXE.bat` builds the app folder `dist\DVSynq\` (tests included) and `Run_DVSynq.bat` runs it. No Python install, venv, pip or internet is needed. |
+| `DVSynq-Setup-1.1.27.exe` (recommended) | Run it. No admin rights needed · it installs to `%LOCALAPPDATA%\Programs\DVSynq`, adds Start-menu and desktop shortcuts, and (tick **Add the dvsynq command to PATH**) installs the `dvsynq` command line. |
+| `DVSynq-Windows-1.1.27.zip` (portable) | Unzip it and double-click `DVSynq\DVSynq.exe`. Nothing is installed. |
+| `DVSynq-BuildKit-1.1.27.zip` (source + bundled Python) | Unzip it. `Build_EXE.bat` builds the app folder `dist\DVSynq\` (tests included) and `Run_DVSynq.bat` runs it. No Python install, venv, pip or internet is needed. |
 | The app does not open | Start menu → **DVSynq AI (debug start - shows errors)**, or run `DVSynq_Debug.bat`. It shows every message and the start-up log. |
 
-Download from the [latest release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.26) and compare with `SHA256SUMS.txt`:
+Download from the [latest release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.27) and compare with `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\DVSynq-Setup-1.1.26.exe -Algorithm SHA256
+Get-FileHash .\DVSynq-Setup-1.1.27.exe -Algorithm SHA256
 ```
 
 **Check an install:** Start menu → *DVSynq AI self test*, or `DVSynq.exe --smoke` (exit code 0 = all checks pass).
@@ -607,7 +607,7 @@ CLI: `dvsynq monitor ALPHA9 BRAVO9 --watch 30`.
 ### Sign in with EricAI
 
 1. Use the approved EricAI Python environment on your PC. In PowerShell, run `ericai --ericsson-test-connectivity` and `ericai api models.list`. Complete any required client login.
-2. If detection fails, set `DVSYNQ_ERICAI_PYTHON` to the absolute path of the trusted Python executable containing EricAI. Restart DVSynq. See the [Windows setup instructions](https://github.com/dheer629/DSyncGPT/blob/v1.1.26/docs/ERICAI.md).
+2. If detection fails, set `DVSYNQ_ERICAI_PYTHON` to the absolute path of the trusted Python executable containing EricAI. Restart DVSynq. See the [Windows setup instructions](https://github.com/dheer629/DSyncGPT/blob/v1.1.27/docs/ERICAI.md).
 3. Choose **Settings → AI agent → EricAI**. Click **Sign in with EricAI** to request the model list. The installed client manages SSO. If `ERICAI_API_KEY` is set, choose **Check EricAI access**.
 4. Pick an authorized chat model, use **Test connection** and **Save**. Start a new conversation and ask *“Explain the main reasons a pod might restart.”*
 
@@ -742,6 +742,36 @@ cites evidence and proposes literal fixes (changes still need your approval):
 ![Insight provides starting points for a targeted investigation.](images/1.1.23/insight.jpg)
 
 *Insight provides starting points for a targeted investigation.*
+
+[Back to contents](#contents)
+
+### Safe diagnosis
+
+1. Select **AI → Safe diagnosis**, or choose **Safe diagnosis** in Brain. The other Insight workflows can use agent tools. Safe diagnosis has no tools or shell access.
+2. Paste existing output, or select **Use last 300 lines** to copy a snapshot from the indicated tab. The snapshot keeps at most 24,000 characters. Remove unrelated data, command history and internal identifiers. Add an optional question of up to 500 characters.
+3. Select **Review locally**. Check the masked question, source and numbered observations. Blank lines are omitted. Line numbers refer to the review, in input order. Pattern matches can include quoted or historical errors.
+4. Stop here to keep the investigation local. Copy or save a plain-text report if needed. Review the tab title and report for private data before sharing.
+
+**Example** · Paste `Last State: OOMKilled` followed by a line containing `CrashLoopBackOff`. Inspect both signals. The restart alone does not establish what exhausted memory.
+
+![A sample incident with memory and restart signals. A sensitive line was removed.](images/1.1.27/safe.jpg)
+
+*A sample incident with memory and restart signals. A sensitive line was removed.*
+
+[Back to contents](#contents)
+
+### Read an AI incident report
+
+Check the displayed provider, model and host. With **auto**, the provider selects a model during analysis. If policy permits sharing, choose **Approve and send to AI**. Masking can miss private data. The model receives the displayed question and evidence with analysis instructions. Existing chat, saved credentials and other tabs are excluded from the evidence.
+
+- Review approval is single-use and expires in five minutes. If the model or account changes, preview again.
+- For each possible cause, select a line number and check the observation. A valid reference does not prove the interpretation. Compare the alternative and identify missing evidence.
+- Treat all returned text as untrusted advice. No command, remediation or rollback runs from this view. Review any proposed action independently under your change process.
+- If the provider fails, requests a tool or returns invalid citations, the local review remains available. Select **Edit evidence** and review again to retry.
+
+![Sample response from a simulated provider. The citations focus the matching input lines.](images/1.1.27/findings.jpg)
+
+*Sample response from a simulated provider. The citations focus the matching input lines.*
 
 [Back to contents](#contents)
 
@@ -893,7 +923,7 @@ session name or `Folder/Name`, case-insensitively · saved passwords, keys and V
 | `dvsynq ask "Generate a health check report" --session ALPHA9` | Saves an HTML report in Documents. |
 | `dvsynq history kubectl --unique` | Command history · `--source agent`, `--json`. |
 | `dvsynq config` / `dvsynq config --path` | Shows `dvsynq.yaml` / its path. |
-| `dvsynq version` | `DVSynq AI 1.1.26`. |
+| `dvsynq version` | `DVSynq AI 1.1.27`. |
 
 **Approvals in the console:** a change prints the command, its impact and asks `approve? [y/N]`. `--yes` applies only to eligible non-terminal steps. Shell commands always require approval. Without a console (piped input) changes are rejected. `--mode readonly`, `--mode ask` or `--mode auto` overrides the mode for one run.
 
@@ -1023,7 +1053,7 @@ Built-in help: Memory → Knowledge contains this product's user guide, troubles
 
 ## 22. Release verification
 
-This guide accompanies [v1.1.26](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.26). The Ericli dialog uses a simulated installation. The EricAI screen is from v1.1.25. Google, Microsoft and ChatGPT examples are from v1.1.24. Other images show the same workflows in the v1.1.22 sandbox and test suite. Hostnames and service output are examples. AI test screens use controlled responses.
+This guide accompanies [v1.1.27](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.27). The Ericli dialog uses a simulated installation. The EricAI screen is from v1.1.25. Google, Microsoft and ChatGPT examples are from v1.1.24. Other images show the same workflows in the v1.1.22 sandbox and test suite. Hostnames and service output are examples. AI test screens use controlled responses.
 
 - [Windows build and integration tests](https://github.com/dheer629/DSyncGPT/actions/workflows/ci.yml) · Open the run for the release commit to check test results and skipped scenarios.
 - [Desktop launch check](https://github.com/dheer629/DSyncGPT/actions/workflows/gui.yml) · Review the Windows executable and installer launch results.

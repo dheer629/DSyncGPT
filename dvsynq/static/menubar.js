@@ -131,6 +131,7 @@ const MENUS = {
     [ck(panelVisible("agent")) + "DVSynq Brain (AI assistant)   Ctrl+Shift+A", () => togglePanel("agent")],
     ["Explain selected output   Ctrl+Shift+E", () => explainSelection()],
     ["Diagnose the active tab", () => diagnoseTab()],
+    ["Safe diagnosis · Evidence only…", () => safeDiagnosis()],
     ["Insight - root cause analysis…", () => insightDlg()],
     "-",
     ["AI settings (provider, key, sign in)…", () => { settingsDlg(); setTimeout(() => $(".mtabs [data-mt=ai]")?.click(), 50); }],

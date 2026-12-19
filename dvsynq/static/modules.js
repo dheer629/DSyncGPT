@@ -51,7 +51,10 @@ const sepOf = p => (p || "").includes("\\") ? "\\" : "/";
 // ------------------------------------------------------------------ DVSynq Insight (AI root cause)
 function insightDlg() {
   const t = S.active && S.tabs.get(S.active);
-  const m = modal("DVSynq Insight — AI root cause analysis", `<p class="muted">DVSynq Brain investigates with read-only commands first, cites evidence and proposes literal fixes (changes still need your approval).</p>
+  const m = modal("DVSynq Insight — AI root cause analysis", `<button class="btn primary" id="safe-start">Safe diagnosis · Evidence only</button>
+    <p>Review existing output locally. Optional AI analysis has no tools or command access.</p>
+    <hr><strong>Brain workflows · Tools available</strong>
+    <p>These separate workflows can request shell commands and other agent actions.</p>
     <div class="tools-grid">
       <button class="tool" data-i="screen">🖥 Analyze the active screen${t ? ` (${esc(t.info.title)})` : ""}</button>
       <button class="tool" data-i="pods">☸ Why are my pods restarting?</button>
@@ -61,6 +64,7 @@ function insightDlg() {
       <button class="tool" data-i="trace">🧵 Trace an ID across tabs</button>
     </div>`);
   m.el.addEventListener("click", e => {
+    if (e.target.id === "safe-start") { m.close(); safeDiagnosis(); return; }
     const b = e.target.closest("[data-i]"); if (!b) return;
     const k = b.dataset.i; m.close();
     if (k === "screen") askAgent("DVSynq Insight: analyze the last 300 lines of the active terminal, find the root cause with evidence and give literal fix commands.");

@@ -671,3 +671,19 @@ html.ui-minimal .tree .item .proto.ssh{display:none}
 .key-guide input{width:100%;position:sticky;top:0;background:var(--bg)}
 .key-guide td:first-child{width:38%}
 .key-guide kbd{color:var(--fg);white-space:normal}
+
+/* Evidence and analysis stay side by side while reviewing a snapshot. */
+.rca .mb{line-height:1.5;overflow-wrap:anywhere}
+.rca input,.rca textarea{width:100%;margin:6px 0 12px}
+.rca textarea,#rca-lines{font:13px/1.55 var(--mono)}
+.rca-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0}
+.rca-columns{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px}
+.rca h3{font-size:15px;margin:8px 0}
+#rca-lines,#rca-signals{max-height:32vh;overflow:auto}
+#rca-lines{padding:8px 12px 8px 48px;background:var(--bg);border:1px solid var(--bd);border-radius:6px;white-space:pre-wrap}
+#rca-lines li{padding:3px}
+#rca-lines li:focus{outline:2px solid var(--fg);background:var(--bg3)}
+#rca-signals p{margin:0 0 12px}
+#rca-share,#rca-report{border-top:1px solid var(--bd);padding:12px 0}
+#rca-status:empty{display:none}
+@media(max-width:740px){.rca-columns{grid-template-columns:1fr}}
