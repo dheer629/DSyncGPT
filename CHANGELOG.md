@@ -1,5 +1,11 @@
 # Changelog
 
+## DVSynq AI 1.1.28
+
+- Apply zoom, fonts, emphasis, colours and spacing to retained output, live sessions and new tabs.
+- Share formatting with Page view and optionally save defaults. Keep the top visible scrollback row anchored during resizing.
+- Restore an active tab and its toolbar when reconnecting to an existing workspace.
+
 ## DVSynq AI 1.1.27
 
 - Add Safe diagnosis with local signals, a masked preview and optional tool-free AI analysis.

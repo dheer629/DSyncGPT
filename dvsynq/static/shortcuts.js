@@ -261,10 +261,7 @@ document.addEventListener("keydown", e => {
     return handle(()=>{ clipWrite(tab.term.getSelection()); tab.term.clearSelection(); });
   if (term && ((ctrl && !shift && key==="v") || (!ctrl && shift && key==="insert")))
     return handle(()=>pasteInto(tab));
-  if (ctrl && !shift && key==="0") return handle(()=>{
-    if (tab.format) delete tab.format.size;
-    applyTypography(tab); syncTypography(); fitTab(tab);
-  });
+  if (ctrl && !shift && key==="0") return handle(()=>adjustTypography("zoomReset"));
   if (ctrl && ["+","=","-"].includes(key)) return handle(()=>changeFont(key==="-"?-1:1));
 },true);
 

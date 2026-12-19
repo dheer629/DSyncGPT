@@ -47,7 +47,11 @@ function sendUI() {
 function onEvent(m) {
   switch (m.t) {
     case "out": { const t = S.tabs.get(m.tab); if (t) { t.term.write(m.d); if (m.tab !== S.active && !t.activity) { t.activity = true; markActivity(m.tab); } } break; }
-    case "replay": ensureTab(m.tab); S.tabs.get(m.tab.id).term.write(m.d); break;
+    case "replay":
+      ensureTab(m.tab);
+      if (!S.active) activate(m.tab.id);
+      S.tabs.get(m.tab.id).term.write(m.d);
+      break;
     case "tab_opened": ensureTab(m.tab); activate(m.tab.id); break;
     case "tab": ensureTab(m.tab); if (typeof panelVisible === "function" && panelVisible("tunnels")) renderTunnels(); break;
     case "tab_closed": removeTab(m.tab); break;
@@ -219,8 +223,6 @@ function applyTabView(t, force) {
   o.scrollback = +v.scrollback || st.scrollback;
   o.cursorStyle = v.cursor_style || "block";
   o.cursorBlink = v.cursor_blink ? v.cursor_blink === "on" : st.cursor_blink;
-  o.theme = v.term_theme && THEMES[v.term_theme] ? THEMES[v.term_theme] : termTheme();
-  t.wrap.style.setProperty("--tbg", (o.theme && o.theme.background) || "");   // padding around the text uses the terminal's colour
   o.convertEol = !!v.convert_eol;
   o.ignoreBracketedPasteMode = !!v.no_bracketed_paste;
   fitTab(t);
@@ -244,12 +246,17 @@ function fitTab(t) {
   if (+v.cols > 0 && +v.rows > 0) {                      // PuTTY fixed window size
     if (t.term.cols !== +v.cols || t.term.rows !== +v.rows) t.term.resize(+v.cols, +v.rows);
   } else {
-    const atEnd = t.term.buffer.active.viewportY >= t.term.buffer.active.baseY;
-    try { t.fit.fit(); } catch (e) { return; }
+    // Anchor the first visible buffer row across resizing and soft-wrap reflow.
+    const buf = t.term.buffer.active, top = buf.viewportY;
+    const atEnd = top >= buf.baseY;
+    const marker = !atEnd && buf.type === "normal" ? t.term.registerMarker(top - buf.baseY - buf.cursorY) : null;
+    try { t.fit.fit(); } catch (e) { marker?.dispose(); return; }
     // never let the last row hide under the bars below (DPI rounding on scaled Windows displays)
     const box = $(".tx", t.wrap).getBoundingClientRect(), scr = $(".xterm-screen", t.wrap);
     if (scr && t.term.rows > 2 && scr.getBoundingClientRect().bottom > box.bottom - 1) t.term.resize(t.term.cols, t.term.rows - 1);
-    if (atEnd) t.term.scrollToBottom();                    // stay on the newest line
+    if (atEnd) t.term.scrollToBottom();
+    else t.term.scrollToLine(marker && !marker.isDisposed ? marker.line : top);
+    marker?.dispose();
   }
   if (t.term.cols !== t.cols || t.term.rows !== t.rows) {
     t.cols = t.term.cols; t.rows = t.term.rows;
@@ -2150,6 +2157,7 @@ setInterval(renderStatus, 5000);
     S.state = await api("/api/state");
   } catch (e) { document.body.innerHTML = `<p style="padding:30px">Cannot reach the DVSynq engine: ${esc(e.message)}</p>`; return; }
   S.settings = S.state.settings;
+  restoreTypography(S.settings.terminal_format);
   $("#st-ver").textContent = "v" + S.state.version;
   window.DVSYNQ_UI = (S.state && S.state.ui_default) || "minimal";
   await initLayout();

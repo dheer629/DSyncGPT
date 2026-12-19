@@ -1,6 +1,6 @@
 # DVSynq AI · Windows user guide
 
-**Version 1.1.27** · [Download PDF](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.27/DVSynq-User-Guide-1.1.27.pdf) · [Offline ZIP](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.27/DVSynq-User-Guide-1.1.27.zip) · [Release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.27) · [Repository](https://github.com/dheer629/DSyncGPT)
+**Version 1.1.28** · [Download PDF](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.28/DVSynq-User-Guide-1.1.28.pdf) · [Offline ZIP](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.28/DVSynq-User-Guide-1.1.28.zip) · [Release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.28) · [Repository](https://github.com/dheer629/DSyncGPT)
 
 Start with [your first five minutes](#your-first-five-minutes), [select terminal tabs](#identify-and-select-targets), [review AI commands](#review-every-ai-shell-command) or [find and replace text](#5-find-and-replace-text).
 
@@ -35,15 +35,15 @@ Start with [your first five minutes](#your-first-five-minutes), [select terminal
 
 | You have | Do this |
 |---|---|
-| `DVSynq-Setup-1.1.27.exe` (recommended) | Run it. No admin rights needed · it installs to `%LOCALAPPDATA%\Programs\DVSynq`, adds Start-menu and desktop shortcuts, and (tick **Add the dvsynq command to PATH**) installs the `dvsynq` command line. |
-| `DVSynq-Windows-1.1.27.zip` (portable) | Unzip it and double-click `DVSynq\DVSynq.exe`. Nothing is installed. |
-| `DVSynq-BuildKit-1.1.27.zip` (source + bundled Python) | Unzip it. `Build_EXE.bat` builds the app folder `dist\DVSynq\` (tests included) and `Run_DVSynq.bat` runs it. No Python install, venv, pip or internet is needed. |
+| `DVSynq-Setup-1.1.28.exe` (recommended) | Run it. No admin rights needed · it installs to `%LOCALAPPDATA%\Programs\DVSynq`, adds Start-menu and desktop shortcuts, and (tick **Add the dvsynq command to PATH**) installs the `dvsynq` command line. |
+| `DVSynq-Windows-1.1.28.zip` (portable) | Unzip it and double-click `DVSynq\DVSynq.exe`. Nothing is installed. |
+| `DVSynq-BuildKit-1.1.28.zip` (source + bundled Python) | Unzip it. `Build_EXE.bat` builds the app folder `dist\DVSynq\` (tests included) and `Run_DVSynq.bat` runs it. No Python install, venv, pip or internet is needed. |
 | The app does not open | Start menu → **DVSynq AI (debug start - shows errors)**, or run `DVSynq_Debug.bat`. It shows every message and the start-up log. |
 
-Download from the [latest release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.27) and compare with `SHA256SUMS.txt`:
+Download from the [latest release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.28) and compare with `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\DVSynq-Setup-1.1.27.exe -Algorithm SHA256
+Get-FileHash .\DVSynq-Setup-1.1.28.exe -Algorithm SHA256
 ```
 
 **Check an install:** Start menu → *DVSynq AI self test*, or `DVSynq.exe --smoke` (exit code 0 = all checks pass).
@@ -349,15 +349,28 @@ Every multi-tab send is kept in DVSynq Memory's command history (source *multita
 
 ### Read and format terminal output
 
-- Use **− / +** or **Ctrl − / Ctrl +** on the active tab. Choose a fixed-width font, toggle **B**, *I* or underline, or use **Reset** to restore the session settings. These changes last for the life of the tab.
-- **Page view** opens a read-only snapshot of selected text or up to 5,000 recent rows. Choose a reading font such as Segoe UI, Aptos or Arial. Copy text or close the page to return to the live terminal. Font availability depends on the PC.
+1. Use **− / +**, **Ctrl+minus / Ctrl+plus** or **Ctrl+mouse wheel** over the terminal. For an exact size, type 8–56 pixels and press Enter. **Ctrl+0** restores each configured size while keeping other styling.
+2. Select **Sans serif**, Segoe UI, Aptos, Calibri, Arial or a fixed-width font. Use **B**, **I**, **U** and **S** for bold, italic, underline and strikethrough. Missing fonts fall back to an available face.
+3. Open **Format** for line spacing, letter spacing (tracking), colour schemes and custom text and background colours. **Auto colours** restores the session palette. Terminal colours from ANSI output stay available. Low-contrast colours may be adjusted for readability.
+4. Changes apply to earlier and incoming output, hidden tabs and new tabs. **Save default** remembers these overrides after restart. **Reset** returns to each session’s settings. Choose **Save default** after Reset to clear saved overrides.
 
-> **Try it**
-> Select several rows, open Page view and try Arial at 16 pt. Copy the text, close the page and check the live prompt. Ctrl+0 resets zoom. The toolbar Reset also clears temporary styling.
+![The toolbar applies each change to every terminal, including retained scrollback.](images/1.1.28/format.jpg)
 
-![Page view uses a proportional reading font while the terminal keeps fixed-width columns.](images/1.1.23/page.jpg)
+*The toolbar applies each change to every terminal, including retained scrollback.*
 
-*Page view uses a proportional reading font while the terminal keeps fixed-width columns.*
+[Back to contents](#contents)
+
+### Read a terminal snapshot
+
+**Page view** opens selected text or up to 5,000 recent terminal rows on a document-style page. It starts with a sans-serif reading font if you have no font override. Select a font or change the text size on the page to update your live tabs too.
+
+The live terminal uses a character grid for cursor placement. Choose a fixed-width font for aligned tables, and use Page view for natural paragraph spacing. The snapshot does not stream new output. Close and reopen it to capture later lines.
+
+**Try it** · Open two tabs, run `hostname` in each and scroll up. Select Arial and 16 px. Return to the first tab and check the earlier output. Open Page view and choose **Copy text**. The clipboard receives plain text without formatting codes.
+
+![Page view shows a read-only snapshot with natural character spacing.](images/1.1.28/document.jpg)
+
+*Page view shows a read-only snapshot with natural character spacing.*
 
 [Back to contents](#contents)
 
@@ -607,7 +620,7 @@ CLI: `dvsynq monitor ALPHA9 BRAVO9 --watch 30`.
 ### Sign in with EricAI
 
 1. Use the approved EricAI Python environment on your PC. In PowerShell, run `ericai --ericsson-test-connectivity` and `ericai api models.list`. Complete any required client login.
-2. If detection fails, set `DVSYNQ_ERICAI_PYTHON` to the absolute path of the trusted Python executable containing EricAI. Restart DVSynq. See the [Windows setup instructions](https://github.com/dheer629/DSyncGPT/blob/v1.1.27/docs/ERICAI.md).
+2. If detection fails, set `DVSYNQ_ERICAI_PYTHON` to the absolute path of the trusted Python executable containing EricAI. Restart DVSynq. See the [Windows setup instructions](https://github.com/dheer629/DSyncGPT/blob/v1.1.28/docs/ERICAI.md).
 3. Choose **Settings → AI agent → EricAI**. Click **Sign in with EricAI** to request the model list. The installed client manages SSO. If `ERICAI_API_KEY` is set, choose **Check EricAI access**.
 4. Pick an authorized chat model, use **Test connection** and **Save**. Start a new conversation and ask *“Explain the main reasons a pod might restart.”*
 
@@ -923,7 +936,7 @@ session name or `Folder/Name`, case-insensitively · saved passwords, keys and V
 | `dvsynq ask "Generate a health check report" --session ALPHA9` | Saves an HTML report in Documents. |
 | `dvsynq history kubectl --unique` | Command history · `--source agent`, `--json`. |
 | `dvsynq config` / `dvsynq config --path` | Shows `dvsynq.yaml` / its path. |
-| `dvsynq version` | `DVSynq AI 1.1.27`. |
+| `dvsynq version` | `DVSynq AI 1.1.28`. |
 
 **Approvals in the console:** a change prints the command, its impact and asks `approve? [y/N]`. `--yes` applies only to eligible non-terminal steps. Shell commands always require approval. Without a console (piped input) changes are rejected. `--mode readonly`, `--mode ask` or `--mode auto` overrides the mode for one run.
 
@@ -1053,7 +1066,7 @@ Built-in help: Memory → Knowledge contains this product's user guide, troubles
 
 ## 22. Release verification
 
-This guide accompanies [v1.1.27](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.27). The Ericli dialog uses a simulated installation. The EricAI screen is from v1.1.25. Google, Microsoft and ChatGPT examples are from v1.1.24. Other images show the same workflows in the v1.1.22 sandbox and test suite. Hostnames and service output are examples. AI test screens use controlled responses.
+This guide accompanies [v1.1.28](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.28). The two formatting examples use local terminals and sample output. The Ericli dialog uses a simulated installation. The EricAI screen is from v1.1.25. Google, Microsoft and ChatGPT examples are from v1.1.24. Other images show the same workflows in the v1.1.22 sandbox and test suite. Hostnames and service output are examples. AI test screens use controlled responses.
 
 - [Windows build and integration tests](https://github.com/dheer629/DSyncGPT/actions/workflows/ci.yml) · Open the run for the release commit to check test results and skipped scenarios.
 - [Desktop launch check](https://github.com/dheer629/DSyncGPT/actions/workflows/gui.yml) · Review the Windows executable and installer launch results.

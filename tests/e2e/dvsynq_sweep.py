@@ -271,9 +271,18 @@ async def run(out: Path):
                 await pg.click(f"#typebar [data-type={key}]")
             S(r, "Zoom and emphasis", await W.js("S.tabs.get(S.active).term.options.fontSize") == initial + 1
               and await pg.locator("#typebar [aria-pressed=true]").count() == 3)
+            await pg.select_option("#typebar [data-type=family]", label="Sans serif")
+            await pg.click("#typebar [data-type=more]")
+            await pg.select_option("#typebar [data-type=height]", value="1.5")
+            await pg.click("#typebar [data-type=more]")
+            S(r, "Formatting retains earlier output and updates the terminal",
+              await W.js("""[...S.tabs.values()].every(t=>t.term.options.lineHeight===1.5 &&
+                t.term.options.fontFamily.includes("sans-serif"))""") and await W.wait_text(T["alpha"].id, "CONNECT_OK_42"))
             await pg.click("#typebar [data-type=read]")
-            await pg.select_option(".reader select", label="Arial")
+            await pg.select_option(".reader [data-type=family]", label="Arial")
             S(r, "Read-only page", await pg.is_visible(".reader article"))
+            S(r, "Page typography follows through to live output",
+              await W.js("S.tabs.get(S.active).term.options.fontFamily.startsWith('\"Arial\"')"))
             await pg.click(".reader [data-close]")
             await pg.click("#typebar [data-type=reset]")
             S(r, "Session font restored", await W.js("S.tabs.get(S.active).term.options.fontSize") == initial)
