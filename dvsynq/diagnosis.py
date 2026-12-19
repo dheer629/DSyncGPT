@@ -120,7 +120,7 @@ class Reviews:
             if len(self.pending) >= 16:
                 self.pending.pop(next(iter(self.pending)))
             self.pending[key] = (now + 300, target, review['payload'])
-            host = 'installed SDK' if provider == 'ericai' else urlsplit(url).hostname
+            host = urlsplit(url).hostname
             return dict(review, review=key, provider=provider, model=model, host=host)
         if action == 'discard':
             self.pending.pop(data.get('review'), None)
@@ -131,10 +131,9 @@ class Reviews:
         if not ticket or ticket[1] != self.target(core.agent):
             raise ValueError('Review expired or settings changed. Preview the evidence again.')
         _, (provider, model, url, account), payload = ticket
-        if provider != 'ericai':
-            dest = urlsplit(url)
-            if dest.scheme != 'https' and not (dest.scheme == 'http' and dest.hostname in ('127.0.0.1', 'localhost', '::1')):
-                raise ValueError('Use HTTPS or a local loopback provider for diagnosis.')
+        dest = urlsplit(url)
+        if dest.scheme != 'https' and not (dest.scheme == 'http' and dest.hostname in ('127.0.0.1', 'localhost', '::1')):
+            raise ValueError('Use HTTPS or a local loopback provider for diagnosis.')
         try:
             client = core.agent.client()
             if (client.provider, client.model, client.base_url, client.browser[1] if client.browser else None) != ticket[1]:

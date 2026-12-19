@@ -1,6 +1,6 @@
 # DVSynq AI · Windows user guide
 
-**Version 1.1.28** &nbsp; [PDF for printing](https://github.com/dheer629/DSyncGPT/raw/refs/heads/main/docs/handbook/DVSynq-User-Guide-1.1.28.pdf) · [Searchable offline ZIP](https://github.com/dheer629/DSyncGPT/raw/refs/heads/main/docs/handbook/DVSynq-User-Guide-1.1.28.zip) · [Screenshot index](SCREENSHOTS.md) · [Windows release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.28) · [Repository](../README.md)
+**Version 1.1.29** &nbsp; [PDF for printing](https://github.com/dheer629/DSyncGPT/raw/refs/heads/main/docs/releases/DVSynq-User-Guide-1.1.29.pdf) · [Searchable offline ZIP](https://github.com/dheer629/DSyncGPT/raw/refs/heads/main/docs/releases/DVSynq-User-Guide-1.1.29.zip) · [Screenshot index](SCREENSHOTS.md) · [Windows release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.29) · [Repository](../README.md)
 
 Open a local shell, manage remote sessions and investigate incidents from one workspace. AI is optional. For an offline copy, extract the ZIP and open **START-HERE.html**.
 
@@ -26,19 +26,19 @@ Page numbers match the PDF. Screenshots use lab data and include earlier release
 | 31 | 7. [SSH tunnels and Tunnel Doctor](#7-ssh-tunnels-and-tunnel-doctor) | [Choose a forwarding direction](#choose-a-forwarding-direction) · [Interpret a failed tunnel](#interpret-a-failed-tunnel) · [Check name resolution](#check-name-resolution) |
 | 35 | 8. [Kubernetes health checks](#8-kubernetes-health-checks) | [Investigate a restarting pod](#investigate-a-restarting-pod) · [Read a Kubernetes CLI result](#read-a-kubernetes-cli-result) |
 | 38 | 9. [Monitor hosts with Pulse](#9-monitor-hosts-with-pulse) | [Monitor from PowerShell](#monitor-from-powershell) |
-| 40 | 10. [Set up DVSynq Brain](#10-set-up-dvsynq-brain) | [Sign in with Google for Gemini](#sign-in-with-google-for-gemini) · [Sign in with Microsoft for Azure](#sign-in-with-microsoft-for-azure) · [Sign in with EricAI](#sign-in-with-ericai) · [Open Ericli in Windows CMD](#open-ericli-in-windows-cmd) · [Provider and credential reference](#provider-and-credential-reference) · [Verify a provider change](#verify-a-provider-change) · [Ask a question and check spelling](#ask-a-question-and-check-spelling) · [Check a proposal before approval](#check-a-proposal-before-approval) · [Review every AI shell command](#review-every-ai-shell-command) · [Attach evidence to a conversation](#attach-evidence-to-a-conversation) |
-| 51 | 11. [Diagnose with Insight](#11-diagnose-with-insight) | [Safe diagnosis](#safe-diagnosis) · [Read an AI incident report](#read-an-ai-incident-report) · [Turn evidence into a handover](#turn-evidence-into-a-handover) |
-| 55 | 12. [Search local knowledge](#12-search-local-knowledge) | [Verify an OCR result](#verify-an-ocr-result) · [Follow a citation to its source](#follow-a-citation-to-its-source) · [Reuse previous commands](#reuse-previous-commands) |
-| 59 | 13. [Automate with Flow](#13-automate-with-flow) | [Run a local script example](#run-a-local-script-example) |
-| 61 | 14. [Manage credentials in Vault](#14-manage-credentials-in-vault) | Create a reusable identity and assign it to a session. |
-| 62 | 15. [Write a method of procedure](#15-write-a-method-of-procedure) | Create a method of procedure (MOP) from the steps of a task. |
-| 63 | 16. [Arrange your workspace](#16-arrange-your-workspace) | [Save and reopen a layout](#save-and-reopen-a-layout) |
-| 65 | 17. [Themes and accessibility](#17-themes-and-accessibility) | [Choose colors that stay readable](#choose-colors-that-stay-readable) |
-| 67 | 18. [Command-line reference](#18-command-line-reference) | [CLI chat, history and backup](#cli-chat-history-and-backup) |
-| 69 | 19. [Configuration and storage](#19-configuration-and-storage) | Console output for configuration and backup operations. |
-| 70 | 20. [Windows keyboard shortcuts](#20-windows-keyboard-shortcuts) | [Additional shortcuts](#additional-shortcuts) |
-| 72 | 21. [Troubleshooting](#21-troubleshooting) | Symptoms and recovery |
-| 73 | 22. [Release verification](#22-release-verification) | A command-line connection check from the automated release suite. |
+| 40 | 10. [Set up DVSynq Brain](#10-set-up-dvsynq-brain) | [Sign in with Google for Gemini](#sign-in-with-google-for-gemini) · [Sign in with Microsoft for Azure](#sign-in-with-microsoft-for-azure) · [Provider and credential reference](#provider-and-credential-reference) · [Verify a provider change](#verify-a-provider-change) · [Ask a question and check spelling](#ask-a-question-and-check-spelling) · [Check a proposal before approval](#check-a-proposal-before-approval) · [Review every AI shell command](#review-every-ai-shell-command) · [Attach evidence to a conversation](#attach-evidence-to-a-conversation) |
+| 49 | 11. [Diagnose with Insight](#11-diagnose-with-insight) | [Safe diagnosis](#safe-diagnosis) · [Read an AI incident report](#read-an-ai-incident-report) · [Turn evidence into a handover](#turn-evidence-into-a-handover) |
+| 53 | 12. [Search local knowledge](#12-search-local-knowledge) | [Verify an OCR result](#verify-an-ocr-result) · [Follow a citation to its source](#follow-a-citation-to-its-source) · [Reuse previous commands](#reuse-previous-commands) |
+| 57 | 13. [Automate with Flow](#13-automate-with-flow) | [Run a local script example](#run-a-local-script-example) |
+| 59 | 14. [Manage credentials in Vault](#14-manage-credentials-in-vault) | Create a reusable identity and assign it to a session. |
+| 60 | 15. [Write a method of procedure](#15-write-a-method-of-procedure) | Create a method of procedure (MOP) from the steps of a task. |
+| 61 | 16. [Arrange your workspace](#16-arrange-your-workspace) | [Save and reopen a layout](#save-and-reopen-a-layout) |
+| 63 | 17. [Themes and accessibility](#17-themes-and-accessibility) | [Choose colors that stay readable](#choose-colors-that-stay-readable) |
+| 65 | 18. [Command-line reference](#18-command-line-reference) | [CLI chat, history and backup](#cli-chat-history-and-backup) |
+| 67 | 19. [Configuration and storage](#19-configuration-and-storage) | Console output for configuration and backup operations. |
+| 68 | 20. [Windows keyboard shortcuts](#20-windows-keyboard-shortcuts) | [Additional shortcuts](#additional-shortcuts) |
+| 70 | 21. [Troubleshooting](#21-troubleshooting) | Symptoms and recovery |
+| 71 | 22. [Release verification](#22-release-verification) | A command-line connection check from the automated release suite. |
 
 ## 1. Install and upgrade
 
@@ -46,15 +46,15 @@ Page numbers match the PDF. Screenshots use lab data and include earlier release
 
 | You have | Do this |
 |---|---|
-| `DVSynq-Setup-1.1.28.exe` (recommended) | Run it. No admin rights needed · it installs to `%LOCALAPPDATA%\Programs\DVSynq`, adds Start-menu and desktop shortcuts, and (tick **Add the dvsynq command to PATH**) installs the `dvsynq` command line. |
-| `DVSynq-Windows-1.1.28.zip` (portable) | Unzip it and double-click `DVSynq\DVSynq.exe`. Nothing is installed. |
-| `DVSynq-BuildKit-1.1.28.zip` (source + bundled Python) | Unzip it. `Build_EXE.bat` builds the app folder `dist\DVSynq\` (tests included) and `Run_DVSynq.bat` runs it. No Python install, venv, pip or internet is needed. |
+| `DVSynq-Setup-1.1.29.exe` (recommended) | Run it. No admin rights needed · it installs to `%LOCALAPPDATA%\Programs\DVSynq`, adds Start-menu and desktop shortcuts, and (tick **Add the dvsynq command to PATH**) installs the `dvsynq` command line. |
+| `DVSynq-Windows-1.1.29.zip` (portable) | Unzip it and double-click `DVSynq\DVSynq.exe`. Nothing is installed. |
+| `DVSynq-BuildKit-1.1.29.zip` (source + bundled Python) | Unzip it. `Build_EXE.bat` builds the app folder `dist\DVSynq\` (tests included) and `Run_DVSynq.bat` runs it. No Python install, venv, pip or internet is needed. |
 | The app does not open | Start menu → **DVSynq AI (debug start - shows errors)**, or run `DVSynq_Debug.bat`. It shows every message and the start-up log. |
 
-Download from the [v1.1.28 release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.28) and compare with `SHA256SUMS.txt`:
+Download from the [v1.1.29 release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.29) and compare with `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\DVSynq-Setup-1.1.28.exe -Algorithm SHA256
+Get-FileHash .\DVSynq-Setup-1.1.29.exe -Algorithm SHA256
 ```
 
 **Verify installation** Start menu → *DVSynq AI self test*, or `DVSynq.exe --smoke` (exit code 0 = all checks pass).
@@ -153,9 +153,9 @@ Select the logo for **About** to find the current executable, CLI, configuration
 
 **Three different resets** · Ctrl+0 resets zoom. The formatting reset clears terminal styling. Reset view changes panel placement. None of these actions should be used to clear a shell or its history.
 
-![The expanded toolbar keeps common actions above the terminal. The Brain exchange uses test data.](images/handbook/toolbar.png)
+![The quick-access toolbar and Brain panel in the Windows guide lab.](images/handbook/toolbar.png)
 
-*Figure 05 · The expanded toolbar keeps common actions above the terminal. The Brain exchange uses test data.* [Full size](images/handbook/toolbar.png)
+*Figure 05 · The quick-access toolbar and Brain panel in the Windows guide lab.* [Full size](images/handbook/toolbar.png)
 
 [Previous](#choose-the-right-panel) · [Contents](#contents) · [Next](#3-connect-and-import-sessions)
 
@@ -404,9 +404,9 @@ the same file on four sites the differences stand out. *Differences only* hides 
 
 **Optional AI question** · “Which values differ from the first host? Quote each source and flag missing results.” Review the selected output before sharing.
 
-![Multi-run highlights values that differ from the first selected host. The comparison uses lab sessions.](images/handbook/comparison.png)
+![Illustrative lab values highlight a difference in file mediation status.](images/handbook/comparison.png)
 
-*Figure 15 · Multi-run highlights values that differ from the first selected host. The comparison uses lab sessions.* [Full size](images/handbook/comparison.png)
+*Figure 15 · Illustrative lab values highlight a difference in file mediation status.* [Full size](images/handbook/comparison.png)
 
 [Previous](#send-or-collect-a-command) · [Contents](#contents) · [Next](#read-and-format-terminal-output)
 
@@ -615,9 +615,9 @@ Choose a disposable text file and an authorized scratch directory. Confirm the h
 
 **If a transfer fails** · Check directory permissions, available storage and protocol support. Inspect the destination for a partial file before retrying.
 
-![Local and remote directory listings let you verify the destination after a lab transfer.](images/handbook/upload.png)
+![The Transfer panel shows local and remote paths and upload notifications.](images/handbook/upload.png)
 
-*Figure 26 · Local and remote directory listings let you verify the destination after a lab transfer.* [Full size](images/handbook/upload.png)
+*Figure 26 · The Transfer panel shows local and remote paths and upload notifications.* [Full size](images/handbook/upload.png)
 
 [Previous](#6-transfer-files) · [Contents](#contents) · [Next](#check-the-queue-and-protocol)
 
@@ -916,43 +916,7 @@ Read the exit code immediately after the single snapshot. **0** means OK, **1** 
 
 *Figure 40 · Microsoft sign-in uses a public desktop client and your Azure resource.* [Full size](images/1.1.24/azure.jpg)
 
-[Previous](#sign-in-with-google-for-gemini) · [Contents](#contents) · [Next](#sign-in-with-ericai)
-
----
-
-### Sign in with EricAI
-
-1. Use the approved EricAI Python environment on your PC. In PowerShell, run `ericai --ericsson-test-connectivity` and `ericai api models.list`. Complete any required client login.
-2. If detection fails, set `DVSYNQ_ERICAI_PYTHON` to the absolute path of the trusted Python executable containing EricAI. Restart DVSynq. See the [Windows setup instructions](https://github.com/dheer629/DSyncGPT/blob/v1.1.28/docs/ERICAI.md).
-3. Choose **Settings → AI agent → EricAI**. Click **Sign in with EricAI** to request the model list. The installed client manages SSO. If `ERICAI_API_KEY` is set, choose **Check EricAI access**.
-4. Pick an authorized chat model, use **Test connection** and **Save**. Start a new conversation and ask *“Explain the main reasons a pod might restart.”*
-
-**Tool calling** · Responses arrive as complete messages. Enable tools only with a compatible model and SDK. Check every proposed shell command before approving. Manage sign-out through the installed client.
-
-![Example model list from the simulated EricAI client. Available models depend on your account.](images/1.1.25/ericai.jpg)
-
-*Figure 41 · Example model list from the simulated EricAI client. Available models depend on your account.* [Full size](images/1.1.25/ericai.jpg)
-
-[Previous](#sign-in-with-microsoft-for-azure) · [Contents](#contents) · [Next](#open-ericli-in-windows-cmd)
-
----
-
-### Open Ericli in Windows CMD
-
-1. Install the approved Ericli client. In Command Prompt, run `where.exe ericli` to check the location.
-2. In **Settings → AI agent**, select **Ericli · Open in CMD**. You can also use the Brain shortcut or search the command palette for Ericli.
-3. Verify the displayed path. Choose **Open CMD window** to run the launcher once without arguments. Choose **Cancel** to leave it closed.
-4. If prompted, select your work account in the Microsoft browser window. After authentication completes, return to CMD. Keep callback URLs private.
-
-**If detection fails** · Set the Windows user environment variable `DVSYNQ_ERICLI_PATH` to the full path of a trusted local .exe, .cmd or .bat file, without quotes or arguments. Restart DVSynq. For example, use `C:/Tools/Ericli/ericli.cmd` if that is the approved launcher.
-
-**Session boundary** · Ericli controls its browser callback and actions. DVSynq command approval, redaction and terminal logging do not apply in the external console. Your Brain provider stays selected. Use EricAI for SDK chat inside Brain.
-
-![Review the path before launch. This example uses a simulated installation.](images/1.1.26/ericli.jpg)
-
-*Figure 42 · Review the path before launch. This example uses a simulated installation.* [Full size](images/1.1.26/ericli.jpg)
-
-[Previous](#sign-in-with-ericai) · [Contents](#contents) · [Next](#provider-and-credential-reference)
+[Previous](#sign-in-with-google-for-gemini) · [Contents](#contents) · [Next](#provider-and-credential-reference)
 
 ---
 
@@ -960,7 +924,6 @@ Read the exit code immediately after the single snapshot. **0** means OK, **1** 
 
 | Provider | Credential or setup |
 |---|---|
-| EricAI | Installed Python client with SSO or `ERICAI_API_KEY` |
 | OpenRouter | Browser sign-in or `OPENROUTER_API_KEY` |
 | OpenAI | ChatGPT (eligible accounts) or `OPENAI_API_KEY` |
 | Anthropic | `ANTHROPIC_API_KEY` |
@@ -982,7 +945,7 @@ Read the exit code immediately after the single snapshot. **0** means OK, **1** 
 
 **Troubleshooting** · For HTTP 401, verify the provider and credential. For 403, check permissions. For 404, check the endpoint and model. If Browse is unavailable, enter the exact model ID. Test checks a chat request. Model support for tools, vision and streaming varies.
 
-[Previous](#open-ericli-in-windows-cmd) · [Contents](#contents) · [Next](#verify-a-provider-change)
+[Previous](#sign-in-with-microsoft-for-azure) · [Contents](#contents) · [Next](#verify-a-provider-change)
 
 ---
 
@@ -1000,9 +963,11 @@ Read the exit code immediately after the single snapshot. **0** means OK, **1** 
 
 Never put an API key in chat. A successful text reply verifies only the tested request.
 
+**After an upgrade** · If a previously selected provider is unavailable, the app leaves the custom endpoint empty. Choose a supported provider, test it and save before sending messages.
+
 ![Provider, model, approval mode and privacy controls are grouped under AI agent.](images/handbook/settings.png)
 
-*Figure 43 · Provider, model, approval mode and privacy controls are grouped under AI agent.* [Full size](images/handbook/settings.png)
+*Figure 41 · Provider, model, approval mode and privacy controls are grouped under AI agent.* [Full size](images/handbook/settings.png)
 
 [Previous](#provider-and-credential-reference) · [Contents](#contents) · [Next](#ask-a-question-and-check-spelling)
 
@@ -1021,7 +986,7 @@ manages tunnels, SFTP, the knowledge base and the UI itself - showing each step 
 
 ![Spelling suggestions appear near the draft. Select a suggestion to apply it.](images/1.1.23/spelling.jpg)
 
-*Figure 44 · Spelling suggestions appear near the draft. Select a suggestion to apply it.* [Full size](images/1.1.23/spelling.jpg)
+*Figure 42 · Spelling suggestions appear near the draft. Select a suggestion to apply it.* [Full size](images/1.1.23/spelling.jpg)
 
 [Previous](#verify-a-provider-change) · [Contents](#contents) · [Next](#check-a-proposal-before-approval)
 
@@ -1037,9 +1002,9 @@ Use a lab tab with a known working directory. Open Brain with **Ctrl+Shift+A**. 
 
 **When to stop** · A busy terminal, changed context, unexpected target or ambiguous command is a reason to reject and ask again. Keep manual broadcast off during the exercise.
 
-![A simulated provider presents an approval card. Review the command and targets before responding.](images/handbook/approve.png)
+![The lab approval card for pwd shows the command and target before execution.](images/handbook/approve.png)
 
-*Figure 45 · A simulated provider presents an approval card. Review the command and targets before responding.* [Full size](images/handbook/approve.png)
+*Figure 43 · The lab approval card for pwd shows the command and target before execution.* [Full size](images/handbook/approve.png)
 
 [Previous](#ask-a-question-and-check-spelling) · [Contents](#contents) · [Next](#review-every-ai-shell-command)
 
@@ -1066,7 +1031,7 @@ You can edit the command in the card before approving. Rejected commands are nev
 
 ![An approval card for pwd in the Sandbox terminal. This example was rejected.](images/1.1.23/review.jpg)
 
-*Figure 46 · An approval card for pwd in the Sandbox terminal. This example was rejected.* [Full size](images/1.1.23/review.jpg)
+*Figure 44 · An approval card for pwd in the Sandbox terminal. This example was rejected.* [Full size](images/1.1.23/review.jpg)
 
 [Previous](#check-a-proposal-before-approval) · [Contents](#contents) · [Next](#attach-evidence-to-a-conversation)
 
@@ -1086,7 +1051,7 @@ quick chips (K8s health, Analyze screen, Tunnel doctor, MOP), conversation histo
 
 ![Attachment previews in a test conversation.](images/1.1.23/attach.jpg)
 
-*Figure 47 · Attachment previews in a test conversation.* [Full size](images/1.1.23/attach.jpg)
+*Figure 45 · Attachment previews in a test conversation.* [Full size](images/1.1.23/attach.jpg)
 
 [Previous](#review-every-ai-shell-command) · [Contents](#contents) · [Next](#11-diagnose-with-insight)
 
@@ -1109,7 +1074,7 @@ Choose **AI → Insight**. Start with **Safe diagnosis** when you already have e
 
 ![The evidence-only action is separated from workflows that can use tools.](images/handbook/insight.png)
 
-*Figure 48 · The evidence-only action is separated from workflows that can use tools.* [Full size](images/handbook/insight.png)
+*Figure 46 · The evidence-only action is separated from workflows that can use tools.* [Full size](images/handbook/insight.png)
 
 [Previous](#attach-evidence-to-a-conversation) · [Contents](#contents) · [Next](#safe-diagnosis)
 
@@ -1126,7 +1091,7 @@ Choose **AI → Insight**. Start with **Safe diagnosis** when you already have e
 
 ![A sample incident with memory and restart signals. A sensitive line was removed.](images/1.1.27/safe.jpg)
 
-*Figure 49 · A sample incident with memory and restart signals. A sensitive line was removed.* [Full size](images/1.1.27/safe.jpg)
+*Figure 47 · A sample incident with memory and restart signals. A sensitive line was removed.* [Full size](images/1.1.27/safe.jpg)
 
 [Previous](#11-diagnose-with-insight) · [Contents](#contents) · [Next](#read-an-ai-incident-report)
 
@@ -1143,7 +1108,7 @@ Check the displayed provider, model and host. With **auto**, the provider select
 
 ![Sample response from a simulated provider. The citations focus the matching input lines.](images/1.1.27/findings.jpg)
 
-*Figure 50 · Sample response from a simulated provider. The citations focus the matching input lines.* [Full size](images/1.1.27/findings.jpg)
+*Figure 48 · Sample response from a simulated provider. The citations focus the matching input lines.* [Full size](images/1.1.27/findings.jpg)
 
 [Previous](#safe-diagnosis) · [Contents](#contents) · [Next](#turn-evidence-into-a-handover)
 
@@ -1166,7 +1131,7 @@ Use the Kubernetes console example to prepare a short incident update. Keep the 
 
 ![The Knowledge panel can retain a local reference document. The example handover above illustrates a reporting format.](images/handbook/evidence.png)
 
-*Figure 51 · The Knowledge panel can retain a local reference document. The example handover above illustrates a reporting format.* [Full size](images/handbook/evidence.png)
+*Figure 49 · The Knowledge panel can retain a local reference document. The example handover above illustrates a reporting format.* [Full size](images/handbook/evidence.png)
 
 [Previous](#read-an-ai-incident-report) · [Contents](#contents) · [Next](#12-search-local-knowledge)
 
@@ -1184,7 +1149,7 @@ Brain answers from your runbooks with the same citations and says so when the an
 
 ![A knowledge result opens at the cited passage.](images/1.1.23/citation.jpg)
 
-*Figure 52 · A knowledge result opens at the cited passage.* [Full size](images/1.1.23/citation.jpg)
+*Figure 50 · A knowledge result opens at the cited passage.* [Full size](images/1.1.23/citation.jpg)
 
 [Previous](#turn-evidence-into-a-handover) · [Contents](#contents) · [Next](#verify-an-ocr-result)
 
@@ -1202,7 +1167,7 @@ Import a non-sensitive screenshot or scanned page into **Memory → Knowledge**.
 
 ![A document preview displays text recovered from a test image.](images/handbook/ocr.png)
 
-*Figure 53 · A document preview displays text recovered from a test image.* [Full size](images/handbook/ocr.png)
+*Figure 51 · A document preview displays text recovered from a test image.* [Full size](images/handbook/ocr.png)
 
 [Previous](#12-search-local-knowledge) · [Contents](#contents) · [Next](#follow-a-citation-to-its-source)
 
@@ -1218,7 +1183,7 @@ A highlighted passage helps locate evidence. If the text describes a different r
 
 ![A matching passage is highlighted within a longer source document from the search test.](images/handbook/result.png)
 
-*Figure 54 · A matching passage is highlighted within a longer source document from the search test.* [Full size](images/handbook/result.png)
+*Figure 52 · A matching passage is highlighted within a longer source document from the search test.* [Full size](images/handbook/result.png)
 
 [Previous](#verify-an-ocr-result) · [Contents](#contents) · [Next](#reuse-previous-commands)
 
@@ -1235,7 +1200,7 @@ Brain can search it too ("what did I run on DELTA9 last time?"), and so can `dvs
 
 ![Search the local history and inspect the source before reusing a command.](images/1.1.23/history.jpg)
 
-*Figure 55 · Search the local history and inspect the source before reusing a command.* [Full size](images/1.1.23/history.jpg)
+*Figure 53 · Search the local history and inspect the source before reusing a command.* [Full size](images/1.1.23/history.jpg)
 
 [Previous](#follow-a-citation-to-its-source) · [Contents](#contents) · [Next](#13-automate-with-flow)
 
@@ -1254,7 +1219,7 @@ Brain can search it too ("what did I run on DELTA9 last time?"), and so can `dvs
 
 ![A reusable snippet can take inputs at run time.](images/1.1.23/snippet.jpg)
 
-*Figure 56 · A reusable snippet can take inputs at run time.* [Full size](images/1.1.23/snippet.jpg)
+*Figure 54 · A reusable snippet can take inputs at run time.* [Full size](images/1.1.23/snippet.jpg)
 
 [Previous](#reuse-previous-commands) · [Contents](#contents) · [Next](#run-a-local-script-example)
 
@@ -1275,7 +1240,7 @@ Run the script and check the script output for both messages in order. This exam
 
 ![The script editor and output area show a two-message exercise using dt.log.](images/handbook/script.png)
 
-*Figure 57 · The script editor and output area show a two-message exercise using dt.log.* [Full size](images/handbook/script.png)
+*Figure 55 · The script editor and output area show a two-message exercise using dt.log.* [Full size](images/handbook/script.png)
 
 [Previous](#13-automate-with-flow) · [Contents](#contents) · [Next](#14-manage-credentials-in-vault)
 
@@ -1291,7 +1256,7 @@ Secrets are encrypted with Windows DPAPI for your Windows user for saved credent
 
 ![Create a reusable identity and assign it to a session.](images/1.1.23/vault.jpg)
 
-*Figure 58 · Create a reusable identity and assign it to a session.* [Full size](images/1.1.23/vault.jpg)
+*Figure 56 · Create a reusable identity and assign it to a session.* [Full size](images/1.1.23/vault.jpg)
 
 [Previous](#run-a-local-script-example) · [Contents](#contents) · [Next](#15-write-a-method-of-procedure)
 
@@ -1308,7 +1273,7 @@ All carry the DVSynq AI footer.
 
 ![Create a method of procedure (MOP) from the steps of a task.](images/1.1.23/mop.jpg)
 
-*Figure 59 · Create a method of procedure (MOP) from the steps of a task.* [Full size](images/1.1.23/mop.jpg)
+*Figure 57 · Create a method of procedure (MOP) from the steps of a task.* [Full size](images/1.1.23/mop.jpg)
 
 [Previous](#14-manage-credentials-in-vault) · [Contents](#contents) · [Next](#16-arrange-your-workspace)
 
@@ -1327,7 +1292,7 @@ The layout is saved and restored across restarts. **Layouts** saves sets of open
 
 ![A workspace with docked panes and two file listings.](images/1.1.23/workspace.jpg)
 
-*Figure 60 · A workspace with docked panes and two file listings.* [Full size](images/1.1.23/workspace.jpg)
+*Figure 58 · A workspace with docked panes and two file listings.* [Full size](images/1.1.23/workspace.jpg)
 
 [Previous](#15-write-a-method-of-procedure) · [Contents](#contents) · [Next](#save-and-reopen-a-layout)
 
@@ -1343,7 +1308,7 @@ Close the test tabs only after saving any work. Reopen the layout and verify eac
 
 ![The empty Layouts dialog offers the option to save the current set of tabs.](images/handbook/layouts.png)
 
-*Figure 61 · The empty Layouts dialog offers the option to save the current set of tabs.* [Full size](images/handbook/layouts.png)
+*Figure 59 · The empty Layouts dialog offers the option to save the current set of tabs.* [Full size](images/handbook/layouts.png)
 
 [Previous](#16-arrange-your-workspace) · [Contents](#contents) · [Next](#17-themes-and-accessibility)
 
@@ -1374,7 +1339,7 @@ Settings also cover fonts, scrollback, copy-on-select, right-click paste, highli
 
 ![Choose an application theme and a terminal color scheme.](images/1.1.23/theme.jpg)
 
-*Figure 62 · Choose an application theme and a terminal color scheme.* [Full size](images/1.1.23/theme.jpg)
+*Figure 60 · Choose an application theme and a terminal color scheme.* [Full size](images/1.1.23/theme.jpg)
 
 [Previous](#save-and-reopen-a-layout) · [Contents](#contents) · [Next](#choose-colors-that-stay-readable)
 
@@ -1392,7 +1357,7 @@ Always confirm the text label and target count before sending a command. Color i
 
 ![The tab color picker helps distinguish open sessions. The session name remains the primary identifier.](images/handbook/theme.png)
 
-*Figure 63 · The tab color picker helps distinguish open sessions. The session name remains the primary identifier.* [Full size](images/handbook/theme.png)
+*Figure 61 · The tab color picker helps distinguish open sessions. The session name remains the primary identifier.* [Full size](images/handbook/theme.png)
 
 [Previous](#17-themes-and-accessibility) · [Contents](#contents) · [Next](#18-command-line-reference)
 
@@ -1420,7 +1385,7 @@ Use `dvsynq --help` for the complete list. Run one example at a time. Uploads wr
 
 ![The CLI test exercises the console entry point and saved session commands.](images/handbook/cli.png)
 
-*Figure 64 · The CLI test exercises the console entry point and saved session commands.* [Full size](images/handbook/cli.png)
+*Figure 62 · The CLI test exercises the console entry point and saved session commands.* [Full size](images/handbook/cli.png)
 
 [Previous](#choose-colors-that-stay-readable) · [Contents](#contents) · [Next](#cli-chat-history-and-backup)
 
@@ -1438,7 +1403,7 @@ Use `dvsynq --help` for the complete list. Run one example at a time. Uploads wr
 | `dvsynq ask "Generate a health check report" --session ALPHA9` | Saves an HTML report in Documents. |
 | `dvsynq history kubectl --unique` | Command history · `--source agent`, `--json`. |
 | `dvsynq config` / `dvsynq config --path` | Shows `dvsynq.yaml` / its path. |
-| `dvsynq version` | `DVSynq AI 1.1.28`. |
+| `dvsynq version` | `DVSynq AI 1.1.29`. |
 
 **Approvals in the console:** a change prints the command, its impact and asks `approve? [y/N]`. `--yes` applies only to eligible non-terminal steps. Shell commands always require approval. Without a console (piped input) changes are rejected. `--mode readonly`, `--mode ask` or `--mode auto` overrides the mode for one run.
 
@@ -1476,7 +1441,7 @@ or `DVSynq.exe --data-dir D:\DVSynqData`.
 
 ![Console output for configuration and backup operations.](images/1.1.23/config.jpg)
 
-*Figure 65 · Console output for configuration and backup operations.* [Full size](images/1.1.23/config.jpg)
+*Figure 63 · Console output for configuration and backup operations.* [Full size](images/1.1.23/config.jpg)
 
 [Previous](#cli-chat-history-and-backup) · [Contents](#contents) · [Next](#20-windows-keyboard-shortcuts)
 
@@ -1507,7 +1472,7 @@ Search supports case, whole words, match counts and JavaScript regular expressio
 
 ![The searchable shortcut guide opens with Ctrl+/.](images/1.1.23/keys.jpg)
 
-*Figure 66 · The searchable shortcut guide opens with Ctrl+/.* [Full size](images/1.1.23/keys.jpg)
+*Figure 64 · The searchable shortcut guide opens with Ctrl+/.* [Full size](images/1.1.23/keys.jpg)
 
 [Previous](#19-configuration-and-storage) · [Contents](#contents) · [Next](#additional-shortcuts)
 
@@ -1578,26 +1543,23 @@ Built-in help: Memory → Knowledge contains this product's user guide, troubles
 
 ## 22. Release verification
 
-The [v1.1.28 test archive](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.28/DVSynq-E2E-report.zip) records **167 scenarios and 664 passing checks**. Use the suite names below to locate examples.
+Use the [release page](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.29) to locate the Windows downloads and SHA256SUMS.txt. Check each downloaded file against its matching line before opening it.
 
-| Suite | Scenarios | Checks |
-|---|---:|---:|
-| Workspace and terminal | 68 | 199 |
-| Operations and CLI | 47 | 211 |
-| SSH forwarding | 11 | 59 |
-| Document search | 12 | 46 |
-| Text files and OCR | 13 | 75 |
-| AI workflows | 16 | 74 |
+| Check | Expected result |
+|---|---|
+| Version | Run `dvsynq version` in a new console. Confirm 1.1.29. |
+| Installation | Run `DVSynq.exe --smoke` from the application directory. Expect exit code 0. |
+| Shell | Connect to `local://`. Run `hostname` and verify your workstation name. |
+| Settings | Open AI agent. Confirm the 16 available providers. Select the intended one before testing. |
+| Restore | Check the session folder, provider, model and endpoint before connecting. |
 
-[Windows build and tests](https://github.com/dheer629/DSyncGPT/actions/runs/50472564637) · 152 passed, six skipped. [Windows launch check](https://github.com/dheer629/DSyncGPT/actions/runs/50472564669).
+[Build and integration runs](https://github.com/dheer629/DSyncGPT/actions/workflows/ci.yml) · [Windows launch checks](https://github.com/dheer629/DSyncGPT/actions/workflows/gui.yml).
 
-**Scope** · The examples use test infrastructure and sample identities. AI simulations exercise the interface and approval flow. The live OpenRouter check was skipped without credentials. Verify enterprise SSO, provider permissions and target access in your own environment.
-
-[Report an issue](https://github.com/dheer629/DSyncGPT/issues/new) with the version, steps, expected and observed behavior. Remove credentials, internal names and sensitive output.
+The guide uses lab systems and simulated AI responses. Test the credentials and access permissions for your environment separately. [Report an issue](https://github.com/dheer629/DSyncGPT/issues/new) with redacted steps, the version and observed behavior.
 
 ![A command-line connection check from the automated release suite.](images/1.1.23/cli.jpg)
 
-*Figure 67 · A command-line connection check from the automated release suite.* [Full size](images/1.1.23/cli.jpg)
+*Figure 65 · A command-line connection check from the automated release suite.* [Full size](images/1.1.23/cli.jpg)
 
 [Previous](#21-troubleshooting) · [Contents](#contents)
 

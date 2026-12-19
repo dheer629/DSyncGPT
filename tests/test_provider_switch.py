@@ -60,3 +60,28 @@ def test_tags_and_auth_errors():
     with pytest.raises(LLMError, match="openai HTTP 401") as err:
         client._check(401, "secret")
     assert "secret" not in str(err.value)
+
+
+def test_unavailable_provider_on_upgrade_and_restore(tmp_path):
+    from dvsynq import backup
+    import yaml
+
+    stale = {"provider": "retired", "model": "obsolete", "base_url": "https://example.invalid",
+             "retired_tools": True, "mode": "readonly",
+             "profiles": {"retired": {"model": "obsolete"}, "gemini": {"model": "my-model"}}}
+    path = tmp_path / "dvsynq.yaml"
+    path.write_text(yaml.safe_dump({"ai": stale}), encoding="utf-8")
+    store = Store(tmp_path)
+    assert "retired" not in path.read_text(encoding="utf-8")
+    doc = backup.build(store)
+    doc["settings"]["ai"] = stale
+    backup.apply(store, doc)
+    for st in (store, Store(tmp_path)):
+        ai = st.public_settings()["ai"]
+        assert ai["provider"] == "custom" and not ai["effective_base_url"]
+        assert ai["mode"] == "readonly" and ai["model"] == "auto"
+        assert set(ai["profiles"]) == set(PROVIDER_DEFAULT_URLS)
+        assert ai["profiles"]["gemini"]["model"] == "my-model"
+        assert "retired" not in str(backup.build(st))
+        with pytest.raises(ValueError, match="Unknown AI provider"):
+            st.update_settings({"ai": {"provider": "retired"}})

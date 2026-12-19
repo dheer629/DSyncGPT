@@ -1,5 +1,11 @@
 # Changelog
 
+## DVSynq AI 1.1.29
+
+- Simplify AI settings and the Brain toolbar. The provider list contains 16 options.
+- Clear unavailable provider selections on upgrade or restore. Select and test a provider before using AI again.
+- Update Windows documentation and screenshots.
+
 ## DVSynq AI 1.1.28
 
 - Apply zoom, fonts, emphasis, colours and spacing to retained output, live sessions and new tabs.
@@ -12,15 +18,8 @@
 - Bind approval to one snapshot and provider configuration for five minutes. Reject invalid citations and tool requests.
 - Export a plain-text incident report with observed evidence, alternatives and verification steps.
 
-## DVSynq AI 1.1.26
-
-- Launch Ericli in a separate Windows CMD window from Brain, Settings, the AI menu or the command palette. Confirm the detected local path before launch.
-- Document setup and browser sign-in, including the boundary between the external CLI and Brain.
-
 ## DVSynq AI 1.1.25
 
-- Add EricAI using the approved local Python SDK, client-managed sign-in, model discovery, connection testing and non-streaming chat.
-- Add opt-in tool calling for compatible models using existing terminal approval controls.
 - Align AI settings checkboxes and add illustrated Windows setup instructions.
 
 ## DVSynq AI 1.1.24

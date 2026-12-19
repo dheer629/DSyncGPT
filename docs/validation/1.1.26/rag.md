@@ -8,7 +8,7 @@ On ten reference questions the expected document ranked first eight times and in
 
 [Open a citation](rag/S04a.png)
 
-Select a scenario to inspect the original capture. Each row lists what the test verified. Some captures show the final workspace after a dialog closed. For console and background checks the suite also uses rendered result sheets.
+Linked scenarios include the original capture. Other rows retain the recorded checks. Each row lists what the test verified. Some captures show the final workspace after a dialog closed. For console and background checks the suite also uses rendered result sheets.
 
 | Run | Scenario and image | Verified output |
 |:---|:---|:---|
@@ -18,11 +18,11 @@ Select a scenario to inspect the original capture. Each row lists what the test 
 | S04 | [Citations: open the document at the cited line + original file](rag/S04.png) | ✓ citation opens the PDF text at the cited line (highlighted)<br>✓ page marker visible for PDF citations<br>✓ 'Open original .pdf' serves the uploaded PDF unchanged |
 | S05 | [Live folder sync: drop, edit, delete](rag/S05.png) | ✓ file dropped into the KB folder is searchable without restart<br>✓ edited file re-indexed automatically<br>✓ Delete in the UI removes it from disk and the index |
 | S06 | [Security: traversal, file-name sanitising, unsupported types](rag/S06.png) | ✓ path traversal / absolute paths / cache refused (404)<br>✓ upload file name sanitised into the KB folder<br>✓ unsupported type rejected with a clear message |
-| S07 | [Agent RAG answer with citation (OpenRouter / OpenAI protocol)](rag/S07.png) | ✓ Ask the agent: run finished<br>✓ answer quotes the literal command from the DOCX MOP<br>✓ answer cites the source passage [doc:line]<br>✓ agent used kb_search then kb_read (line range) |
-| S08 | [Agent RAG from the compressed PDF (Anthropic protocol)](rag/S08.png) | ✓ Anthropic protocol run finished<br>✓ answer quotes the PDF command and cites the page |
-| S09 | [Agent RAG: question not covered by the KB](rag/S09.png) | ✓ no matching passage -&gt; agent says it is not in the KB (no invented runbook) |
+| S07 | Agent RAG answer with citation (OpenRouter / OpenAI protocol) | ✓ Ask the agent: run finished<br>✓ answer quotes the literal command from the DOCX MOP<br>✓ answer cites the source passage [doc:line]<br>✓ agent used kb_search then kb_read (line range) |
+| S08 | Agent RAG from the compressed PDF (Anthropic protocol) | ✓ Anthropic protocol run finished<br>✓ answer quotes the PDF command and cites the page |
+| S09 | Agent RAG: question not covered by the KB | ✓ no matching passage -&gt; agent says it is not in the KB (no invented runbook) |
 | S10 | [Learned fixes join the RAG index](rag/S10.png) | ✓ agent-learned fix is searchable and ranked first (learned boost) |
 | S11 | [Persistence across restart (extraction cache reused)](rag/S11.png) | ✓ all uploaded documents still indexed after restart<br>✓ restart re-index 28 ms using cached PDF/Office text<br>✓ same answer after restart |
 | S12 | [Scale: 300 runbooks (3.4 MB, 5587 passages)](rag/S12.png) | ✓ full index built in 1.0 s<br>✓ median search 5 ms<br>✓ needle-in-haystack: 20/20 unique markers found at rank 1 |
 
-[All suites](README.md) · [Download the run archive](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-E2E-report.zip) · Raw results in `rag/ui_results.json`
+[All suites](README.md) · [Current releases](https://github.com/dheer629/DSyncGPT/releases)

@@ -126,11 +126,9 @@ PROVIDER_DEFAULT_URLS = {
     "custom": "",
 }
 
-# SDK providers own their endpoints and do not use the HTTP provider matrix.
-PROVIDERS = {**PROVIDER_DEFAULT_URLS, "ericai": ""}
+PROVIDERS = PROVIDER_DEFAULT_URLS
 
 PROVIDER_ENV_KEYS = {
-    "ericai": "ERICAI_API_KEY",
     "openrouter": "OPENROUTER_API_KEY",
     "openai": "OPENAI_API_KEY",
     "groq": "GROQ_API_KEY",
@@ -355,6 +353,19 @@ def _dpapi(data: bytes, encrypt: bool) -> bytes:
         ctypes.windll.kernel32.LocalFree(blob_out.pbData)  # type: ignore[attr-defined]
 
 
+def normalize_ai_settings(ai: dict) -> None:
+    """Retire unavailable profiles without switching to another hosted service."""
+    profiles = ai.get("profiles")
+    if isinstance(profiles, dict):
+        ai["profiles"] = {p: v for p, v in profiles.items() if p in PROVIDERS}
+    for key in list(ai):
+        if key.endswith("_tools") and key not in DEFAULT_SETTINGS["ai"]:
+            ai.pop(key)
+    if "provider" in ai and ai["provider"] not in PROVIDERS:
+        # An empty custom endpoint requires explicit configuration before chat.
+        ai.update(provider="custom", model="auto", base_url="")
+
+
 # ---------------------------------------------------------------- main store
 class Store:
     def __init__(self, root: Path | None = None):
@@ -367,6 +378,8 @@ class Store:
         self.settings = _deep_merge(DEFAULT_SETTINGS, self._load_settings())
         # Older dialogs carried OpenRouter slugs into a direct OpenAI connection.
         ai = self.settings["ai"]
+        previous_ai = ai.copy()
+        normalize_ai_settings(ai)
         if ai["provider"] == "openai" and (ai.get("base_url") or "").rstrip("/") == PROVIDER_DEFAULT_URLS["openrouter"]:
             ai["base_url"] = ""
         if (ai["provider"] == "openai" and not ai.get("base_url") and "/" in (ai.get("model") or "")
@@ -374,7 +387,7 @@ class Store:
             ai["model"] = FAST_MODEL["openai"]
         if not self.settings.get("brand") and self.settings.get("theme") == "midnight":
             self.settings["theme"] = "dvsynq"          # DheerTerm's default theme -> the DVSynq brand theme (once)
-        if self.settings.get("brand") != "dvsynq":
+        if self.settings.get("brand") != "dvsynq" or previous_ai != ai:
             self.settings["brand"] = "dvsynq"
             self.save_settings()
         db = self._load("sessions.json", {"folders": [], "sessions": []})
@@ -505,11 +518,7 @@ class Store:
             prov = change.get("provider", old["provider"])
             if prov not in PROVIDERS:
                 raise ValueError("Unknown AI provider")
-            if prov == "ericai":
-                if ai_key:
-                    raise ValueError("Configure EricAI authentication through its SDK.")
-                if "ai" in patch:
-                    change["base_url"] = ""
+            normalize_ai_settings(change)
             if prov != old["provider"]:
                 profile = self.ai_profile(prov)
                 change.setdefault("model", profile["model"])

@@ -92,6 +92,30 @@ jobs:
             fi
           fi
 
+      - name: Retire superseded Windows downloads after validating 1.1.29
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'dheer629/DSyncGPT'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$(python -c 'import dvsynq;print(dvsynq.__version__)')" == '1.1.29' ]] || exit 0
+          gh api repos/dheer629/DSyncGPT/releases/tags/v1.1.29 > release.json
+          jq -e '(.draft == false) and (.prerelease == false)' release.json
+          for name in DVSynq-Setup-1.1.29.exe DVSynq-Windows-1.1.29.zip DVSynq-BuildKit-1.1.29.zip DVSynq-User-Guide-1.1.29.{pdf,zip} SHA256SUMS.txt; do
+            test -s "dist/$name"
+            digest=$(sha256sum "dist/$name" | cut -d' ' -f1)
+            jq -e --arg name "$name" --arg digest "sha256:$digest" 'any(.assets[]; .name == $name and .state == "uploaded" and .digest == $digest)' release.json
+          done
+          for version in 1.1.25 1.1.26 1.1.27 1.1.28; do
+            if gh release view "v$version" >/dev/null 2>&1; then
+              gh release delete "v$version" --cleanup-tag --yes
+            fi
+          done
+          gh release list --limit 100 --json tagName > remaining.json
+          jq -e 'all(.[]; .tagName | test("^v1[.]1[.]2[5-8]$") | not)' remaining.json
+          gh release view v1.1.29 --json url
+
   e2e-real:
     # Real end-to-end: real OpenSSH host + real OpenRouter model calls (secret OPENROUTER_API_KEY)
     runs-on: ubuntu-latest

@@ -4,23 +4,23 @@
   <p><strong>One Windows workspace for SSH, file transfers and Kubernetes.</strong></p>
   <p>Compare host output side by side, follow a failing pod into its logs<br>and review each AI shell command before it runs in your terminal.</p>
   <p>
-    <a href="https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.28"><img alt="Version 1.1.28" src="https://img.shields.io/badge/release-1.1.28-00676e"></a>
+    <a href="https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.29"><img alt="Version 1.1.29" src="https://img.shields.io/badge/release-1.1.29-00676e"></a>
     <a href="https://github.com/dheer629/DSyncGPT/actions/workflows/ci.yml"><img alt="Build and integration tests" src="https://github.com/dheer629/DSyncGPT/actions/workflows/ci.yml/badge.svg?branch=main"></a>
     <a href="https://github.com/dheer629/DSyncGPT/actions/workflows/gui.yml"><img alt="Windows launch check" src="https://github.com/dheer629/DSyncGPT/actions/workflows/gui.yml/badge.svg?branch=main"></a>
     <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-37465f"></a>
   </p>
-  <p><strong><a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.28/DVSynq-Setup-1.1.28.exe">Install for Windows x64</a></strong> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.28/DVSynq-Windows-1.1.28.zip">Portable ZIP</a> &nbsp; · &nbsp; <a href="docs/USER_GUIDE.md">Read the guide</a> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/raw/refs/heads/main/docs/handbook/DVSynq-User-Guide-1.1.28.pdf">Download PDF</a> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/raw/refs/heads/main/docs/handbook/DVSynq-User-Guide-1.1.28.zip">Offline guide</a></p>
+  <p><strong><a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.29/DVSynq-Setup-1.1.29.exe">Install for Windows x64</a></strong> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.29/DVSynq-Windows-1.1.29.zip">Portable ZIP</a> &nbsp; · &nbsp; <a href="docs/USER_GUIDE.md">Read the guide</a> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/raw/refs/heads/main/docs/releases/DVSynq-User-Guide-1.1.29.pdf">Download PDF</a> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/raw/refs/heads/main/docs/releases/DVSynq-User-Guide-1.1.29.zip">Offline guide</a></p>
 </div>
 
 <p align="center"><a href="#start-with-one-terminal">Quick start</a> · <a href="#choose-a-workflow">Features</a> · <a href="docs/SCREENSHOTS.md">Screenshots</a> · <a href="#connect-an-ai-provider">AI setup</a> · <a href="#keyboard-shortcuts">Shortcuts</a> · <a href="#release-validation">Validation</a></p>
 
 [![DVSynq workspace with multiple lab terminals and docked file panes](docs/images/handbook/workspace.png)](docs/images/handbook/workspace.png)
 
-*Windows x64 · v1.1.28 · The workspace above uses test sessions. You can start with a local shell and no AI account.*
+*Windows x64 · v1.1.29 · The workspace above uses test sessions. You can start with a local shell and no AI account.*
 
 ## Start with one terminal
 
-1. **Install or unzip.** From the [Windows release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.28), download Setup or the portable ZIP and `SHA256SUMS.txt`. Compare the file hash with its entry before running Setup or extracting the ZIP. [Installation and upgrade instructions](docs/USER_GUIDE.md#1-install-and-upgrade)
+1. **Install or unzip.** From the [Windows release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.29), download Setup or the portable ZIP and `SHA256SUMS.txt`. Compare the file hash with its entry before running Setup or extracting the ZIP. [Installation and upgrade instructions](docs/USER_GUIDE.md#1-install-and-upgrade)
 2. **Open a shell.** Press **Ctrl+T**, enter `local://` and connect. Run `hostname`. The result should be your workstation name.
 3. **Try the controls.** Press **Ctrl+F** to find that name. Use **+** and **−** to resize the output. Press **Ctrl+N** when you are ready to save an SSH session.
 
@@ -30,8 +30,8 @@
 Run the matching command in the download directory. Compare the entire SHA-256 value. Stop if the values differ.
 
 ```powershell
-Get-FileHash .\DVSynq-Setup-1.1.28.exe -Algorithm SHA256
-Get-FileHash .\DVSynq-Windows-1.1.28.zip -Algorithm SHA256
+Get-FileHash .\DVSynq-Setup-1.1.29.exe -Algorithm SHA256
+Get-FileHash .\DVSynq-Windows-1.1.29.zip -Algorithm SHA256
 ```
 
 </details>
@@ -50,7 +50,7 @@ Get-FileHash .\DVSynq-Windows-1.1.28.zip -Algorithm SHA256
 | Turn evidence into a procedure | [Memory](docs/USER_GUIDE.md#12-search-local-knowledge) · [OCR](docs/USER_GUIDE.md#verify-an-ocr-result) · [History](docs/USER_GUIDE.md#reuse-previous-commands) · [Flow and scripts](docs/USER_GUIDE.md#13-automate-with-flow) · [MOP exports](docs/USER_GUIDE.md#15-write-a-method-of-procedure) |
 | Customize or migrate | [Layouts](docs/USER_GUIDE.md#16-arrange-your-workspace) · [Themes](docs/USER_GUIDE.md#17-themes-and-accessibility) · [Backup](docs/USER_GUIDE.md#back-up-settings) · [Restore](docs/USER_GUIDE.md#restore-on-another-pc) · [Storage paths](docs/USER_GUIDE.md#19-configuration-and-storage) |
 
-**Reference** &nbsp; [73-page illustrated guide](docs/USER_GUIDE.md) · [Screenshot index](docs/SCREENSHOTS.md) · [CLI](docs/USER_GUIDE.md#18-command-line-reference) · [All shortcuts](docs/USER_GUIDE.md#20-windows-keyboard-shortcuts) · [Troubleshooting](docs/USER_GUIDE.md#21-troubleshooting) · [Change history](CHANGELOG.md)
+**Reference** &nbsp; [71-page illustrated guide](docs/USER_GUIDE.md) · [Screenshot index](docs/SCREENSHOTS.md) · [CLI](docs/USER_GUIDE.md#18-command-line-reference) · [All shortcuts](docs/USER_GUIDE.md#20-windows-keyboard-shortcuts) · [Troubleshooting](docs/USER_GUIDE.md#21-troubleshooting) · [Change history](CHANGELOG.md)
 
 ## Inside the workspace
 
@@ -60,7 +60,7 @@ Select the intended tabs, verify their names, then choose **Type** for interacti
 
 | [Identify and select targets](docs/USER_GUIDE.md#identify-and-select-targets) | [Compare two sites](docs/USER_GUIDE.md#compare-two-sites) |
 |---|---|
-| [![The selected tab group and the command target controls.](docs/images/1.1.23/group.jpg)](docs/images/1.1.23/group.jpg) | [![Multi-run highlights values that differ from the first selected host. The comparison uses lab sessions.](docs/images/handbook/comparison.png)](docs/images/handbook/comparison.png) |
+| [![The selected tab group and the command target controls.](docs/images/1.1.23/group.jpg)](docs/images/1.1.23/group.jpg) | [![Illustrative lab values highlight a difference in file mediation status.](docs/images/handbook/comparison.png)](docs/images/handbook/comparison.png) |
 | Check the selected count and colored target markers. | Filter identical rows and inspect an unexpected result in its original tab. |
 
 | [Transfer files](docs/USER_GUIDE.md#6-transfer-files) | [Kubernetes health checks](docs/USER_GUIDE.md#8-kubernetes-health-checks) |
@@ -94,17 +94,15 @@ Open **AI → Safe diagnosis** to investigate pasted logs or a snapshot of one t
 
 | [Check a proposal before approval](docs/USER_GUIDE.md#check-a-proposal-before-approval) | [Read a Kubernetes CLI result](docs/USER_GUIDE.md#read-a-kubernetes-cli-result) |
 |---|---|
-| [![A simulated provider presents an approval card. Review the command and targets before responding.](docs/images/handbook/approve.png)](docs/images/handbook/approve.png) | [![The test console shows the fallback notice, actual log command and refused database connection.](docs/images/handbook/kubecli.png)](docs/images/handbook/kubecli.png) |
-| Brain asks for approval before sending a shell command. This lab proposal uses a simulated provider. | A successful log retrieval can still show an application failure. Read the fallback notice before citing the log. |
+| [![The lab approval card for pwd shows the command and target before execution.](docs/images/handbook/approve.png)](docs/images/handbook/approve.png) | [![The test console shows the fallback notice, actual log command and refused database connection.](docs/images/handbook/kubecli.png)](docs/images/handbook/kubecli.png) |
+| Brain asks for approval before sending a shell command. This card was captured using the local approval test. | A successful log retrieval can still show an application failure. Read the fallback notice before citing the log. |
 
 ## Connect an AI provider
 
-Choose **Settings → AI agent → Provider**. After authorization, verify the model, choose **Test connection** and **Save**. [Browser setup with screenshots](docs/BROWSER_SIGN_IN.md) · [All 17 provider settings](docs/USER_GUIDE.md#provider-and-credential-reference)
+Choose **Settings → AI agent → Provider**. After authorization, verify the model, choose **Test connection** and **Save**. [Browser setup with screenshots](docs/BROWSER_SIGN_IN.md) · [All 16 provider settings](docs/USER_GUIDE.md#provider-and-credential-reference)
 
 | Provider | Browser options |
 |---|---|
-| Ericli (external CLI) | Launch the installed client in CMD. Set `DVSYNQ_ERICLI_PATH` to a trusted local launcher if needed. Ericli controls its own sign-in and commands. |
-| [EricAI](docs/ERICAI.md) | Sign in through the installed EricAI Python client. Browse authorized models or supply the model ID. |
 | OpenRouter | Authorize in the browser to save an OpenRouter key. |
 | OpenAI | Continue with ChatGPT for eligible plan usage, or enter an API key. |
 | Gemini | Load a Google Desktop OAuth client JSON and sign in with Google. |
@@ -143,15 +141,15 @@ dvsynq monitor ALPHA9 BRAVO9 --watch 30
 
 ## Release validation
 
-**v1.1.28** · The [release test archive](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.28/DVSynq-E2E-report.zip) records **167 scenarios and 664 passing checks** across six suites. [See the suite breakdown](docs/USER_GUIDE.md#22-release-verification).
+[Windows build and integration tests](https://github.com/dheer629/DSyncGPT/actions/workflows/ci.yml) · [Windows launch check](https://github.com/dheer629/DSyncGPT/actions/workflows/gui.yml) · [Verify your installation](docs/USER_GUIDE.md#22-release-verification)
 
-[Windows tests](https://github.com/dheer629/DSyncGPT/actions/runs/50472564637) · 152 passed, six skipped. [Windows launch check](https://github.com/dheer629/DSyncGPT/actions/runs/50472564669) · AI simulations cover the approval flow. Live OpenRouter testing was skipped without credentials. Enterprise sign-in and model availability depend on the account.
+The guide uses lab sessions and simulated responses. Verify sign-in and model access with your own account. If a previous provider is unavailable after upgrading, choose a supported provider and test the connection before sending any data.
 
-[Archived v1.1.26 scenario gallery](docs/validation/1.1.26/README.md) · [Original release notes](docs/releases/v1.1.28.md)
+[Archived v1.1.26 scenario gallery](docs/validation/1.1.26/README.md) · [Release notes](docs/releases/v1.1.29.md)
 
 ## Build and verify
 
-For a Windows build with bundled Python, extract the [BuildKit](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.28/DVSynq-BuildKit-1.1.28.zip) and run `Build_EXE.bat`. For development from a checkout, use Python 3.12 in a virtual environment.
+For a Windows build with bundled Python, extract the [BuildKit](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.29/DVSynq-BuildKit-1.1.29.zip) and run `Build_EXE.bat`. For development from a checkout, use Python 3.12 in a virtual environment.
 
 ```powershell
 python -m pip install -r requirements-dev.txt

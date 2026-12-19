@@ -647,12 +647,6 @@ def build_app(core: App) -> web.Application:
             return J({"error": "Expected a diagnosis request."}, status=400)
         return J(await reviews.handle(core, data), headers={"Cache-Control": "no-store"})
 
-    async def ericli_client(req):
-        from . import ericli
-        if req.method == "POST":
-            return J(await io(ericli.launch, await body(req)))
-        return J(await io(ericli.detect), headers={"Cache-Control": "no-store"})
-
     async def tab_open(req):
         b = await body(req)
         sess = core.store.find_session(b["session_id"]) if b.get("session_id") else b.get("session")
@@ -1540,8 +1534,6 @@ def build_app(core: App) -> web.Application:
     r.add_post("/api/config/export", config_export)
     r.add_post("/api/config/import", config_import)
     r.add_post("/api/insight/diagnosis", diagnosis)
-    r.add_get("/api/ericli", ericli_client)
-    r.add_post("/api/ericli", ericli_client)
     r.add_post("/api/tabs/open", tab_open)
     r.add_post("/api/tabs/{tid}/action", tab_action)
     r.add_get("/api/tabs/{tid}/scrollback", tab_scrollback)

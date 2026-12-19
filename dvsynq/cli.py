@@ -433,7 +433,7 @@ class ConsoleBrain:
 
 def _brain(a) -> tuple[Headless, ConsoleBrain, list[str]]:
     h = Headless(a.data_dir)
-    if not h.store.public_settings()["ai"]["has_key"] and h.store.settings["ai"]["provider"] not in ("ollama", "lmstudio", "custom", "ericai"):
+    if not h.store.public_settings()["ai"]["has_key"] and h.store.settings["ai"]["provider"] not in ("ollama", "lmstudio", "custom"):
         h.close()
         raise SystemExit("dvsynq: sign in or add an API key in Settings -> AI agent")
     for n in a.session or []:

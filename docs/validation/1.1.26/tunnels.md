@@ -8,7 +8,7 @@ A PuTTY session opened local, dynamic and reverse forwards. Each carried traffic
 
 [Tunnel Doctor](tunnels/S08a.png)
 
-Select a scenario to inspect the original capture. Each row lists what the test verified. Some captures show the final workspace after a dialog closed. For console and background checks the suite also uses rendered result sheets.
+Linked scenarios include the original capture. Other rows retain the recorded checks. Each row lists what the test verified. Some captures show the final workspace after a dialog closed. For console and background checks the suite also uses rendered result sheets.
 
 | Run | Scenario and image | Verified output |
 |:---|:---|:---|
@@ -24,4 +24,4 @@ Select a scenario to inspect the original capture. Each row lists what the test 
 | S10 | [Export to OpenSSH config and re-import (round trip)](tunnels/S10.png) | ✓ OpenSSH export contains LocalForward / DynamicForward / RemoteForward<br>✓ re-import of exported config keeps the 3 forwards |
 | S11 | [Tunnel overview after all imports](tunnels/S11.png) | ✓ overview: saved + per-tab tunnels visible |
 
-[All suites](README.md) · [Download the run archive](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-E2E-report.zip) · Raw results in `tunnels/ui_results.json`
+[All suites](README.md) · [Current releases](https://github.com/dheer629/DSyncGPT/releases)

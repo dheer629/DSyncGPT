@@ -24,7 +24,6 @@ RESOURCE = "https://api.openai.com/v1"
 PLAN = {"offline_access", "resource.invoke", "chatgpt.tokens.use.direct"}
 PROVIDERS = ("openai", "gemini", "azure")
 PORTALS = {
-    "ericai": "https://github.com/dheer629/DSyncGPT/blob/main/docs/ERICAI.md",
     "openai": "https://platform.openai.com/api-keys",
     "gemini": "https://aistudio.google.com/apikey",
     "azure": "https://portal.azure.com/",
