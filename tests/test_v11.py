@@ -238,6 +238,8 @@ def test_openrouter_signin_callback_without_query(store, monkeypatch):
     seen = {}
 
     class FakeResp:
+        status = 200
+
         async def json(self, content_type=None):
             return {"key": "sk-or-v1-test-from-oauth"}
 
@@ -257,7 +259,8 @@ def test_openrouter_signin_callback_without_query(store, monkeypatch):
         async def __aexit__(self, *a):
             return False
 
-        def post(self, url, json=None, proxy=None):
+        def post(self, url, json=None, proxy=None, ssl=None, allow_redirects=True):
+            assert allow_redirects is False and ssl is None and proxy == "http://127.0.0.1:9040"
             seen["url"], seen["body"] = url, json
             return FakeResp()
 
@@ -269,6 +272,7 @@ def test_openrouter_signin_callback_without_query(store, monkeypatch):
             cb = urllib.parse.parse_qs(urllib.parse.urlparse((await r.json())["url"]).query)["callback_url"][0]
             assert "?" not in cb and "/oauth/openrouter/callback/" in cb        # state in the path
             path = urllib.parse.urlparse(cb).path
+            store.update_settings({"ai": {"proxy": "http://127.0.0.1:9040"}})
             monkeypatch.setattr(aiohttp, "ClientSession", FakeSession)
             r = await cl.get(path, params={"code": "abc"})                     # exactly what OpenRouter sends back
             assert r.status == 200 and "Signed in" in await r.text()

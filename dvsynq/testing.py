@@ -202,13 +202,19 @@ class TestSSHServer:
         self.sock.listen(20)
         self.port = self.sock.getsockname()[1]
         self.sftp_root = sftp_root
-        threading.Thread(target=self._accept, daemon=True).start()
+        self.sock.settimeout(0.25)
+        self._stopping = threading.Event()
+        self._listener = threading.Thread(target=self._accept, daemon=True)
+        self._listener.start()
 
     def _accept(self):
-        while True:
+        while not self._stopping.is_set():
             try:
                 c, _ = self.sock.accept()
+                c.settimeout(None)
                 self.accepted = getattr(self, "accepted", 0) + 1
+            except socket.timeout:
+                continue
             except OSError:
                 return
             threading.Thread(target=self._handle, args=(c,), daemon=True).start()
@@ -257,7 +263,13 @@ class TestSSHServer:
             _run_shell(ch)
 
     def close(self):
+        self._stopping.set()
+        try:
+            self.sock.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass  # Windows may already have released the listener.
         self.sock.close()
+        self._listener.join(timeout=2)
 
 
 class _LocalSFTP(paramiko.SFTPServerInterface):

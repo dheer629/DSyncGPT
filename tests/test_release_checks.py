@@ -50,6 +50,10 @@ def test_embedded_help_tracks_approval_and_provider_rules():
     kb = Path(__file__).resolve().parents[1] / "dvsynq" / "kb"
     agent = (kb / "04_ai_agent.md").read_text(encoding="utf-8").lower()
     guide = (kb / "01_user_guide.md").read_text(encoding="utf-8")
+    for article in kb.glob("*.md"):
+        text = article.read_text(encoding="utf-8").lower()
+        assert "only for dangerous operations" not in text
+        assert "nothing is uploaded anywhere" not in text
     assert all(name in agent.replace(" ", "") for name in PROVIDERS)
     assert "require approval in every mode" in agent and "only dangerous operations ask" not in agent
     assert all(key in guide for key in ("Ctrl+H", "Ctrl+Shift+H", "Ctrl+N", "Ctrl+T", "Ctrl+W", "Ctrl+0"))
@@ -82,3 +86,11 @@ def test_provider_probe_dry_run_and_inference(tmp_path):
             assert len(seen) == 1 and "tools" not in seen[0]
             assert seen[0]["messages"] == [{"role": "user", "content": "Reply with exactly: DVSynq OK"}]
     asyncio.run(exercise())
+
+
+def test_ssh_lab_releases_listener_after_every_run():
+    from dvsynq.testing import TestSSHServer
+    for _ in range(3):
+        server = TestSSHServer()
+        server.close()
+        assert not server._listener.is_alive()

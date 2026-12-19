@@ -34,7 +34,7 @@ Start an X server on Windows (VcXsrv with "Disable access control", or Xming), s
 Install pywinpty (bundled in the exe). Without it the local shell runs in basic pipe mode.
 
 ## AI agent: HTTP 401 / 403
-Wrong or missing API key for the selected provider. Settings → AI → paste key → Test. Keys can also come from environment variables (OPENROUTER_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY...).
+Check the selected provider, endpoint, account and model. In Settings → AI agent, sign in or enter the provider key, test the connection and save. Save the proxy and CA file before browser sign-in. Some services require a deployment name or separate API permission.
 
 ## AI agent: empty answers
 The model spent the output budget on reasoning. Set max tokens to 0 (auto) or pick another model. Reasoning is shown under "Thought process".
@@ -43,7 +43,7 @@ The model spent the output budget on reasoning. Set max tokens to 0 (auto) or pi
 Settings → AI → Advanced: proxy URL (`http://proxy:8080`) and CA bundle file (corporate root CA in PEM). HTTPS_PROXY environment variable also works.
 
 ## AI agent refuses to run a command
-Mode "readonly" only runs safe read commands; "ask" needs your approval for changes; "auto" asks only for dangerous operations. Dangerous operations (delete, drain, restart, rm -rf, sshd changes, firewall) ALWAYS need approval.
+AI shell commands require approval in every mode. Read-only also refuses changes. Ask prompts for changes. Auto can approve eligible non-terminal actions. Inspect the target and command before approving.
 
 ## SFTP: permission denied
 The SSH user cannot read/write that path. Use sudo in the terminal, or copy via /tmp.

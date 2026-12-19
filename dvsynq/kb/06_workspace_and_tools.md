@@ -39,7 +39,7 @@ Search supports case, whole words, match counts and JavaScript regular expressio
 ## Hot-button toolbar (above the terminals)
 | Button | What it does | Shortcut |
 |---|---|---|
-| ＋ ⧉ ⟳ ✕ | new session, duplicate, reconnect, close tab | Ctrl+Shift+N / D / W |
+| ＋ ⧉ ⟳ ✕ | new session, duplicate, reconnect, close tab | Ctrl+N / Ctrl+Shift+D / tab menu / Ctrl+W |
 | Find box + Aa W .* + scope | find next / previous in the active tab; **Find all** in all / active / ticked tabs | Ctrl+Shift+H, Enter = Find all, Shift+Enter = previous |
 | 🖍 ⌫ | mark all matches in every tab / clear marks | |
 | 🔖 ⇡ ⇣ ☰ | toggle bookmark, previous / next bookmark, list bookmarks | Ctrl+F2, Shift+F2 / F2 |

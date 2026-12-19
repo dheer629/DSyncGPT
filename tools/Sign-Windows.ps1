@@ -18,7 +18,8 @@ if (!$VerifyOnly) {
     if (!$cert.HasPrivateKey -or $cert.NotAfter -le (Get-Date) -or $cert.NotBefore -gt (Get-Date)) {
         throw 'The selected identity must have a usable, current private key.'
     }
-    if ('1.3.6.1.5.5.7.3.3' -notin $cert.EnhancedKeyUsageList.ObjectId.Value) {
+    $usage = $cert.Extensions | Where-Object { $_ -is [System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension] }
+    if (!$usage -or '1.3.6.1.5.5.7.3.3' -notin $usage.EnhancedKeyUsages.Value) {
         throw 'A code signing certificate is required.'
     }
     & $tool.FullName sign /sha1 $Thumbprint /fd SHA256 /tr $TimestampUrl /td SHA256 $exe

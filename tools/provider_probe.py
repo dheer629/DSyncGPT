@@ -44,6 +44,8 @@ async def check(store, provider, live):
 
 
 async def run(args):
+    if args.output and args.output.exists():
+        raise FileExistsError("Choose a new output filename before sending probes")
     store = Store(args.data_dir)
     results = {}
     for name in dict.fromkeys(args.providers):
@@ -53,7 +55,9 @@ async def run(args):
             status = "error-" + type(exc).__name__
         results[name] = status
         print(name, status, flush=True)
-    evidence = {"version": __version__, "platform": platform.system(), "time": time.time(),
+    browser = [p for p in results if store.ai_profile(p).get("signed_in")]
+    evidence = {"browser_accounts": browser, "explicit_proxy": bool(store.settings["ai"].get("proxy")),
+                "additional_ca": bool(store.settings["ai"].get("ca_file")), "version": __version__, "platform": platform.system(), "time": time.time(),
                 "live": args.live, "results": results}
     if args.output:
         with args.output.open("x", encoding="utf-8") as f:

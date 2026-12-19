@@ -168,9 +168,9 @@ Use − and + to zoom all open and future tabs, including previous output. Ctrl+
 ## Knowledge base (local document RAG)
 - Open **KB** (toolbar) and press ⤒ to upload your runbooks and MOPs: PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), Markdown, text, logs, YAML/JSON, scripts. Several files at once are fine.
 - You can also copy files into the KB folder (hover the counter next to "Knowledge base" to see it); they are indexed automatically.
-- Everything stays on this PC: text is extracted and indexed locally, and nothing is uploaded anywhere.
+- Extraction, indexing and search run locally. AI features can send retrieved passages to your selected provider. Review sensitive documents before using them with AI.
 - Search shows passages with highlighted words and a citation such as `user:ALPHA_runbook.pdf:43 (page 2)`. Click it to open the document at that line; "Open original" opens the PDF or Office file.
-- **Ask the agent about …** answers from your documents and cites the passage. If your documents don't cover the question, the agent says so instead of guessing.
+- **Ask the agent about …** answers from your documents and cites the passage. Check each citation against the original document before acting.
 - Scanned PDFs and images (PNG/JPG/GIF/BMP/WEBP/TIFF screenshots, whiteboard photos) are read with **local OCR**, offline, and get an OCR badge. Recognition can contain small errors (0/O, l/1).
 - Any Notepad++ text file works: UTF-8, UTF-8-BOM, ANSI, UCS-2/UTF-16, any line ending, any extension (hosts, .bak, .log.1, .cfg ...).
 - Text workbench → "⇤ file" opens a file and shows its encoding and line endings, like Notepad++'s status bar. Save .txt lets you choose UTF-8 / UTF-8-BOM and CR LF / LF.
