@@ -141,7 +141,9 @@ dvsynq monitor ALPHA9 BRAVO9 --watch 30
 
 ## Release validation
 
-[Windows build and integration tests](https://github.com/dheer629/DSyncGPT/actions/workflows/ci.yml) · [Windows launch check](https://github.com/dheer629/DSyncGPT/actions/workflows/gui.yml) · [Verify your installation](docs/USER_GUIDE.md#22-release-verification)
+**v1.1.29** · [167 scenarios and 665 checks passed](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.29/DVSynq-E2E-report.zip) across six end-to-end suites. The Windows build recorded 148 passing tests and six skips. The provider matrix used a local protocol server.
+
+[Windows build and integration tests](https://github.com/dheer629/DSyncGPT/actions/runs/50475791201) · [Windows launch check](https://github.com/dheer629/DSyncGPT/actions/runs/50475791205) · [Verify your installation](docs/USER_GUIDE.md#22-release-verification)
 
 The guide uses lab sessions and simulated responses. Verify sign-in and model access with your own account. If a previous provider is unavailable after upgrading, choose a supported provider and test the connection before sending any data.
 
