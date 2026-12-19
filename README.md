@@ -9,21 +9,64 @@
     <a href="https://github.com/dheer629/DSyncGPT/actions/workflows/gui.yml"><img alt="Windows launch check" src="https://github.com/dheer629/DSyncGPT/actions/workflows/gui.yml/badge.svg?branch=main"></a>
     <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-37465f"></a>
   </p>
-  <p><strong><a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.28/DVSynq-Setup-1.1.28.exe">Install for Windows x64</a></strong> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.28/DVSynq-Windows-1.1.28.zip">Portable ZIP</a> &nbsp; · &nbsp; <a href="docs/USER_GUIDE.md">Read the guide</a> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.28/DVSynq-User-Guide-1.1.28.pdf">Download PDF</a></p>
+  <p><strong><a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.28/DVSynq-Setup-1.1.28.exe">Install for Windows x64</a></strong> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/releases/download/v1.1.28/DVSynq-Windows-1.1.28.zip">Portable ZIP</a> &nbsp; · &nbsp; <a href="docs/USER_GUIDE.md">Read the guide</a> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/raw/refs/heads/main/docs/handbook/DVSynq-User-Guide-1.1.28.pdf">Download PDF</a> &nbsp; · &nbsp; <a href="https://github.com/dheer629/DSyncGPT/raw/refs/heads/main/docs/handbook/DVSynq-User-Guide-1.1.28.zip">Offline guide</a></p>
 </div>
 
-<p align="center">
-  <a href="#release-validation">Validation</a> &nbsp; · &nbsp;
-  <a href="#inside-the-workspace">Screenshots</a> &nbsp; · &nbsp;
-  <a href="#start-with-one-terminal">Quick start</a> &nbsp; · &nbsp;
-  <a href="#connect-an-ai-provider">AI setup</a> &nbsp; · &nbsp;
-  <a href="#keyboard-shortcuts">Shortcuts</a> &nbsp; · &nbsp;
-  <a href="#use-the-command-line">CLI</a>
-</p>
+<p align="center"><a href="#start-with-one-terminal">Quick start</a> · <a href="#choose-a-workflow">Features</a> · <a href="docs/SCREENSHOTS.md">Screenshots</a> · <a href="#connect-an-ai-provider">AI setup</a> · <a href="#keyboard-shortcuts">Shortcuts</a> · <a href="#release-validation">Validation</a></p>
 
-[![DVSynq checking the release downloads and counting the end-to-end test results in two local terminals](docs/validation/1.1.26/live/workspace.png)](docs/validation/1.1.26/live/workspace.png)
+[![DVSynq workspace with multiple lab terminals and docked file panes](docs/images/handbook/workspace.png)](docs/images/handbook/workspace.png)
 
-*Two live terminals, one release check.* The installer, portable build and both guides matched their published hashes. The adjoining terminal reads the [original test reports](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.26/DVSynq-E2E-report.zip) with [verify.py](docs/validation/1.1.26/verify.py).
+*Windows x64 · v1.1.28 · The workspace above uses test sessions. You can start with a local shell and no AI account.*
+
+## Start with one terminal
+
+1. **Install or unzip.** From the [Windows release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.28), download Setup or the portable ZIP and `SHA256SUMS.txt`. Compare the file hash with its entry before running Setup or extracting the ZIP. [Installation and upgrade instructions](docs/USER_GUIDE.md#1-install-and-upgrade)
+2. **Open a shell.** Press **Ctrl+T**, enter `local://` and connect. Run `hostname`. The result should be your workstation name.
+3. **Try the controls.** Press **Ctrl+F** to find that name. Use **+** and **−** to resize the output. Press **Ctrl+N** when you are ready to save an SSH session.
+
+<details>
+<summary>Verify the Windows download in PowerShell</summary>
+
+Run the matching command in the download directory. Compare the entire SHA-256 value. Stop if the values differ.
+
+```powershell
+Get-FileHash .\DVSynq-Setup-1.1.28.exe -Algorithm SHA256
+Get-FileHash .\DVSynq-Windows-1.1.28.zip -Algorithm SHA256
+```
+
+</details>
+
+## Choose a workflow
+
+| I want to… | Start here |
+|---|---|
+| Move my existing sessions | [Connect](docs/USER_GUIDE.md#3-connect-and-import-sessions) · [PuTTY, SuperPuTTY, MobaXterm, SecureCRT and OpenSSH imports](docs/USER_GUIDE.md#import) · [Vault](docs/USER_GUIDE.md#14-manage-credentials-in-vault) |
+| Manage several shells | [Tabs and grids](docs/USER_GUIDE.md#4-work-with-terminal-tabs) · [Target selection](docs/USER_GUIDE.md#identify-and-select-targets) · [Type and Collect](docs/USER_GUIDE.md#send-or-collect-a-command) · [Compare sites](docs/USER_GUIDE.md#compare-two-sites) |
+| Read and search output | [Fonts and zoom](docs/USER_GUIDE.md#read-and-format-terminal-output) · [Page view](docs/USER_GUIDE.md#read-a-terminal-snapshot) · [Find and Replace](docs/USER_GUIDE.md#5-find-and-replace-text) · [Filters and bookmarks](docs/USER_GUIDE.md#filter-bookmark-and-transform) · [Text tools](docs/USER_GUIDE.md#clean-text-in-the-workbench) |
+| Work with files | [SFTP and SCP](docs/USER_GUIDE.md#6-transfer-files) · [Queue](docs/USER_GUIDE.md#check-the-queue-and-protocol) · [Remote editor](docs/USER_GUIDE.md#edit-a-remote-text-file) · [Logs](docs/USER_GUIDE.md#record-and-review-session-logs) |
+| Diagnose connectivity | [Port forwarding](docs/USER_GUIDE.md#choose-a-forwarding-direction) · [Tunnel Doctor](docs/USER_GUIDE.md#7-ssh-tunnels-and-tunnel-doctor) · [DNS](docs/USER_GUIDE.md#check-name-resolution) · [Token claims](docs/USER_GUIDE.md#inspect-token-claims-locally) |
+| Investigate an incident | [Kubernetes](docs/USER_GUIDE.md#8-kubernetes-health-checks) · [Pulse](docs/USER_GUIDE.md#9-monitor-hosts-with-pulse) · [Insight](docs/USER_GUIDE.md#11-diagnose-with-insight) · [Safe diagnosis](docs/USER_GUIDE.md#safe-diagnosis) · [Handover](docs/USER_GUIDE.md#turn-evidence-into-a-handover) |
+| Ask AI for help | [Brain setup](docs/USER_GUIDE.md#10-set-up-dvsynq-brain) · [Spelling](docs/USER_GUIDE.md#ask-a-question-and-check-spelling) · [Attachments](docs/USER_GUIDE.md#attach-evidence-to-a-conversation) · [Command approval](docs/USER_GUIDE.md#review-every-ai-shell-command) |
+| Turn evidence into a procedure | [Memory](docs/USER_GUIDE.md#12-search-local-knowledge) · [OCR](docs/USER_GUIDE.md#verify-an-ocr-result) · [History](docs/USER_GUIDE.md#reuse-previous-commands) · [Flow and scripts](docs/USER_GUIDE.md#13-automate-with-flow) · [MOP exports](docs/USER_GUIDE.md#15-write-a-method-of-procedure) |
+| Customize or migrate | [Layouts](docs/USER_GUIDE.md#16-arrange-your-workspace) · [Themes](docs/USER_GUIDE.md#17-themes-and-accessibility) · [Backup](docs/USER_GUIDE.md#back-up-settings) · [Restore](docs/USER_GUIDE.md#restore-on-another-pc) · [Storage paths](docs/USER_GUIDE.md#19-configuration-and-storage) |
+
+**Reference** &nbsp; [73-page illustrated guide](docs/USER_GUIDE.md) · [Screenshot index](docs/SCREENSHOTS.md) · [CLI](docs/USER_GUIDE.md#18-command-line-reference) · [All shortcuts](docs/USER_GUIDE.md#20-windows-keyboard-shortcuts) · [Troubleshooting](docs/USER_GUIDE.md#21-troubleshooting) · [Change history](CHANGELOG.md)
+
+## Inside the workspace
+
+### Compare hosts before you act
+
+Select the intended tabs, verify their names, then choose **Type** for interactive input or **Collect** for parallel SSH results. Compare the exit codes before reading highlighted differences. Turn off MultiExec before typing credentials.
+
+| [Identify and select targets](docs/USER_GUIDE.md#identify-and-select-targets) | [Compare two sites](docs/USER_GUIDE.md#compare-two-sites) |
+|---|---|
+| [![The selected tab group and the command target controls.](docs/images/1.1.23/group.jpg)](docs/images/1.1.23/group.jpg) | [![Multi-run highlights values that differ from the first selected host. The comparison uses lab sessions.](docs/images/handbook/comparison.png)](docs/images/handbook/comparison.png) |
+| Check the selected count and colored target markers. | Filter identical rows and inspect an unexpected result in its original tab. |
+
+| [Transfer files](docs/USER_GUIDE.md#6-transfer-files) | [Kubernetes health checks](docs/USER_GUIDE.md#8-kubernetes-health-checks) |
+|---|---|
+| [![Transfer shows local and remote folders alongside the transfer queue.](docs/images/1.1.23/transfer.jpg)](docs/images/1.1.23/transfer.jpg) | [![Kube runs checks through the active session.](docs/images/1.1.23/kube.jpg)](docs/images/1.1.23/kube.jpg) |
+| Verify both paths and the transfer direction before copying. | Check the context and namespace before opening events or previous logs. |
 
 ## Format all terminals together
 
@@ -47,73 +90,12 @@ Open **AI → Safe diagnosis** to investigate pasted logs or a snapshot of one t
 
 [Walk through the example](docs/USER_GUIDE.md#safe-diagnosis) · Sample logs and a simulated AI reply are shown above.
 
-## Release validation
-
-**167 scenarios passed · 661 checks passed · 6 suites** &nbsp; [View the complete results](docs/validation/1.1.26/README.md)
-
-The [v1.1.26 run](https://github.com/dheer629/DSyncGPT/actions/runs/50315986599) used OpenSSH, live forwarding traffic, a Kubernetes test cluster, generated documents and local OCR. The [Windows launch run](https://github.com/dheer629/DSyncGPT/actions/runs/50315986778) tested the packaged app and installer. Select a suite for individual outputs and full-size captures.
-
-| Suite | Scenarios | Checks | What the run showed |
-|:---|---:|---:|:---|
-| [Terminal and workspace](docs/validation/1.1.26/ui.md) | 68 | 199 | A broadcast reached two selected terminals. The third stayed untouched. |
-| [Operations and CLI](docs/validation/1.1.26/dvsynq.md) | 47 | 208 | Pulse matched the host’s CPU count, memory total and disk usage. |
-| [SSH forwarding](docs/validation/1.1.26/tunnels.md) | 11 | 59 | Local, reverse and SOCKS5 forwards carried web traffic. Tunnel Doctor identified a server refusal. |
-| [Document search](docs/validation/1.1.26/rag.md) | 12 | 46 | The expected source ranked first for 8 of 10 questions and in the top three for all 10. |
-| [Text files and OCR](docs/validation/1.1.26/npp_ocr.md) | 13 | 75 | The suite processed 26 text files and 14 image or scan inputs. OCR results survived restart. |
-| [AI and command approval](docs/validation/1.1.26/ai.md) | 16 | 74 | A local server checked 16 provider protocols and headers. Approved commands ran on real SSH sessions. |
-
-> **Scope** &nbsp; The lab used isolated accounts and sample workloads. Live provider access, corporate SSO and physical devices remain unverified. The OpenRouter live test was skipped because the CI key was absent. [Coverage and limitations](docs/validation/1.1.26/README.md#what-was-exercised)
-
-## Inside the workspace
-
-### Compare hosts before you act
-
-Press **Ctrl+Shift+B** to select targets. **Type** sends input to the selected terminals. **Collect** runs an SSH command separately and groups the replies. In this run, three sessions returned configuration files. The DELTA file showed `file_mediation=stopped`. The comparison highlighted the differing lines without typing into the open shells.
-
-[![Three configuration results with differences highlighted in the multi-tab comparison](docs/validation/1.1.26/dvsynq/S26.png)](docs/validation/1.1.26/dvsynq/S26.png)
-
-| Investigate a failing pod | Verify a file transfer |
-|:---|:---|
-| [![Kubernetes health sweep in the prod-demo test namespace](docs/validation/1.1.26/dvsynq/S13.png)](docs/validation/1.1.26/dvsynq/S13.png) | [![SFTP folder transfer with the transfer queue open](docs/validation/1.1.26/dvsynq/S38.png)](docs/validation/1.1.26/dvsynq/S38.png) |
-| **Kube** found one ready node, a running web pod and a failing pod. When the runtime had discarded the previous log, [the log view](docs/validation/1.1.26/dvsynq/S14.png) explained the fallback to the current container. | **Transfer** uploaded three files across two folders. The binary matched byte for byte. A separate [SCP round trip](docs/validation/1.1.26/dvsynq/S11.png) returned the same SHA-256 digest. |
-| **Diagnose a refused forward** | **Check the source of an answer** |
-| [![Tunnel Doctor showing a forwarding refusal and suggested actions](docs/validation/1.1.26/tunnels/S08a.png)](docs/validation/1.1.26/tunnels/S08a.png) | [![Local document viewer highlighting the source passage](docs/validation/1.1.26/rag/S04a.png)](docs/validation/1.1.26/rag/S04a.png) |
-| The SSH shell worked while forwarding failed. **Tunnel Doctor** traced the refusal to `AllowTcpForwarding no`. The diagnostic stayed out of the interactive shell. | **Memory** opened the source passage from a search result. The scale test indexed 5,587 passages from 300 documents. [See an OCR example](docs/validation/1.1.26/npp_ocr/S09b.png). |
-
 ### See exactly what ran
 
-The local follow-up called the Brain command tool directly. The first request proposed hashing the portable ZIP. **Reject** left the terminal unchanged. **Approve** on a separate installer request printed the command in the active terminal and returned a [matching digest](docs/validation/1.1.26/README.md#follow-a-command-from-approval-to-output).
-
-| 1 &nbsp; Review the target | 2 &nbsp; Reject the ZIP command | 3 &nbsp; Approve the installer check |
-|:---|:---|:---|
-| [![Approval card for a ZIP checksum](docs/validation/1.1.26/live/approval.png)](docs/validation/1.1.26/live/approval.png) | [![Rejected request and unchanged terminal](docs/validation/1.1.26/live/rejected.png)](docs/validation/1.1.26/live/rejected.png) | [![Approved command and installer digest in the active terminal](docs/validation/1.1.26/live/approved.png)](docs/validation/1.1.26/live/approved.png) |
-
-[Find and Replace](docs/validation/1.1.26/live/replace.png) · [Page view](docs/validation/1.1.26/live/reader.png) · [Spelling suggestions](docs/validation/1.1.26/live/spelling.png) · [CLI monitoring](docs/validation/1.1.26/dvsynq/S32.png) · [All screenshots and results](docs/validation/1.1.26/README.md)
-
-## Start with one terminal
-
-1. Download the [installer and SHA256SUMS.txt](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.28). Compare the installer hash with the matching entry before launching it. Save your work and close running DVSynq or DheerTerm windows before upgrading.
-2. Run Setup and choose **Add the dvsynq command to PATH**. For portable use, extract the Windows ZIP and launch `DVSynq\DVSynq.exe`.
-3. Open **Ctrl+T**, enter `local://` and run `hostname`. Press **Ctrl+N** to save an SSH host. Verify the server fingerprint on first connection. AI is optional.
-
-```powershell
-Get-FileHash .\DVSynq-Setup-1.1.28.exe -Algorithm SHA256
-```
-
-[Illustrated user guide](docs/USER_GUIDE.md) · [Offline guide](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.28/DVSynq-User-Guide-1.1.28.zip) · [What changed](CHANGELOG.md)
-
-## Choose a workflow
-
-| Goal | Where to start |
+| [Check a proposal before approval](docs/USER_GUIDE.md#check-a-proposal-before-approval) | [Read a Kubernetes CLI result](docs/USER_GUIDE.md#read-a-kubernetes-cli-result) |
 |---|---|
-| Organize connections | [Connect](docs/USER_GUIDE.md#3-connect-and-import-sessions) · SSH, local, serial, Telnet, saved folders, jump hosts and session imports |
-| Troubleshoot connectivity | [Tunnels and Tunnel Doctor](docs/USER_GUIDE.md#7-ssh-tunnels-and-tunnel-doctor) · local, remote and dynamic forwarding |
-| Read lengthy output | [Page view](docs/USER_GUIDE.md#read-and-format-terminal-output) · zoom, fonts, bold, italics, underline and a readable snapshot |
-| Extract incident evidence | [Search and text tools](docs/USER_GUIDE.md#5-find-and-replace-text) · regex, bookmarks, filters, comparisons and editable copies |
-| Compare host health | [Pulse](docs/USER_GUIDE.md#9-monitor-hosts-with-pulse) and [Insight](docs/USER_GUIDE.md#11-diagnose-with-insight) · monitor resources and trace a request across tabs |
-| Reuse operational knowledge | [Memory](docs/USER_GUIDE.md#12-search-local-knowledge) · local documents, OCR, source citations and command history |
-| Repeat a procedure | [Flow](docs/USER_GUIDE.md#13-automate-with-flow) and [Documents](docs/USER_GUIDE.md#15-write-a-method-of-procedure) · snippets, macros, Python scripts and exportable MOPs |
-| Prepare another workstation | [Vault](docs/USER_GUIDE.md#14-manage-credentials-in-vault), [backup](docs/USER_GUIDE.md#back-up-settings) and [layouts](docs/USER_GUIDE.md#16-arrange-your-workspace) |
+| [![A simulated provider presents an approval card. Review the command and targets before responding.](docs/images/handbook/approve.png)](docs/images/handbook/approve.png) | [![The test console shows the fallback notice, actual log command and refused database connection.](docs/images/handbook/kubecli.png)](docs/images/handbook/kubecli.png) |
+| Brain asks for approval before sending a shell command. This lab proposal uses a simulated provider. | A successful log retrieval can still show an application failure. Read the fallback notice before citing the log. |
 
 ## Connect an AI provider
 
@@ -158,6 +140,14 @@ dvsynq monitor ALPHA9 BRAVO9 --watch 30
 ```
 
 [CLI examples](docs/USER_GUIDE.md#18-command-line-reference) · [Data folder](docs/USER_GUIDE.md#19-configuration-and-storage) · [Troubleshooting](docs/USER_GUIDE.md#21-troubleshooting)
+
+## Release validation
+
+**v1.1.28** · The [release test archive](https://github.com/dheer629/DSyncGPT/releases/download/v1.1.28/DVSynq-E2E-report.zip) records **167 scenarios and 664 passing checks** across six suites. [See the suite breakdown](docs/USER_GUIDE.md#22-release-verification).
+
+[Windows tests](https://github.com/dheer629/DSyncGPT/actions/runs/50472564637) · 152 passed, six skipped. [Windows launch check](https://github.com/dheer629/DSyncGPT/actions/runs/50472564669) · AI simulations cover the approval flow. Live OpenRouter testing was skipped without credentials. Enterprise sign-in and model availability depend on the account.
+
+[Archived v1.1.26 scenario gallery](docs/validation/1.1.26/README.md) · [Original release notes](docs/releases/v1.1.28.md)
 
 ## Build and verify
 
