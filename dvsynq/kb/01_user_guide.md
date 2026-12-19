@@ -42,7 +42,7 @@ CLI: `dvsynq history <words> [--source agent|cmdbar|kube|transfer|cli|flow] [--u
 ## Command line (dvsynq)
 `dvsynq` opens the window; `dvsynq connect ALPHA9` opens a tab in the running window; `dvsynq sessions`;
 `dvsynq ask "Why are my Kubernetes pods restarting?" --session ALPHA9`; `dvsynq ai` for a console chat;
-`dvsynq config` shows dvsynq.yaml. Approvals are asked in the console (`--yes` approves non-dangerous steps only).
+`dvsynq config` shows dvsynq.yaml. AI shell commands require interactive approval even with `--yes`. That flag covers eligible non-terminal steps only.
 
 ## Configuration
 Settings live in `dvsynq.yaml` in the data folder (`%APPDATA%\DVSynq`). Edit it while DVSynq is closed, or use Settings.
@@ -59,7 +59,7 @@ Secrets are never written there (they stay encrypted in secrets.json).
 Type `user@host:port` in the quick connect box and press Enter. Prefix with `telnet://`, `raw://`, `serial://COM3@115200` or `local://` for other protocols. Tick "save" to store it as a session.
 
 ## Sessions and folders
-- New session: sidebar "+" button or Ctrl+Shift+N. Fields: name, folder (use `/` for nesting, e.g. `PROD/ALPHA`), protocol, host, port, username, authentication (auto, password, key, agent/Pageant), key file (.pem/.key/OpenSSH; convert .ppk with PuTTYgen), identity (credential vault), jump host (another saved SSH session used as bastion).
+- New session: sidebar "+" button or Ctrl+N. Fields: name, folder (use `/` for nesting, e.g. `PROD/ALPHA`), protocol, host, port, username, authentication (auto, password, key, agent/Pageant), key file (.pem/.key/OpenSSH; convert .ppk with PuTTYgen), identity (credential vault), jump host (another saved SSH session used as bastion).
 - Advanced: startup commands (one per line, sent after login), logon actions (SecureCRT expect/send pairs), SSH tunnels started with the session, X11 forwarding (needs VcXsrv/Xming on the PC, display `localhost:0`), agent forwarding, auto-reconnect, session logging, keyword highlighting, tab color, environment variables, terminal type, encoding.
 - Right-click a session: Connect, Connect in new window, Edit, Duplicate, Delete, Move to folder, Open in PuTTY/WinSCP, Copy as ssh command.
 - Drag & drop sessions between folders.
@@ -88,7 +88,7 @@ Tools → Import:
 
 ## Tabs
 - Right-click a tab: Duplicate, Reconnect, Rename, Color, Start/stop logging, Record macro, Save scrollback, Save as session, Close.
-- Ctrl+Tab / Ctrl+Shift+Tab switch tabs, Ctrl+Shift+W closes, Ctrl+Shift+D duplicates, Ctrl+Shift+F searches the scrollback.
+- Ctrl+Tab / Ctrl+Shift+Tab switch tabs, Ctrl+W closes, Ctrl+Shift+D duplicates, Ctrl+F searches the scrollback.
 - Tick the checkbox on tabs to put them in the broadcast group.
 - Copy on select and right-click paste work like PuTTY (configurable).
 
@@ -123,7 +123,7 @@ Tools → Network: ping, TCP port check, port scanner (ranges like `8000-8100`),
 Settings → Highlighting. Regex rules with ANSI colors (`1;31` bold red, `1;33` yellow, `32` green, `36` cyan, `35` magenta). Not applied inside full-screen apps (vim, top, less).
 
 ## Logging
-Per session or global. Logs go to `%APPDATA%\DVSynq\logs` with optional timestamp per line. Tools → Logs lists and opens them.
+Per session or global. Logs go to `%APPDATA%\DVSynq\logs` with optional timestamp per line. File → Session logs lists and opens them.
 
 ## Layouts
 Toolbar → Layouts: save the open tabs and view, restore later. The last layout is restored at startup (setting).
@@ -140,16 +140,23 @@ Documents panel lists MOPs and reports. Formats: `.txt` (Notepad++ friendly, CRL
 ## Command line
 `DVSynq.exe --browser` (Edge app window), `--port N`, `--data-dir PATH`, `--smoke` (installation checks), `--selftest` (end-to-end tests), `--version`.
 
+## Review and format output
+Use − and + to zoom all open and future tabs, including previous output. Ctrl+0 resets zoom. Choose Sans serif, emphasis and spacing from the toolbar. Page view displays a snapshot with natural spacing. Use Format → Save default to retain changes. Reset clears overrides and Save default persists the reset.
+
 ## Keyboard shortcuts
 | Keys | Action |
 |---|---|
 | Ctrl+Shift+P | Command palette (all actions, sessions, snippets) |
-| Ctrl+Shift+T | Quick connect |
-| Ctrl+Shift+N | New session |
-| Ctrl+Shift+W | Close tab |
+| Ctrl+T | Quick connect |
+| Ctrl+N | New session |
+| Ctrl+W | Close tab |
 | Ctrl+Shift+D | Duplicate tab |
 | Ctrl+Tab | Next tab |
-| Ctrl+Shift+F | Find in scrollback |
+| Ctrl+F | Find in scrollback |
+| Ctrl+H | Replace in an editable copy of terminal output |
+| Ctrl+Shift+H | Find across all terminal tabs |
+| F3 / Shift+F3 | Next / previous match |
+| Ctrl+/ | Search keyboard shortcuts |
 | Ctrl+Shift+M | MultiExec on/off |
 | Ctrl+Shift+A | AI agent panel |
 | Ctrl+Shift+S | SFTP panel |

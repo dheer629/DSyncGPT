@@ -1,18 +1,28 @@
 # AI Agent
 
 ## Providers
-OpenRouter (400+ models, free models available), OpenAI, Anthropic, Google Gemini, Groq, DeepSeek, Mistral, Ollama (local, `http://127.0.0.1:11434/v1`), LM Studio (local), any OpenAI-compatible endpoint (custom). Keys are encrypted with DPAPI. Environment variables are used when no key is saved.
+Select a provider in Settings → AI agent. Choose its model, test the connection and save. Check the account and endpoint before sending data. Save any proxy and CA file changes before starting browser sign-in.
+
+- OpenRouter, OpenAI, Gemini and Azure OpenAI offer browser authorization. Availability depends on your account and application registration. For Azure specify the deployment name.
+- Anthropic, Groq, DeepSeek, Mistral, xAI, Together, Perplexity, Fireworks and Cerebras use provider credentials.
+- Ollama, LM Studio and custom endpoints use your configured server. Verify its address and authentication requirements.
 
 ## Modes
-- readonly: only safe read commands (get, describe, logs, cat, grep, tail, df...).
-- ask (default): changes need your approval; you can edit the command in the approval card.
-- auto: only dangerous operations ask (delete, drain, restart, rm, sshd/firewall changes, scripts, file writes).
+AI shell commands require approval in every mode, including Auto. Review the complete command and selected terminals. Edited commands require a new review. Rejection cancels execution. Approved shell commands appear in the target terminals.
+
+- Read-only blocks changes. Allowed shell reads still require approval.
+- Ask before changes requests approval for changes.
+- Auto can perform eligible non-terminal steps automatically. Dangerous operations still require approval.
+- Manual typing, MultiExec, file operations and background checks use separate controls.
+
+## Safe diagnosis
+Use AI → Safe diagnosis for evidence-only incident review. Inspect the numbered, masked lines locally. Only approve sending the preview to your selected provider if permitted. This view has no shell or agent tools. Check cited lines, alternative explanations and missing evidence before any remediation.
 
 ## What the agent can do
-Sessions and folders, quick connect, open/close/duplicate tabs, run commands (separate exec channel with exit code, or typed into the visible terminal), parallel commands on many tabs, read the screen, wait for output, send keys (interactive menus, sudo prompts), Kubernetes health sweep, pod logs with digest, log search/digest/find, trace an ID across hosts and namespaces, SFTP list/read/write/transfer, tunnels with Tunnel Doctor (diagnose + guided fixes), network tools, snippets, macros, Python scripts, layouts, settings, external launchers, knowledge base search/save, MOP/runbook creation, HTML reports, JWT decoding.
+Sessions and folders, quick connect, open/close/duplicate tabs, run approved commands in visible terminals, parallel commands on many tabs, read the screen, wait for output, send keys (interactive menus, sudo prompts), Kubernetes health sweep, pod logs with digest, log search/digest/find, trace an ID across hosts and namespaces, SFTP list/read/write/transfer, tunnels with Tunnel Doctor (diagnose + guided fixes), network tools, snippets, macros, Python scripts, layouts, settings, external launchers, knowledge base search/save, MOP/runbook creation, HTML reports, JWT decoding.
 
 ## Privacy
-Before anything is sent to the AI: private keys, tokens, JWTs, passwords and API keys are redacted. Subscriber IDs (IMSI, MSISDN, IMEI, E.164) become consistent pseudonyms (setting "mask subscriber IDs").
+Review prompts, logs, attachments and retrieved passages before sharing them. Masking can miss secrets and subscriber identifiers. Keep sensitive data out of prompts and exports.
 
 ## Good prompts
 - "Check pods in alpha9-prod-app-1152 on context alpha9-11-k8s2-oidc and explain any CrashLoopBackOff"

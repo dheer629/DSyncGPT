@@ -34,7 +34,7 @@ def test_cloud_flow(tmp_path, monkeypatch, provider):
     query = dict(state=state, code="demo")
     calls = []
 
-    async def respond(url, data):
+    async def respond(store, url, data):
         calls.append(data)
         return dict(access_token="access-value", refresh_token="refresh-value", expires_in=1 if len(calls) == 1 else 3600)
 
@@ -86,7 +86,7 @@ def test_chatgpt_identity_and_session(tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         auth.verify_identity(token, jwks, "wrong", claims["nonce"])
 
-    async def respond(url, data=None):
+    async def respond(store, url, data=None):
         if "jwks" in url:
             return jwks
         if "openid-configuration" in url:

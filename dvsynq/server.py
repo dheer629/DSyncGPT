@@ -1327,15 +1327,19 @@ def build_app(core: App) -> web.Application:
         if not st or not code or time.time() - st["t"] > 900:
             return web.Response(status=400, text="DVSynq: sign-in link expired or invalid. Start again from Settings -> AI.")
         import aiohttp as _ah
-        ai = core.store.settings["ai"]
-        async with _ah.ClientSession(trust_env=True) as s:
-            async with s.post("https://openrouter.ai/api/v1/auth/keys", json={"code": code, "code_verifier": st["verifier"],
-                                                                            "code_challenge_method": "S256"},
-                              proxy=ai.get("proxy") or None) as r:
-                d = await r.json(content_type=None)
-        key = d.get("key")
-        if not key:
-            return web.Response(status=400, text=f"DVSynq: OpenRouter did not return a key: {str(d)[:300]}")
+        from .ai.llm import LLMError
+        try:
+            async with _ah.ClientSession(trust_env=True, timeout=_ah.ClientTimeout(total=20)) as session:
+                async with session.post("https://openrouter.ai/api/v1/auth/keys",
+                                        json={"code": code, "code_verifier": st["verifier"],
+                                              "code_challenge_method": "S256"},
+                                        **authn.auth_network(core.store)) as response:
+                    data = await response.json(content_type=None) if response.status == 200 else None
+            key = data.get("key") if isinstance(data, dict) else None
+            if not isinstance(key, str) or not key.strip():
+                raise ValueError("No key returned")
+        except (_ah.ClientError, asyncio.TimeoutError, ValueError, LLMError):
+            return web.Response(status=400, text="DVSynq: Authorization failed. Check your proxy and CA settings and retry.")
         core.store.secrets.set("ai_key:openrouter", key)
         res = core.store.update_settings({"ai": {"provider": "openrouter", "base_url": ""}})
         core.emit({"t": "settings", "settings": res})

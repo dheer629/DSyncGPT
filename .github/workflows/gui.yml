@@ -5,7 +5,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   launch:
     runs-on: windows-latest
@@ -86,15 +86,12 @@ jobs:
           $exe = $installed | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
           Write-Host "installed exe: $exe"
           ./tests/windows/gui_launch.ps1 -Exe $exe -Label 6-installed
-      - name: Publish launch evidence
+      - name: Summarize Windows launch evidence
         if: always()
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
         run: |
-          VER=$(python -c "import dvsynq;print(dvsynq.__version__)")
-          7z a DVSynq-GUI-launch-check.zip gui_check >/dev/null
-          gh release upload "v$VER" DVSynq-GUI-launch-check.zip --clobber || true
+          $count = @(Get-ChildItem gui_check -Recurse -Filter *.png -ErrorAction SilentlyContinue).Count
+          "Windows launch screenshots captured on the test runner: $count" >> $env:GITHUB_STEP_SUMMARY
 
   build-bat:
     # the user's own build route, exactly as in DVSynq-BuildKit-<version>.zip: source + bundled runtime\, Build_EXE.bat

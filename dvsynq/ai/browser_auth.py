@@ -6,6 +6,7 @@ import json
 import os
 import re
 import secrets
+import ssl
 import tempfile
 import time
 import uuid
@@ -164,10 +165,23 @@ def begin(store, pending, provider, port, options):
     return auth + "?" + urlencode(args)
 
 
-async def request(url, data=None):
+def auth_network(store):
+    """Use the same saved proxy and additional trusted roots as chat."""
+    ai = store.settings["ai"]
+    context = None
+    if ai.get("ca_file"):
+        context = ssl.create_default_context()
+        try:
+            context.load_verify_locations(ai["ca_file"])
+        except (OSError, ValueError) as exc:
+            raise LLMError("Check the saved CA certificate file in AI settings.") from exc
+    return {"proxy": ai.get("proxy") or None, "ssl": context, "allow_redirects": False}
+
+
+async def request(store, url, data=None):
     try:
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20), trust_env=True) as session:
-            async with session.request("GET" if data is None else "POST", url, data=data, allow_redirects=False) as r:
+            async with session.request("GET" if data is None else "POST", url, data=data, **auth_network(store)) as r:
                 if r.status != 200:
                     raise LLMError(f"Authorization service returned HTTP {r.status}. Check the registration and sign in again.")
                 raw = await r.read()
@@ -225,12 +239,12 @@ async def complete(store, pending, provider, query):
         if not client or client == "dynamic_agent_client" or query.get("client_id", client) != client:
             raise LLMError("ChatGPT registration mismatch.")
     config = dict(flow["config"], client_id=client)
-    tokens = await request(endpoints(provider, flow["tenant"])[1], dict(config, grant_type="authorization_code", code=query["code"],
+    tokens = await request(store, endpoints(provider, flow["tenant"])[1], dict(config, grant_type="authorization_code", code=query["code"],
                                                redirect_uri=args["redirect_uri"], code_verifier=flow["verifier"]))
     record = dict(config=config, tenant=flow["tenant"], project=flow["project"])
     merge_tokens(provider, record, tokens)
     if provider == "openai":
-        claims = verify_identity(tokens["id_token"], await request(AUTH + "/.well-known/jwks.json"), client, args["nonce"])
+        claims = verify_identity(tokens["id_token"], await request(store, AUTH + "/.well-known/jwks.json"), client, args["nonce"])
         record.update(sub=claims["sub"], label=(claims.get("email") or "ChatGPT") + " · " + client[-8:])
     async with locked(store, provider):
         db = read(store, provider)
@@ -252,7 +266,7 @@ async def access(store, provider, expected):
         if record["expires"] <= time.time() + 90:
             if not record.get("refresh_token"):
                 raise LLMError("Session expired. Sign in again.")
-            tokens = await request(endpoints(provider, record["tenant"])[1], dict(record["config"], grant_type="refresh_token",
+            tokens = await request(store, endpoints(provider, record["tenant"])[1], dict(record["config"], grant_type="refresh_token",
                                                              refresh_token=record["refresh_token"]))
             merge_tokens(provider, record, tokens)
             write(store, provider, db)
@@ -273,11 +287,11 @@ async def disconnect(store, provider):
             for delay in (0, 1):
                 await asyncio.sleep(delay)
                 try:
-                    discovery = await request(AUTH + "/.well-known/openid-configuration")
+                    discovery = await request(store, AUTH + "/.well-known/openid-configuration")
                     url = discovery["revocation_endpoint"]
                     if not url.startswith(AUTH + "/"):
                         break
-                    await request(url, dict(token=record["refresh_token"], token_type_hint="refresh_token", client_id=active))
+                    await request(store, url, dict(token=record["refresh_token"], token_type_hint="refresh_token", client_id=active))
                     return "Signed out of ChatGPT."
                 except (KeyError, LLMError):
                     continue

@@ -5,7 +5,7 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: windows-latest
@@ -19,9 +19,9 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-dev.txt
       - name: Lint
-        run: python -m pyflakes dvsynq tests
+        run: python -m pyflakes dvsynq tests tools/provider_probe.py tools/session_probe.py
       - name: Unit + integration tests
-        run: python -m pytest -q tests
+        run: python -m pytest -q -rs tests
       - name: Build exe
         run: pyinstaller --noconfirm DVSynq.spec
       - name: Smoke test exe
@@ -75,22 +75,25 @@ jobs:
           $sums = Get-ChildItem dist -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } | Get-FileHash -Algorithm SHA256 |
             ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" }
           $sums | Set-Content dist\SHA256SUMS.txt -Encoding ascii
-      - name: Publish to release v<version> (artifact storage quota is full - releases have no quota)
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Check signing scripts and reject unsigned files
+        shell: pwsh
         run: |
-          VER=$(python -c "import dvsynq;print(dvsynq.__version__)")
-          gh release view "v$VER" >/dev/null 2>&1 || gh release create "v$VER" --latest --title "DVSynq AI $VER" --notes "DVSynq AI - Think. Connect. Command. (by Dheeraj Vishwakarma). Built by CI from ${GITHUB_SHA::7}. See CHANGELOG.md." --target "$GITHUB_SHA"
-          gh release delete-asset "v$VER" DVSynq.exe -y 2>/dev/null || true
-          gh release upload "v$VER" dist/DVSynq-Setup-*.exe dist/DVSynq-Windows-*.zip dist/DVSynq-BuildKit-*.zip dist/DVSynq-runtime-win64-py312.zip dist/SHA256SUMS.txt --clobber
-
-          if [[ -f "dist/DVSynq-User-Guide-$VER.pdf" ]]; then
-            gh release upload "v$VER" dist/DVSynq-User-Guide-"$VER".* --clobber
-            if [[ -f "docs/releases/v$VER.md" ]]; then
-              gh release edit "v$VER" --notes-file "docs/releases/v$VER.md"
-            fi
-          fi
+          foreach ($file in @('tools/Sign-Windows.ps1','tools/Package-Signed.ps1')) {
+            $errors = $null
+            [void][Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file).Path,[ref]$null,[ref]$errors)
+            if ($errors) { throw $errors }
+          }
+          $rejected = $false
+          try {
+            ./tools/Sign-Windows.ps1 -VerifyOnly -Thumbprint ('0' * 40) -TimestampUrl 'https://invalid.example' -Path dist/DVSynq/DVSynq.exe
+          } catch {
+            if ($_.Exception.Message -ne 'Authenticode verification failed.') { throw }
+            $rejected = $true
+          }
+          if (!$rejected) { throw 'Unsigned binary accepted.' }
+          $global:LASTEXITCODE = 0
+      - name: Windows SSH capacity check
+        run: python -m tools.session_probe --sessions 100 --seconds 60 --output sessions.jsonl
 
   e2e-real:
     # Real end-to-end: real OpenSSH host + real OpenRouter model calls (secret OPENROUTER_API_KEY)
@@ -110,6 +113,11 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Real OpenSSH hosts (2222 forwarding on, 2223 forwarding off, 2224 no SFTP subsystem) + 4 site accounts
         run: sudo bash tests/e2e/setup_sshd.sh
+      - name: Exercise Linux-only cases and forwarding with a real SSH agent endpoint
+        run: |
+          set -euo pipefail
+          python -m pytest -q -rs tests/test_all.py -k "agent_forwarding_never_hangs or tunnel_doctor_port_in_use_and_fix or tunnel_doctor_dest_unreachable or http_api_and_ws" --junitxml=platform.xml
+          python -c "import xml.etree.ElementTree as ET; cases=ET.parse('platform.xml').findall('.//testcase'); assert len(cases)==4 and all(c.find('skipped') is None for c in cases)"
       - name: Real Kubernetes (kind) with a healthy deployment and a crash-looping pod
         run: sudo bash tests/e2e/setup_kind.sh
       - name: DVSynq AI brand + product ecosystem (Connect, Transfer SFTP/SCP, Kube, Pulse, Memory, Flow, Insight, Vault) + dvsynq CLI
@@ -179,14 +187,19 @@ jobs:
           [ -f e2e_out/real_model/e2e_results.json ] && python tests/e2e/make_report.py e2e_out/real_model
           grep -rl "sk-or-v1-[0-9a-f]\{20,\}" e2e_out && { echo "::error::API key found in report files"; exit 1; }
           exit $rc
-      - name: Publish E2E report to release v<version>
+      - name: Summarize end-to-end evidence
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          VER=$(python -c "import dvsynq;print(dvsynq.__version__)")
-          sudo chown -R "$USER" e2e_out || true
-          [ -d e2e_out ] || exit 0
-          (cd e2e_out && zip -qr ../DVSynq-E2E-report.zip .)
-          gh release view "v$VER" >/dev/null 2>&1 || gh release create "v$VER" --latest --title "DVSynq AI $VER" --notes "DVSynq AI CI build" --target "$GITHUB_SHA"
-          gh release upload "v$VER" DVSynq-E2E-report.zip --clobber
+          sudo chown -R "$USER" e2e_out
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              for suite in ('ui', 'ai', 'dvsynq', 'tunnels', 'npp_ocr', 'rag'):
+                  data = json.loads((Path('e2e_out') / suite / 'ui_results.json').read_text())
+                  steps = data['steps']
+                  checks = [c for step in steps for c in step['checks']]
+                  assert steps and checks and all(s['status']=='PASS' for s in steps)
+                  assert all(c['ok'] for c in checks) and not data.get('page_errors')
+                  print(f"- {suite} passed {len(steps)} scenarios and {len(checks)} checks", file=summary)
+          PY

@@ -1,6 +1,7 @@
 """v1.3: dockable layout API, Notepad++-style text tools, agent search_tabs / compare_tabs / text_transform."""
 import asyncio
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -9,7 +10,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from test_all import make_core, run, start_mock, posix_only  # noqa: E402
+from test_all import make_core, run, start_mock  # noqa: E402
 from dvsynq import texttools  # noqa: E402
 from dvsynq.config import Store  # noqa: E402
 
@@ -43,18 +44,21 @@ def test_texttools_ops():
         texttools.apply("nope", "x")
 
 
-@posix_only
 def test_agent_search_compare_transform(store):
-    store.upsert_session({"name": "alpha", "protocol": "local", "shell": "/bin/sh"})
-    store.upsert_session({"name": "bravo", "protocol": "local", "shell": "/bin/sh"})
+    store.upsert_session({"name": "alpha", "protocol": "local", "shell": os.environ.get("COMSPEC", "/bin/sh")})
+    store.upsert_session({"name": "bravo", "protocol": "local", "shell": os.environ.get("COMSPEC", "/bin/sh")})
 
     async def go():
         core, ev = await make_core(store)
         a = await core.open_session("alpha")
         b = await core.open_session("bravo")
         sa, sb = a.stream_end, b.stream_end
-        core.tabs.write(a, "printf 'podA 1/1 Running\\npodB 0/1 CrashLoopBackOff\\nDONE_%s\\n' A\r")
-        core.tabs.write(b, "printf 'podA 1/1 Running\\npodB 1/1 Running\\nDONE_%s\\n' B\r")
+        if os.name == "nt":
+            for tab, state, label in ((a, "0/1 CrashLoopBackOff", "A"), (b, "1/1 Running", "B")):
+                core.tabs.write(tab, f"echo podA 1/1 Running\recho podB {state}\rset LABEL={label}\recho DONE_%LABEL%\r")
+        else:
+            core.tabs.write(a, "printf 'podA 1/1 Running\\npodB 0/1 CrashLoopBackOff\\nDONE_%s\\n' A\r")
+            core.tabs.write(b, "printf 'podA 1/1 Running\\npodB 1/1 Running\\nDONE_%s\\n' B\r")
         await core.tabs.wait_for(a, "DONE_A", 5, since=sa)
         await core.tabs.wait_for(b, "DONE_B", 5, since=sb)
         script = [

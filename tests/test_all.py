@@ -605,15 +605,16 @@ def test_telnet_transport(store):
     run(go())
 
 
-@posix_only
 def test_local_shell(store):
-    store.upsert_session({"name": "loc", "protocol": "local", "shell": "/bin/sh"})
+    store.upsert_session({"name": "loc", "protocol": "local", "shell": os.environ.get("COMSPEC", "/bin/sh")})
 
     async def go():
         core, _ = await make_core(store)
         tab = await core.open_session("loc")
-        core.tabs.write(tab, "echo LOCAL_$((40+2))\r")
-        await core.tabs.wait_for(tab, "LOCAL_42", 5)
+        start = tab.stream_end
+        cmd = "set /a NUM=40+2\recho LOCAL_%NUM%" if os.name == "nt" else "echo LOCAL_$((40+2))"
+        core.tabs.write(tab, cmd + "\r")
+        await core.tabs.wait_for(tab, "LOCAL_42", 15, since=start)
         r = await core.tabs.exec(tab, "echo x; exit 4")
         assert r["exit_code"] == 4
         core.tabs.close(tab)
