@@ -18,6 +18,8 @@
 
 *Windows x64 · v1.1.29 · The workspace above uses test sessions. You can start with a local shell and no AI account.*
 
+> **Release status** · Downloads above are the unsigned 1.1.29 build. The main branch contains the 1.1.30 candidate. Review [Windows release qualification](docs/PRODUCTION.md) before enterprise deployment.
+
 ## Start with one terminal
 
 1. **Install or unzip.** From the [Windows release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.29), download Setup or the portable ZIP and `SHA256SUMS.txt`. Compare the file hash with its entry before running Setup or extracting the ZIP. [Installation and upgrade instructions](docs/USER_GUIDE.md#1-install-and-upgrade)

@@ -1,5 +1,7 @@
 # Browser sign-in · DVSynq AI 1.1.29
 
+**1.1.30 candidate** · For managed networks, save the approved AI proxy and CA file before signing in. Browser authorization uses your browser’s network settings. DVSynq uses its saved settings for the token exchange and refresh. See [Windows validation](PRODUCTION.md).
+
 Open **Settings → AI agent** and choose the target provider. Keep DVSynq running on the same computer as the browser. The app listens only on the local loopback interface. Each new attempt expires after ten minutes for Google, Microsoft and ChatGPT.
 
 | Selection | What the browser does | What you need |

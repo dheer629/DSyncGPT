@@ -1,5 +1,12 @@
 # Changelog
 
+## DVSynq AI 1.1.30 · Candidate
+
+- Apply the saved AI proxy and additional trust roots to browser token requests.
+- Align built-in help with command approval, privacy and Windows keyboard behavior.
+- Exercise Windows shell workflows, SSH load, profile checks and offline evidence validation.
+- Separate unsigned build tests from Windows signing and release.
+
 ## DVSynq AI 1.1.29
 
 - Simplify AI settings and the Brain toolbar. The provider list contains 16 options.
