@@ -280,6 +280,7 @@ function shortcutGuide() {
       ["Ctrl+N / Ctrl+T","New session / quick connect"],
       ["Ctrl+O / Ctrl+S","Open text / save output or editor file"],
       ["Ctrl+W / Ctrl+F4","Close active session"],
+      ["Ctrl+Shift+Space","Find an open terminal"],
       ["Ctrl+Tab / Ctrl+Shift+Tab","Next / previous tab"],
       ["Ctrl+PgUp / Ctrl+PgDn","Previous / next tab"],
       ["Ctrl+1 … 8 / Ctrl+9","Tab 1–8 / last tab"],

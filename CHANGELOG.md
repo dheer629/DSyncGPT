@@ -2,6 +2,10 @@
 
 ## DVSynq AI 1.1.30 · Candidate
 
+- Distinguish the current terminal, checked recipients and unseen output across themes.
+- Switch terminals with Ctrl+Shift+Space and keep split panes in place when focus moves.
+- Preview connected recipients and show a one-click stop control for keyboard mirroring.
+- Keep an unsent command in the bar when no connected recipient is selected.
 - Apply the saved AI proxy and additional trust roots to browser token requests.
 - Align built-in help with command approval, privacy and Windows keyboard behavior.
 - Exercise Windows shell workflows, SSH load, profile checks and offline evidence validation.

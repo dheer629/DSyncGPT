@@ -355,13 +355,29 @@ async def run(out: Path):
                 await pg.wait_for_timeout(500)
                 await pg.screenshot(path=str(W.shots / f"S10_view_{v}.png"))
                 S(r, f"{v} view", f"view-{v}" in await W.js("document.querySelector('#terms').className"))
+                if v.startswith("split"):
+                    positions = "Array.from(document.querySelectorAll('.tw.shown'), el => [el.offsetLeft, el.offsetTop])"
+                    before = await W.js(positions)
+                    old = await W.active()
+                    await pg.click(".tw.shown:not(.active) .tx")
+                    S(r, f"{v} switches in place", old != await W.active() and before == await W.js(positions))
             await pg.click("[data-view=grid]")
+            await pg.click("#tab-finder")
+            await pg.fill("#tab-query", "current")
+            await pg.press("#tab-query", "Enter")
+            S(r, "one current terminal", await pg.locator("#tabbar [aria-current=true]").count() == 1)
         await W.step("Views: grid, split vertical, split horizontal", s_views)
 
         async def s_broadcast(r):
+            await pg.select_option("#cmd-target", "selected")
+            await pg.fill("#cmd-input", "echo EMPTY_TICK_TEST")
+            await pg.press("#cmd-input", "Enter")
+            S(r, "no implicit recipient", await pg.input_value("#cmd-input") == "echo EMPTY_TICK_TEST"
+              and await pg.inner_text("#cmd-tabdot") == "No target")
             for tid in (W.t1, W.t2):
                 await pg.click(f"#tabbar .tab[data-tid='{tid}'] input[type=checkbox]")
             await pg.select_option("#cmd-target", "selected")
+            S(r, "recipient preview", await pg.inner_text("#cmd-tabdot") == "2 targets")
             await pg.fill("#cmd-input", "echo BROADCAST_OK")
             await pg.press("#cmd-input", "Enter")
             await pg.wait_for_timeout(1200)
@@ -373,6 +389,7 @@ async def run(out: Path):
         async def s_multiexec(r):
             await pg.click("#btn-multiexec")
             await pg.click(f".tw[data-id='{W.t1}'] .xterm")
+            S(r, "keyboard broadcast warning", await pg.is_visible("#broadcast-stop"))
             await pg.keyboard.type("echo MULTIEXEC_OK\r", delay=3)
             await pg.wait_for_timeout(1200)
             S(r, "typed once, ran in tab 1", "MULTIEXEC_OK" in W.lines(W.t1))

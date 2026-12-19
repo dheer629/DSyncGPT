@@ -295,12 +295,31 @@ Kex & Cipher, Host keys, Auth, X11, Tunnels, Serial, Telnet / Raw, Local shell a
 
 ## 4. Work with terminal tabs
 
+### Preview of the 1.1.30 candidate
+
+![Split view showing Billing as the current terminal and Gateway selected for commands](images/terminal-focus.png)
+
+The screenshot uses three local lab shells. **Current** marks Billing. **New** means Gateway received output since you last viewed it. A check mark on Gateway selects it for group actions. These states are independent.
+
+| Action | Result |
+|---|---|
+| Click a pane | Focus moves while the split stays in place. |
+| Click **Tabs** or press **Ctrl+Shift+Space** | Search open terminals by title, host, user, protocol or state. Try `new`, `selected` or `ssh connected`. Use the arrow keys and Enter to switch, or Esc to cancel. |
+| Choose **Selected tabs** in the command bar | Only checked, connected terminals receive the command. If none qualify, the draft stays in the bar. Hover over the target count for names. |
+| Choose **All tabs** | All connected terminals receive the command. Check the count before sending. |
+| Enable **MultiExec** | A warning lists keyboard recipients. Click it to stop mirroring. This control operates independently of the command bar. |
+| Close the current tab | Return to the previous terminal if it is still open. |
+
+**Try it in local shells.** With MultiExec off, open two tabs and check the first. Click the second and choose **Selected tabs**. Enter `echo hello` in the command bar. Only the first shell should print the message. Switch to it to clear **New**.
+
+### Terminal controls
+
 - **Views:** tabs, grid (**Ctrl+Shift+G**), split vertical, split horizontal.
 
 - **Command bar** (bottom): type a command and press Enter to send it to the *active*, *selected* (ticked) or *all* tabs. Up/Down recall history.
   Start with `#` to have DVSynq Brain write the command for you (it is placed in the bar, never run automatically).
 
-- **MultiExec** (**Ctrl+Shift+M**): keystrokes are mirrored into every ticked tab (MobaXterm style).
+- **MultiExec** (**Ctrl+Shift+M**): typing reaches the current terminal and all checked connected terminals. **With nothing checked, it reaches every connected terminal.**
 
 - **Keyword highlighting:** errors red, warnings yellow, success green, IPs cyan (rules editable in Settings).
 

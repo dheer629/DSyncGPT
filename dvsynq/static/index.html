@@ -28,7 +28,7 @@
     <button class="icon" data-view="split-v" title="Split vertical">&#9707;</button>
     <button class="icon" data-view="split-h" title="Split horizontal">&#9636;&#xFE0E;</button>
   </div>
-  <button class="btn toggle" id="btn-multiexec" title="MultiExec: type into all selected tabs (Ctrl+Shift+M)">&#8649;<span class="lbl"> MultiExec</span></button>
+  <button class="btn toggle" id="btn-multiexec" title="MultiExec · Current plus checked terminals, or all connected if none checked (Ctrl+Shift+M)">&#8649;<span class="lbl"> MultiExec</span></button>
   <div class="tb-group">
     <button class="btn" id="btn-import" data-keeplbl="1" title="Import / restore: DVSynq configuration, PuTTY, SuperPuTTY, MobaXterm, SecureCRT, ssh_config (Ctrl+Shift+I)">&#8615;<span class="lbl"> Import</span></button>
     <button class="btn" id="btn-export" data-keeplbl="1" title="Export configuration: sessions, folders, vault, tunnels, snippets, macros, layouts, settings (Ctrl+Shift+X)">&#8613;<span class="lbl"> Export</span></button>
@@ -56,7 +56,11 @@
   <div class="dsplit vsp" data-dock="left" title="Drag to resize · double-click: default size"></div>
 
   <section id="center">
-    <div id="tabbar"></div>
+    <div id="session-strip" hidden>
+      <div id="tabbar" role="group" aria-label="Open terminals"></div>
+      <button id="tab-finder" class="btn" title="Find a tab (Ctrl+Shift+Space)" aria-keyshortcuts="Control+Shift+Space"></button>
+    </div>
+    <button id="broadcast-stop" hidden title="Turn off MultiExec"></button>
     <div id="typebar" class="typebar" role="group" aria-label="All terminal formatting" hidden></div>
     <div id="hotbar" role="toolbar" aria-label="Hot buttons"></div>
     <div id="terms" class="view-tabs">
@@ -95,7 +99,7 @@
         <option value="active">Active tab</option><option value="selected">Selected tabs</option><option value="all">All tabs</option>
       </select>
       <input id="cmd-input" placeholder="Command bar - Enter sends to target.  Start with # to ask AI for a command." spellcheck="false">
-      <span id="cmd-tabdot" class="cmd-tabdot" title="Target"></span>
+      <span id="cmd-tabdot" role="status" class="cmd-tabdot" title="Target"></span>
       <label class="chk"><input type="checkbox" id="cmd-enter" checked> &#8629;</label>
       <button class="btn" type="submit">Send</button>
     </form>

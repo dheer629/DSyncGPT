@@ -77,6 +77,7 @@ const MENUS = {
   window: () => [
     ...[["tabs", "Tabs"], ["grid", "Grid   Ctrl+Shift+G"], ["split-v", "Split vertical"], ["split-h", "Split horizontal"]].map(([v, l]) => [(S.view === v ? "◉ " : "○ ") + l, () => setView(v)]),
     "-",
+    ["Find a tab…   Ctrl+Shift+Space", findTerminal],
     ["Next tab   Ctrl+Tab", () => cycleTab(1)], ["Previous tab   Ctrl+Shift+Tab", () => cycleTab(-1)],
     ["Close all tabs", () => { if (S.order.length && confirm(`Close all ${S.order.length} tabs?`)) [...S.order].forEach(id => closeTab(id)); }],
     ...(S.order.length ? ["-"] : []),
@@ -116,7 +117,7 @@ const MENUS = {
     ["Regex tester…", () => regexDlg()],
     "-",
     [ck(S.multiTab) + "Multi-tab command mode   Ctrl+Shift+B", () => setMultiTab(!S.multiTab)],
-    [ck(S.multiexec) + "MultiExec (type into all tabs)   Ctrl+Shift+M", () => setMultiExec(!S.multiexec)],
+    [ck(S.multiexec) + "MultiExec (mirror keystrokes)   Ctrl+Shift+M", () => setMultiExec(!S.multiexec)],
     "-",
     ["New tunnel…", () => editTunnel({})],
     ["Network tools…", () => networkDlg()],

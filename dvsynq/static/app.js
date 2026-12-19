@@ -194,6 +194,9 @@ function ensureTab(info) {
     term.onBell(() => ringBell(t));
     term.onTitleChange(title => { if ((t.info.view || {}).remote_title && title) tabAction(t.id, "rename", { title }); });
     wrap.addEventListener("mousedown", () => activate(info.id));
+    wrap.addEventListener("focusin", e => {
+      if (S.active !== info.id && e.target.closest(".xterm") && wrap.offsetWidth) activate(info.id);
+    });
     wrap.addEventListener("contextmenu", e => { e.preventDefault(); termMenu(e, t); });
     $("[data-a=max]", wrap).onclick = () => { setView("tabs"); activate(info.id); };
     new ResizeObserver(() => fitTab(t)).observe($(".tx", wrap));
@@ -267,19 +270,26 @@ function removeTab(id) {
   const t = S.tabs.get(id); if (!t) return;
   if (S.active === id && !$("#modal-root .overlay")) SearchUI.close(false);
   t.term.dispose(); t.wrap.remove(); S.tabs.delete(id); S.order = S.order.filter(x => x !== id); clearTimeout(S._liveT); S._liveT = setTimeout(renderSessions, 150);
-  if (S.active === id) activate(S.order[S.order.length - 1] || null);
+  if (S.active === id) {
+    const next = S.tabs.has(S.prevActive) ? S.prevActive : S.order.at(-1);
+    S.prevActive = null;
+    activate(next);
+  }
   if (S.sftp.tab === id) { S.sftp.tab = null; renderSftp(); }
   renderTabbar(); renderStatus(); updateEmpty(); layoutView();
 }
 function markActivity(id) {            // background tab got new output: a small marker until you look at it
-  const el = $(`#tabbar .tab[data-tid="${id}"]`); if (el) el.classList.add("activity");
+  const el = $(`#tabbar .tab[data-tid="${id}"]`); const visible = currentInView();
+  if (el) el.classList.add("activity");
+  updateTabCount();
+  if (visible) revealCurrent();
 }
 function activate(id) {
   if (!id || !S.tabs.has(id)) { S.active = null; document.title = "DVSynq AI"; renderTabbar(); layoutView(); renderStatus(); sendUI(); return; }
   const prev = S.active;
   if (prev !== id && !$("#modal-root .overlay")) SearchUI.close(false);
   S.active = id;
-  if (prev && prev !== id) S.prevActive = prev;
+  if (prev && prev !== id && S.tabs.has(prev)) S.prevActive = prev;
   const t = S.tabs.get(id);
   t.activity = false;
   renderTabbar(); layoutView(); renderStatus(); sendUI();
@@ -287,28 +297,55 @@ function activate(id) {
   $("#terms").style.setProperty("--atc", t.info.color || "var(--acc)");
   $$("#sess-tree .item.current").forEach(x => x.classList.remove("current"));
   if (t.info.session_id) { const it = $(`#sess-tree .item[data-sid="${t.info.session_id}"]`); if (it) it.classList.add("current"); }
-  setTimeout(() => { fitTab(t); t.term.focus(); }, 0);
+  setTimeout(() => { if (S.active === id && !$("#modal-root .overlay")) { fitTab(t); t.term.focus(); } }, 0);
   if (panelVisible("sftp") && t.info.supports_sftp && S.sftp.tab !== id) { S.sftp.tab = id; S.sftp.path = "."; renderSftp(); }
 }
 function renderTabbar() {
-  const bar = $("#tabbar"); bar.innerHTML = "";
+  const bar = $("#tabbar"), scroll = bar.scrollLeft, visible = currentInView();
+  const focused = document.activeElement?.closest("#tabbar .tab");
+  const part = focused && (document.activeElement.matches("input") ? "input" : document.activeElement.matches(".x") ? ".x" : ".t-title");
+  bar.replaceChildren();
+  $("#session-strip").hidden = !S.order.length;
+  updateTabCount();
   for (const id of S.order) {
     const t = S.tabs.get(id), i = t.info;
     const el = document.createElement("div");
     el.className = "tab" + (id === S.active ? " active" : "") + (i.color ? " coloured" : "") + (t.sel ? " sel" : "") + (t.activity && id !== S.active ? " activity" : "");
     el.dataset.tid = id;
     if (i.color) el.style.setProperty("--tc", i.color); else el.style.removeProperty("--tc");
-    el.title = `${i.protocol} ${i.username ? i.username + "@" : ""}${i.host || ""}  [${i.status}${i.reason ? ": " + i.reason : ""}]`;
-    const n = S.order.indexOf(id) + 1;
-    el.innerHTML = `${i.color ? `<span class="cbar"></span>` : ""}${n <= 9 ? `<span class="tn" title="Alt+${n}">${n}</span>` : ""}<input type="checkbox" title="Select for Multi-tab / MultiExec" ${t.sel ? "checked" : ""}>
-      <span class="dot ${i.status}"></span><span class="t-title">${esc(i.title)}</span>${i.recording ? '<span class="rec">●REC</span>' : ""}<span class="x" title="Close">✕</span>`;
+    el.title = `${i.title} · ${i.protocol} ${i.username ? i.username + "@" : ""}${i.host || ""}  [${i.status}${i.reason ? ": " + i.reason : ""}]`;
+    const n = bar.childElementCount + 1;
+    const current = id === S.active;
+    const state = i.status === "connected" ? "" : (i.status || "opening").replaceAll("_", " ");
+    el.innerHTML = `${i.color ? `<span class="cbar"></span>` : ""}<span class="tn" title="${n <= 9 ? 'Alt+' + n : 'Tab ' + n}">${n}</span><input type="checkbox" aria-label="Select ${esc(i.title)} for multiple targets" title="Select for Multi-tab / MultiExec" ${t.sel ? "checked" : ""}>
+      <span class="dot ${i.status}"></span><button class="t-title" aria-current="${current}" aria-label="${esc(i.title)} · ${esc(i.status)}">${esc(i.title)}</button>
+      ${current ? '<b class="current-tag">Current</b>' : '<b class="unread-tag">New</b>'}
+      ${state ? `<b class="tab-state">${esc(state)}</b>` : ""}${i.recording ? '<span class="rec">●REC</span>' : ""}<button class="x" title="Close" aria-label="Close ${esc(i.title)}">✕</button>`;
     el.onclick = e => { if (e.target.type === "checkbox") { t.sel = e.target.checked; sendUI(); renderTabbar(); renderMultibar(); return; } if (e.target.classList.contains("x")) return closeTab(id); activate(id); };
     el.oncontextmenu = e => { e.preventDefault(); tabMenu(e, t); };
     el.ondblclick = () => renameTab(t);
     el.onauxclick = e => { if (e.button === 1) closeTab(id); };
     bar.append(el);
+    if (focused?.dataset.tid === id) el.querySelector(part).focus({preventScroll:true});
+  }
+  bar.scrollLeft = scroll;
+  if ((visible && !focused) || bar.dataset.current !== S.active) {
+    bar.dataset.current = S.active || "";
+    revealCurrent();
   }
 }
+function currentInView() {
+  const r = $("#tabbar .active")?.getBoundingClientRect(), b = $("#tabbar").getBoundingClientRect();
+  return r && r.left >= b.left - 1 && r.right <= b.right + 1;
+}
+function revealCurrent() {
+  const bar = $("#tabbar"), el = $(".tab.active", bar);
+  if (!el) return;
+  const r = el.getBoundingClientRect(), b = bar.getBoundingClientRect();
+  if (r.left < b.left || r.width > b.width) bar.scrollLeft += r.left - b.left;
+  else if (r.right > b.right) bar.scrollLeft += r.right - b.right;
+}
+new ResizeObserver(revealCurrent).observe($("#tabbar"));
 const selectedTabs = () => S.order.filter(id => S.tabs.get(id).sel);
 function multiTargets(origin) {
   const sel = selectedTabs();
@@ -331,13 +368,16 @@ function layoutView() {
   } else if (S.view.startsWith("split")) {
     terms.style.gridTemplateColumns = ""; terms.style.gridTemplateRows = "";
     const other = (S.prevActive && S.tabs.has(S.prevActive) && S.prevActive !== S.active) ? S.prevActive : S.order.find(x => x !== S.active);
+    // Keep both panes stationary when switching focus within the same pair.
+    if (!S.splitPair?.includes(S.active) || !S.splitPair.includes(other)) S.splitPair = [S.active, other];
     for (const t of S.tabs.values()) {
       const shown = t.id === S.active || t.id === other;
       t.wrap.classList.toggle("shown", shown); t.wrap.style.display = shown ? "" : "none";
-      t.wrap.style.order = t.id === S.active ? 0 : 1;
+      t.wrap.style.order = t.id === S.splitPair[0] ? 0 : 1;
     }
   } else { terms.style.gridTemplateColumns = ""; terms.style.gridTemplateRows = ""; }
-  if (S.view !== "split-v" && S.view !== "split-h") for (const t of S.tabs.values()) { t.wrap.style.display = ""; t.wrap.classList.remove("shown"); }
+  if (!S.view.startsWith("split")) S.splitPair = null;
+  if (S.view !== "split-v" && S.view !== "split-h") for (const t of S.tabs.values()) { t.wrap.style.order = ""; t.wrap.style.display = ""; t.wrap.classList.remove("shown"); }
   requestAnimationFrame(() => S.tabs.forEach(fitTab));
 }
 const closeTab = guard(async id => {
@@ -923,7 +963,7 @@ const globalShortcutsExtra = {};   // filled by tools.js
 function globalShortcut(e) {
   const k = e.code === "Digit0" ? "0" : e.key.toLowerCase();
   const map = {
-    p: palette, t: () => $("#qc-target").focus(), n: () => editSession({}), w: () => S.active && closeTab(S.active),
+    " ": findTerminal, p: palette, t: () => $("#qc-target").focus(), n: () => editSession({}), w: () => S.active && closeTab(S.active),
     d: () => S.active && tabAction(S.active, "duplicate"), f: () => S.active && findBox(S.tabs.get(S.active)),
     m: () => setMultiExec(!S.multiexec), a: () => togglePanel("agent"), s: () => togglePanel("sftp"), g: () => setView(S.view === "grid" ? "tabs" : "grid"),
     e: explainSelection, z: toggleFocus, ")": resetLayout, "0": resetLayout, b: () => setMultiTab(!S.multiTab),
@@ -954,6 +994,8 @@ $("#cmdbar").onsubmit = guard(async e => {
   if (!v.trim()) return;
   if (v.startsWith("#") && S.multiTab) { inp.value = ""; return multiAsk(v.slice(1).trim()); }
   if (v.startsWith("#")) { return nl2cmd(v.slice(1).trim()); }
+  if (!targets(S.multiTab ? "selected" : $("#cmd-target").value).length)
+    return toast("Choose a connected target first. Your command is still in the bar.", "warn");
   S.cmdHist.push(v); S.cmdIdx = S.cmdHist.length;
   if (S.multiTab) { inp.value = ""; return multiSend(v); }
   sendText(v + ($("#cmd-enter").checked ? "\r" : ""), $("#cmd-target").value, "cmdbar");
@@ -964,9 +1006,8 @@ $("#cmd-input").onkeydown = e => {
   if (e.key === "ArrowDown" && S.cmdHist.length) { S.cmdIdx = Math.min(S.cmdHist.length, S.cmdIdx + 1); e.target.value = S.cmdHist[S.cmdIdx] || ""; e.preventDefault(); }
 };
 function targets(mode) {
-  if (mode === "all") return S.order.filter(id => S.tabs.get(id).info.status === "connected");
-  if (mode === "selected") { const s = selectedTabs(); if (!s.length) toast("No tabs ticked - sending to active tab", "warn"); return s.length ? s : [S.active].filter(Boolean); }
-  return [S.active].filter(Boolean);
+  const ids = mode === "all" ? S.order : mode === "selected" ? selectedTabs() : [S.active];
+  return ids.filter(id => S.tabs.get(id)?.info.status === "connected");
 }
 function sendText(text, mode = "active", hist = "") {
   const ids = targets(mode);
@@ -2045,6 +2086,7 @@ function palette() {
     { label: "Keyboard shortcuts", k: "Ctrl+/", fn: shortcutGuide },
     { label: "Find…", k: "Ctrl+F", fn: () => SearchUI.open(false, S.tabs.get(S.active)) },
     { label: "Replace in copy…", k: "Ctrl+H", fn: () => SearchUI.open(true, S.tabs.get(S.active)) },
+    { label: "Switch terminal…", k: "tabs Ctrl+Shift+Space", fn: findTerminal },
     { label: "Find in all tabs…", k: "search Ctrl+Shift+H", fn: () => globalShortcutsExtra.h() },
     { label: "Filter lines (grep output)…", k: "tool Ctrl+Shift+L", fn: () => filterDlg() },
     { label: "Compare tabs (diff)…", k: "tool Ctrl+Shift+K", fn: () => compareDlg() },

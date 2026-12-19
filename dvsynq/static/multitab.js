@@ -45,12 +45,28 @@ function renderMultibar() {
     ? (S.multiMode === "collect" ? `Collect: Enter runs on ${sel.length} tab(s) in parallel, results side by side.  # = ask Brain to do it on these tabs`
       : `Type: Enter types into ${sel.length} tab(s).  # = ask Brain to run and compare on these tabs`)
     : "Command bar - Enter sends to target.  Start with # to ask AI for a command.";
+  renderDestinations();
+}
+function renderDestinations() {
+  const mode = $("#cmd-target");
+  mode.hidden = S.multiTab;
+  const ids = targets(S.multiTab ? "selected" : mode.value);
+  const names = list => list.map(id => S.tabs.get(id).info.title).join(", ");
   const dot = $("#cmd-tabdot");
-  if (dot) {
-    const ids = S.multiTab ? sel : [S.active].filter(Boolean);
-    dot.innerHTML = ids.slice(0, 8).map(id => `<i style="background:${esc(S.tabs.get(id)?.info.color || "var(--mut)")}" title="${esc(S.tabs.get(id)?.info.title || "")}"></i>`).join("") + (ids.length > 8 ? `<b>+${ids.length - 8}</b>` : "");
+  dot.textContent = ids.length === 1 ? names(ids) : ids.length ? ids.length + " targets" : "No target";
+  dot.title = names(ids) || "Select a connected terminal";
+  dot.classList.toggle("many", ids.length > 1);
+  dot.classList.toggle("none", !ids.length);
+  const stop = $("#broadcast-stop");
+  stop.hidden = !S.multiexec;
+  if (S.multiexec) {
+    const live = multiTargets(S.active);
+    stop.textContent = "Turn off MultiExec · Keyboard → " + live.length + "   ·   " + names(live);
+    stop.title = "Stop typing into multiple terminals — " + names(live);
   }
 }
+$("#cmd-target").onchange = renderDestinations;
+$("#broadcast-stop").onclick = () => setMultiExec(false);
 $("#btn-multitab").onclick = () => setMultiTab(!S.multiTab);
 $("#mt-mode").addEventListener("click", e => { const b = e.target.closest("[data-m]"); if (b) setMultiMode(b.dataset.m); });
 $("#mt-chips").addEventListener("click", e => {
@@ -148,3 +164,52 @@ function colourPicker(t) {
 
 Object.assign(PANEL_HOOKS, { multirun: () => MR && showMultirun(MR) });
 setMultiTab(false);
+
+// Keep the open-tab index independent of saved sessions and terminal contents.
+function updateTabCount() {
+  const unread = S.order.filter(id => S.tabs.get(id).activity).length;
+  $("#tab-finder").textContent = "Tabs " + S.order.length + (unread ? " · " + unread + " new" : "") + " ▾";
+  $("#tab-finder").classList.toggle("unread", !!unread);
+  $("#tab-results")?.dispatchEvent(new Event("refresh"));
+}
+$("#tab-finder").onclick = findTerminal;
+function findTerminal() {
+  if ($("#modal-root .overlay")) return;
+  const prior = document.activeElement;
+  const dlg = modal("Switch terminal", `
+    <input id="tab-query" aria-label="Find a terminal" placeholder="Search name, host, protocol, status, selected or new" autocomplete="off">
+    <div id="tab-results" aria-label="Open terminals"></div>`, [], {onclose: () => prior?.focus()});
+  const input = $("#tab-query"), list = $("#tab-results");
+  function draw() {
+    const focus = document.activeElement.closest("#tab-results button")?.dataset.id;
+    const q = input.value.toLowerCase().trim().split(/\s+/);
+    list.replaceChildren();
+    S.order.forEach((id, index) => {
+      const t = S.tabs.get(id), i = t.info;
+      const tags = [id === S.active && "Current", t.sel && "Selected", t.activity && "New", i.recording && "Recording"].filter(Boolean);
+      const detail = [i.protocol, i.username, i.host, i.status, ...tags].filter(Boolean).join(" · ");
+      const haystack = [index+1, i.title, detail].join(" ").toLowerCase();
+      if (!q.every(word => haystack.includes(word))) return;
+      const b = document.createElement("button");
+      b.dataset.id = id;
+      b.setAttribute("aria-current", String(id === S.active));
+      b.innerHTML = '<strong>' + (index+1) + ' ' + esc(i.title) + '</strong><small>' + esc(detail) + '</small>';
+      b.onclick = () => { if (S.tabs.has(id)) { dlg.close(); activate(id); revealCurrent(); } };
+      list.append(b);
+      if (id === focus) b.focus({preventScroll:true});
+    });
+    if (!list.childElementCount) list.textContent = "No matching terminals";
+    if (focus && !list.contains(document.activeElement)) input.focus();
+  }
+  input.oninput = draw;
+  list.addEventListener("refresh", draw);
+  dlg.el.addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target === input) { e.preventDefault(); list.querySelector("button")?.click(); }
+    if (!["ArrowDown","ArrowUp"].includes(e.key)) return;
+    e.preventDefault();
+    const rows = [input, ...list.querySelectorAll("button")];
+    rows[(rows.indexOf(e.target) + (e.key === "ArrowDown" ? 1 : -1) + rows.length) % rows.length].focus();
+  });
+  draw();
+  input.focus();
+}

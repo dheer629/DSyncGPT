@@ -20,6 +20,12 @@
 
 > **Release status** · Downloads above are the unsigned 1.1.29 build. The main branch contains the 1.1.30 candidate. Review [Windows release qualification](docs/PRODUCTION.md) before enterprise deployment.
 
+### Preview the 1.1.30 workspace
+
+[![Three local terminals with Billing in focus and new output on Gateway](docs/images/terminal-focus.png)](docs/images/terminal-focus.png)
+
+**Billing** is the current terminal. **Gateway** has new output and is the only checked command recipient. Press **Ctrl+Shift+Space** to find a terminal by name, host or status. [How tab selection works](docs/USER_GUIDE.md#4-work-with-terminal-tabs)
+
 ## Start with one terminal
 
 1. **Install or unzip.** From the [Windows release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.29), download Setup or the portable ZIP and `SHA256SUMS.txt`. Compare the file hash with its entry before running Setup or extracting the ZIP. [Installation and upgrade instructions](docs/USER_GUIDE.md#1-install-and-upgrade)
