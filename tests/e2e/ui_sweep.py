@@ -317,9 +317,24 @@ async def run(out: Path):
             other = next(i for i in ids if i != W.t2)
             await W.js(f"activate('{W.t2}')")
             await pg.wait_for_timeout(300)
-            st = await W.js("""(() => { const a=document.querySelector('.tab.active'), o=document.querySelector('.tab:not(.active)');
-                return {aw:getComputedStyle(a.querySelector('.t-title')).fontWeight, ao:+getComputedStyle(a).opacity, oo:+getComputedStyle(o).opacity, title:document.title}; })()""")
-            S(r, "active tab is bold and fully opaque, other tabs dimmed", int(st["aw"]) >= 700 and st["ao"] == 1 and st["oo"] < 0.9, st)
+            st = await W.js(r"""(() => {
+                const a = document.querySelector('.tab.active'), o = document.querySelector('.tab:not(.active)');
+                const label = a.querySelector('.t-title'), style = getComputedStyle(a);
+                function luminance(css) {
+                    const rgb = css.match(/[0-9.]+/g).slice(0, 3).map(n => n / 255)
+                        .map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+                    return .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+                }
+                const fg = luminance(getComputedStyle(label).color), bg = luminance(style.backgroundColor);
+                return {contrast:(Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05),
+                        bold:+getComputedStyle(label).fontWeight >= 700,
+                        distinct:style.backgroundColor !== getComputedStyle(o).backgroundColor,
+                        opaque:+style.opacity === 1 && +getComputedStyle(o).opacity === 1,
+                        marked:label.getAttribute("aria-current") === "true" && a.querySelector(".current-tag")?.innerText.toLowerCase() === "current",
+                        title:document.title};
+            })()""")
+            S(r, "current tab has a distinct surface, explicit label and 7:1 text contrast",
+              st["contrast"] >= 7 and all(st[k] for k in ("bold", "distinct", "opaque", "marked")), st)
             S(r, "window title names the session you are in", st["title"].endswith("DVSynq AI") and len(st["title"]) > len("DVSynq AI") + 3, st["title"])
             await W.js(f"wsSend({{t:'in', tab:'{other}', d:'echo bg-activity\\r'}})")
             await pg.wait_for_timeout(900)
