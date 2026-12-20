@@ -155,6 +155,8 @@ class ScriptRunner:
         (self.dir / _safe(name)).unlink(missing_ok=True)
 
     def start(self, name: str | None = None, code: str | None = None, timeout: float = 600, review: bool = False) -> str:
+        if self.app.store.inventory.managed:
+            raise ValueError("Local Python automation is disabled in a managed workspace.")
         if code is None:
             code = self.read(name or "")
         run_id = "r" + uuid.uuid4().hex[:6]

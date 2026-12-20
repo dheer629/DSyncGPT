@@ -369,7 +369,9 @@ def normalize_ai_settings(ai: dict) -> None:
 # ---------------------------------------------------------------- main store
 class Store:
     def __init__(self, root: Path | None = None):
+        from .site_guard import Inventory
         self.root = Path(root) if root else data_dir()
+        self.inventory = Inventory(self.root)
         for sub in ("", "logs", "downloads", "agent", "documents", "scripts", "kb"):
             (self.root / sub).mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()

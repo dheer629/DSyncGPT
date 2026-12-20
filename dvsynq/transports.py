@@ -98,8 +98,13 @@ class _TofuPolicy:
             pass
 
 
-def _ssh_client(store: Store):
+def _ssh_client(store: Store, target=None):
     import paramiko
+    if target:
+        from .site_guard import PinnedKey
+        client = paramiko.SSHClient()
+        client.set_missing_host_key_policy(PinnedKey(target))
+        return client
     kh = store.root / "known_hosts"
     kh.touch(exist_ok=True)
     c = paramiko.SSHClient()
@@ -262,6 +267,8 @@ def finish_password_auth(client, session: dict, store: Store, username: str, pas
 def open_ssh_client(session: dict, store: Store, password: str | None, depth: int = 0):
     """Return a connected paramiko.SSHClient (honours jump_session recursively)."""
     import paramiko
+    inventory = getattr(store, "inventory", None)
+    target = inventory.resolve(session) if inventory else None
     if depth > 4:
         raise TransportError("jump host chain too deep")
     sock = None
@@ -291,7 +298,7 @@ def open_ssh_client(session: dict, store: Store, password: str | None, depth: in
         sock = proxy_socket(session["proxy"], session["host"], int(session["port"] or 22), session.get("username") or "")
 
     session = store.resolve_credentials(session)
-    client = _ssh_client(store)
+    client = _ssh_client(store, target) if target else _ssh_client(store)
     auth = session.get("auth", "auto")
     pw = password or store.session_password(session["id"]) or session.get("_identity_pw")
     key_file = os.path.expandvars(os.path.expanduser(session.get("key_file") or "")) or None
@@ -309,6 +316,9 @@ def open_ssh_client(session: dict, store: Store, password: str | None, depth: in
         raise TransportError("username is required for SSH")
     try:
         client.connect(**kw)
+    except ValueError:
+        client.close()
+        raise
     except paramiko.BadHostKeyException as e:
         raise TransportError(
             f"HOST KEY MISMATCH for {session['host']} - possible MITM. "
@@ -414,7 +424,12 @@ class SSHTransport(Transport):
     def connect(self) -> None:
         self._sftp = None
         self._sftp_lock = threading.Lock()
+        inventory = getattr(self.store, "inventory", None)
+        self.target = inventory.resolve(self.session) if inventory else None
         pre = getattr(self, "preauth", None)
+        if pre and self.target and (getattr(pre[0], "verified_pin", None) not in self.target.pins or pre[1] != self.target.user):
+            pre[0].close()
+            raise TransportError("SSH identity changed during login")
         if pre is not None and self.password:
             try:
                 self.client = finish_password_auth(pre[0], self.session, self.store, pre[1], self.password)
@@ -425,6 +440,14 @@ class SSHTransport(Transport):
                     raise
         else:
             self.client = open_ssh_client(self.session, self.store, self.password)
+        if self.target:
+            self.verified_pin = getattr(self.client, "verified_pin", None)
+            if self.verified_pin not in self.target.pins:
+                self.client.close()
+                raise TransportError("SSH identity not verified")
+            self.supports_sftp = False
+            self.client.get_transport().set_keepalive(20)
+            return  # managed sessions never allocate an interactive shell
         if self.session.get("id"):
             LIVE_CLIENTS[self.session["id"]] = self.client      # other sessions may use this one as their jump host
         tr = self.client.get_transport()
@@ -472,6 +495,10 @@ class SSHTransport(Transport):
         pump(channel, sock)
 
     def _reader(self) -> None:
+        if getattr(self, "target", None):
+            while not self.closed and self.client.get_transport() and self.client.get_transport().is_active():
+                time.sleep(0.25)
+            return
         while True:
             data = self.chan.recv(65536)
             if not data:
@@ -482,6 +509,8 @@ class SSHTransport(Transport):
 
     def write(self, data: bytes) -> None:
         if not self.closed:
+            if getattr(self, "target", None):
+                raise TransportError("Managed session requires review")
             self.chan.sendall(data)
 
     def resize(self, cols: int, rows: int) -> None:
@@ -493,13 +522,28 @@ class SSHTransport(Transport):
 
     def exec(self, command: str, timeout: float = 60, max_bytes: int = 4_000_000,
              stdin: bytes | None = None) -> tuple[int | None, bytes, bytes, bool]:
-        """Run a command on a separate channel. Returns (exit, stdout, stderr, timed_out)."""
+        if getattr(self, "target", None):
+            raise TransportError("Use the managed command bar")
+        return self._execute(command, timeout, max_bytes, stdin)
+
+    def checked_exec(self, command, timeout, verify):
+        if not self.target:
+            raise TransportError("Managed SSH required")
+        return self._execute(command, timeout, 64000, None, verify)
+
+    def _execute(self, command, timeout, max_bytes, stdin, verify=None):
         tr = self.client.get_transport()
         if not tr or not tr.is_active():
             raise TransportError("SSH transport is not active")
         ch = tr.open_session(timeout=15)
         ch.settimeout(0.5)
-        ch.exec_command(command)
+        try:
+            if verify:
+                verify()
+            ch.exec_command(command)
+        except Exception:
+            ch.close()
+            raise
         if stdin:
             ch.sendall(stdin)
             ch.shutdown_write()
@@ -533,6 +577,8 @@ class SSHTransport(Transport):
         return code, bytes(out), bytes(err), timed_out
 
     def sftp(self):
+        if getattr(self, "target", None):
+            raise TransportError("File operations disabled in managed sessions")
         with self._sftp_lock:
             if self._sftp is None or self._sftp.sock.closed:
                 self._sftp = self.client.open_sftp()

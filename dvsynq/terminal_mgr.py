@@ -96,6 +96,7 @@ VIEW_KEYS = ("font_family", "font_size", "cols", "rows", "scrollback", "cursor_s
 class Tab:
     def __init__(self, mgr: "TabManager", session: dict, title: str | None = None):
         self.mgr = mgr
+        self.target = mgr.store.inventory.resolve(session) if hasattr(mgr, "store") and hasattr(mgr.store, "inventory") else None
         self.id = "t" + uuid.uuid4().hex[:8]
         self.session = dict(session)
         self.title = title or session.get("window_title") or session.get("name") or session.get("host") or "tab"
@@ -140,6 +141,8 @@ class Tab:
         t = self.transport
         return {
             "id": self.id, "title": self.title, "status": self.status, "reason": self.reason,
+            "target": self.target.public() if self.target else None,
+            "verified_pin": getattr(t, "verified_pin", None) if self.status == "connected" else None,
             "session_id": self.session.get("id"), "session_name": self.session.get("name"),
             "protocol": self.session.get("protocol"), "host": self.session.get("host"),
             "username": self.session.get("username"), "color": self.color,
@@ -311,6 +314,8 @@ class TabManager:
     # --------------------------------------------------------------- open
     async def open(self, session: dict, password: str | None = None, cols: int = 120, rows: int = 32,
                    title: str | None = None, reuse: Tab | None = None) -> Tab:
+        if getattr(self.store, "inventory", None) and self.store.inventory.managed:
+            self.store.inventory.resolve(session)
         proto = session.get("protocol", "ssh")
         if proto not in TRANSPORTS:
             raise TransportError(f"protocol '{proto}' cannot be opened in a tab (use launch_external)")
@@ -678,7 +683,7 @@ class TabManager:
             loop.call_soon_threadsafe(tab.ingest, b)
 
         def on_close(reason: str) -> None:
-            loop.call_soon_threadsafe(self._on_closed, tab, reason)
+            loop.call_soon_threadsafe(lambda: self._on_closed(tab, reason) if tab.transport is tr else None)
 
         tr = cls(tab.session, self.store, on_data, on_close, password=password, cols=tab.cols, rows=tab.rows)
         pre = getattr(tab, "preauth", None)
@@ -687,7 +692,12 @@ class TabManager:
         tab.connection_id = uuid.uuid4().hex
         tab.transport = tr
         try:
+            if tab.target and self.store.inventory.resolve(tab.session) != tab.target:
+                raise ValueError("Site changed. Open a new tab.")
             await loop.run_in_executor(None, tr.connect)
+            if tab.transport is not tr or tab.user_closed:
+                tr.close()
+                return "closed"
             tab.preauth = None
         except NeedPassword as e:
             if getattr(e, "client", None) is not None:
@@ -715,6 +725,9 @@ class TabManager:
             self.start_log(tab)
         tr.start_reader()
         self._status(tab, "connected")
+        if tab.target:
+            tab.ingest(f"[{tab.target.environment} / {tab.target.site}] SSH verified. Use the command bar for reviewed execution.\r\n".encode())
+            return "connected"
         if tab.session.get("protocol") == "ssh" and tab.session.get("tunnels"):
             await self._start_session_tunnels(tab, tr)
         asyncio.ensure_future(self._post_login(tab))
@@ -860,6 +873,8 @@ class TabManager:
             if tab.status in ("closed", "error") and data in ("\r", "\n") and not tab.user_closed and tab.session.get("protocol", "ssh") == "ssh":
                 asyncio.ensure_future(self.reconnect(tab))        # PuTTY "press Enter to reconnect"
             return
+        if tab.target:
+            raise ValueError("Managed input locked. Use the command bar.")
         raw = data.encode(tab.session.get("encoding") or "utf-8", "replace")
         tab.bytes_out += len(raw)
         if tab.recording is not None:
@@ -895,6 +910,8 @@ class TabManager:
         tr = tab.transport
         if not tr or tab.status != "connected":
             raise TransportError(f"tab {tab.id} is not connected ({tab.status})")
+        if tab.target:
+            raise ValueError("Managed commands require a reviewed plan.")
         if tr.supports_exec and not visible:
             t0 = time.time()
             code, out, err, to = await self.loop.run_in_executor(None, lambda: tr.exec(command, timeout))

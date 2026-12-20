@@ -705,3 +705,15 @@ html.ui-minimal .tree .item .proto.ssh{display:none}
 #rca-share,#rca-report{border-top:1px solid var(--bd);padding:12px 0}
 #rca-status:empty{display:none}
 @media(max-width:740px){.rca-columns{grid-template-columns:1fr}}
+
+#site-guard:not([hidden]){display:flex;align-items:center;gap:8px;padding:4px 10px;flex:none;flex-wrap:wrap;border-bottom:1px solid var(--bd);font-size:12px}
+#site-label{flex:1;overflow-wrap:anywhere}
+#site-guard.managed{background:#342502;color:#ffefbd;border-left:4px solid #ffce57;font-weight:700}
+.site-review pre,.site-review code{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.site-review pre{max-height:24vh;overflow:auto}
+.site-hosts{padding-left:24px}
+.site-hosts li{padding:8px 0;border-top:1px solid var(--bd);overflow-wrap:anywhere}
+.site-hosts [data-outcome]{font-weight:700;margin-left:8px}
+.site-review summary{cursor:pointer;padding:5px 0}
+.site-review [data-progress]{font-weight:600}
+.site-review [hidden],#site-guard [hidden]{display:none!important}

@@ -60,6 +60,9 @@
       <div id="tabbar" role="group" aria-label="Open terminals"></div>
       <button id="tab-finder" class="btn" title="Find a tab (Ctrl+Shift+Space)" aria-keyshortcuts="Control+Shift+Space"></button>
     </div>
+    <div id="site-guard" hidden><span id="site-label" role="status"></span>
+      <button type="button" class="btn small" id="site-command">Command bar</button>
+      <button type="button" class="btn small danger" id="site-stop">Stop pending</button></div>
     <button id="broadcast-stop" hidden title="Turn off MultiExec"></button>
     <div id="typebar" class="typebar" role="group" aria-label="All terminal formatting" hidden></div>
     <div id="hotbar" role="toolbar" aria-label="Hot buttons"></div>
@@ -311,6 +314,7 @@
 <script src="/static/reading.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/diagnosis.js"></script>
+<script src="/static/site-guard.js"></script>
 <script src="/static/modules.js"></script>
 <script src="/static/multitab.js"></script>
 <script src="/static/xfer.js"></script>

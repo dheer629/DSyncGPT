@@ -49,7 +49,9 @@ class App:
     # ------------------------------------------------------------------ lifecycle
     async def startup(self, _app=None) -> None:
         self.loop = asyncio.get_running_loop()
+        from .site_guard import Controller
         self.tabs = TabManager(self.store, self.loop, self.emit)
+        self.guard = Controller(self.tabs)
         self.tunnels = TunnelManager(self.store)
         self.scripts = ScriptRunner(self)
         self.kb = KnowledgeBase(self.store.root)
@@ -67,7 +69,7 @@ class App:
 
     async def _autostart_later(self) -> None:
         await asyncio.sleep(3)
-        if any(t.get("autostart") for t in self.store.tunnels):
+        if not self.store.inventory.managed and any(t.get("autostart") for t in self.store.tunnels):
             await self.loop.run_in_executor(None, self.tunnels.autostart)
             self.emit({"t": "tunnels", "data": self.tunnels.list()})
 
@@ -395,6 +397,8 @@ class App:
     def launch_external(self, target: str, session=None) -> str:
         s = session if isinstance(session, dict) else (self.store.find_session(session) if session else None)
         st = self.store.settings
+        if self.store.inventory.managed and target != "explorer":
+            raise ValueError("External clients disabled in managed workspaces.")
         if target == "explorer":
             where = {"downloads": "downloads", "logs": "logs", "documents": "documents"}.get(str(session), "")
             p = self.store.root / where
@@ -470,6 +474,7 @@ footer{{text-align:center;opacity:.6;font-size:11px;padding:16px}}</style></head
             "scripts": self.scripts.list(), "kb": self.kb.list_docs(), "documents": self.documents(),
             "serial_ports": list_serial_ports(), "providers": PROVIDERS, "data_dir": str(self.store.root),
             "is_windows": IS_WINDOWS, "brand": brand.info(__version__), "history": self.history.stats(),
+            "managed": self.store.inventory.managed, "policy_error": self.store.inventory.error,
             "config_error": self.store.config_error,
         }
 
@@ -1003,6 +1008,8 @@ def build_app(core: App) -> web.Application:
         return J({"ok": True})
 
     async def tunnel_action(req):
+        if core.store.inventory.managed:
+            raise ValueError("Tunnels disabled in managed mode")
         tid, a = req.match_info["id"], req.match_info["action"]
         spec = next((t for t in core.store.tunnels if t["id"] == tid), None)
         if not spec:
@@ -1401,9 +1408,27 @@ def build_app(core: App) -> web.Application:
                     await ws.send_json({"t": "input_rejected", "msg": str(exc)})
         finally:
             core.clients.discard(ws)
+            if core.store.inventory.managed:
+                core.guard.stop()
         return ws
 
     # ---- DVSynq Kube / Pulse / Memory history / brand
+    async def guarded(req):
+        if not core.store.inventory.managed:
+            raise ValueError("Managed inventory required")
+        b = await body(req)
+        action = req.match_info["action"]
+        if action == "prepare":
+            return J(core.guard.prepare(b))
+        if action == "step":
+            return J(await core.guard.step(b))
+        if action == "stop":
+            core.guard.stop()
+            return J({"ok": True})
+        raise ValueError("Unknown managed operation")
+
+    r.add_post("/api/guard/{action}", guarded)
+
     async def kube_post(req):
         b = await body(req)
         tid = req.match_info["tid"]
@@ -1452,6 +1477,8 @@ def build_app(core: App) -> web.Application:
         return J({"ok": True, "files": n})
 
     async def transfer_post(req):
+        if core.store.inventory.managed:
+            raise ValueError("Transfers disabled in managed mode")
         b = await body(req)
         res = await core.transfer(b.get("tab", ""), b.get("direction", ""), b.get("items") or [], b.get("dest", ""),
                                   b.get("via", "auto"), bool(b.get("overwrite")))

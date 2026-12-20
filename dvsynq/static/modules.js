@@ -127,6 +127,7 @@ $("#kube-acts").addEventListener("click", guard(async e => {
   if (change && (!body.context || !body.namespace))
     return toast("Specify both context and namespace before staging a Kubernetes change.", "warn");
   if (body.action === "scale") { const n = prompt(`Replicas for deployment ${body.deploy || "?"}`, "1"); if (n === null) return; body.replicas = +n; }
+  if (S.state.managed) return siteReview(route, "", body);
   if (change) {
     const resource = body.action === "delete_pod" ? body.pod : body.deploy;
     const detail = body.action === "scale" ? " → " + body.replicas : "";

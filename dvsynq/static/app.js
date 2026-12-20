@@ -191,6 +191,10 @@ function ensureTab(info) {
     t = { id: info.id, info, term, fit, search, wrap, cols: 0, rows: 0 };
     S.tabs.set(info.id, t); S.order.push(info.id);
     term.onData(d => {
+      if (t.info.target && t.info.status === "connected") {
+        if (S.active === info.id) toast("Managed host. Use the command bar to review commands.", "warn");
+        return;
+      }
       const tv = t.info.view || {};
       if (tv.backspace === "ctrl-h") d = d.replace(/\x7f/g, "\b");
       if (tv.local_echo === "on" && !S.multiexec) term.write(d.replace(/\r/g, "\r\n"));
@@ -299,6 +303,7 @@ function markActivity(id) {            // background tab got new output: a small
 }
 function activate(id) {
   if (id !== S.active) {
+    if (typeof pendingSitePlan !== "undefined" && pendingSitePlan) stopSitePlan().catch(e=>toast(e.message,"error"));
     routeEpoch++;
     if (S.multiexec) setMultiExec(false);
   }
@@ -395,6 +400,10 @@ function reviewRoute(r, action) {
   return confirm([action + " — " + names.length + " terminals", ...names].join("\n"));
 }
 function sendRoute(r, d, hist) {
+  if (S.state?.managed) {
+    toast("Raw input blocked. Review commands in the managed command bar.", "warn");
+    return false;
+  }
   if (!routeValid(r)) {
     toast("Sending stopped. A terminal changed. Check prior output before retrying.", "error");
     return false;
@@ -444,6 +453,7 @@ const closeTab = guard(async id => {
 const tabAction = guard(async (id, action, extra = {}) => post(`/api/tabs/${id}/action`, { action, ...extra }));
 function renameTab(t) { const n = prompt("Tab title", t.info.title); if (n) tabAction(t.id, "rename", { title: n }); }
 function renderStatus() {
+  if (typeof renderSiteGuard === "function") renderSiteGuard();
   syncTypography();
   if (typeof renderMultibar === "function") renderMultibar();
   const t = S.active && S.tabs.get(S.active);
@@ -1046,6 +1056,7 @@ document.addEventListener("keydown", e => {
 function cycleTab(d) { if (!S.order.length) return; const i = S.order.indexOf(S.active); activate(S.order[(i + d + S.order.length) % S.order.length]); }
 const changeFont = d => adjustTypography(d > 0 ? "plus" : "minus");
 function setMultiExec(on) {
+  if (on && S.state?.managed) return toast("Use reviewed sequential groups in the command bar.", "warn");
   if (on) {
     const ids = selectedTabs();
     if (ids.length < 2 || !ids.includes(S.active)) {
@@ -1077,6 +1088,15 @@ $("#cmdbar").onsubmit = guard(async e => {
   e.preventDefault();
   const inp = $("#cmd-input"), v = inp.value;
   if (!v.trim()) return;
+  if (S.state.managed) {
+    const mode = S.multiTab ? "selected" : $("#cmd-target").value;
+    const ids = mode === "selected" ? selectedTabs() : mode === "all" ? S.order : [S.active];
+    if (S.draftDestination && S.draftDestination !== draftDestination()) {
+      S.draftDestination = draftDestination();
+      return toast("Destination changed. Verify the target and submit again for review.", "warn");
+    }
+    return siteReview(captureRoute(ids), v);
+  }
   if (v.startsWith("#") && S.multiTab) { inp.value = ""; return multiAsk(v.slice(1).trim()); }
   if (v.startsWith("#")) { return nl2cmd(v.slice(1).trim()); }
   if (!targets(S.multiTab ? "selected" : $("#cmd-target").value).length)
