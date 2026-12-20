@@ -14,6 +14,14 @@ function renderSiteGuard() {
   $("#site-label").title = info?.verified_pin || "";
   if (managed) {
     $("#cmdbar button[type=submit]").textContent = "Review";
+    $("#mt-mode").style.display = "none";
+    $("#multibar .mb-title").textContent = "Sequential review";
+    $("#kube-ns").placeholder = "enrolled namespace (required)";
+    $("#kube-ctx").placeholder = "enrolled context (required)";
+    for (const b of $$("#kube-acts [data-ka]")) {
+      b.disabled = !["pods","deploy","svc","pvc","logs","describe","events","rollout_restart","scale"].includes(b.dataset.ka);
+      b.title = b.disabled ? "Unavailable in managed mode" : "Review and execute via verified SSH";
+    }
     $("#cmd-enter").closest("label").hidden = true;
   }
 }
@@ -44,10 +52,12 @@ async function siteReview(route, command, kube=null) {
   const rows = p.targets.map((x,i)=>`<li><strong>${esc(x.environment)} · ${esc(x.site)}</strong> · ${esc(x.user)}@${esc(x.host)}:${x.port} · ${esc(x.tab)}
     <span data-outcome>${i ? "Waiting" : "Canary"}</span><details><summary>SSH identity and output</summary><code>${esc(x.pin)}</code><pre></pre></details></li>`).join("");
   const m = modal("Review managed execution", `<p><b>${esc(p.risk)}</b> · ${p.targets.length} target(s) · approval expires in 60 seconds</p>
+    <p>Approval executes this command immediately on the indicated group. Stop cancels pending hosts only.</p>
     <pre class="site-cmd">${esc(p.command)}</pre>
     ${p.checks.length ? "<details><summary>Cluster checks before dispatch</summary><pre>"+esc(p.checks.join("\n"))+"</pre></details>" : ""}
     <ol class="site-hosts">${rows}</ol>
     ${p.phrase ? `<p>Service availability may change. Approval applies only to the next group.</p><label>Type <strong>${esc(p.phrase)}</strong> to authorise <input data-phrase autocomplete="off" spellcheck="false"></label>` : ""}
+    <label>Stop if output lacks <input data-expected maxlength="128" placeholder="optional literal text" autocomplete="off"></label>
     <label data-group hidden>Next group size (sequential) <select data-count>${[1,2,3,4,5].map(n=>"<option>"+n+"</option>").join("")}</select></label>
     <p role="status" aria-live="polite" data-progress>Verify the destination before dispatch.</p>`, [
       ["Stop pending", "danger", async()=>{if(!finished) await stopSitePlan();return true;}],
@@ -60,7 +70,7 @@ async function siteReview(route, command, kube=null) {
         if(field)field.value="";
         note.textContent="Checking identity and running the reviewed group…";
         let r;
-        try { r=await post("/api/guard/step",{id:p.id,index,count,phrase}); }
+        try { r=await post("/api/guard/step",{id:p.id,index,count,phrase,expected:$("[data-expected]",m.el).value}); }
         catch(e) { finished=true; note.textContent=e.message+" Check prior results before retrying."; finish();return false; }
         for(const x of r.results){
           const item=$$(".site-hosts li",m.el)[index++];

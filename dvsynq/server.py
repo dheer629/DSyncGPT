@@ -212,6 +212,8 @@ class App:
     async def transfer(self, tab_id: str, direction: str, items: list[str], dest: str, via: str = "auto",
                        overwrite: bool = False) -> dict:
         """WinSCP-style copy between this PC and a tab's host (files and folders, recursive), SFTP or SCP."""
+        if self.store.inventory.managed:
+            raise ValueError("File operations are disabled in a managed workspace.")
         if direction not in ("upload", "download"):
             raise ValueError("direction must be upload or download")
         t = self.tabs.get(tab_id)
@@ -250,7 +252,9 @@ class App:
             info = tab.info()
             row = {"id": tab.id, "title": tab.title, "host": tab.session.get("host") or "", "protocol": info.get("protocol"),
                    "status": tab.status, "latency_ms": getattr(tab, "latency_ms", None)}
-            if probe and tab.status == "connected" and tab.transport and tab.transport.supports_exec:
+            if tab.target:
+                row.update({"level": "warn", "issues": ["Managed host. Automated probes disabled."]})
+            elif probe and tab.status == "connected" and tab.transport and tab.transport.supports_exec:
                 try:
                     r = await self.tabs.exec(tab, pulsemod.PROBE, 25)
                     row.update(pulsemod.parse(r.get("stdout", "")))
@@ -793,6 +797,8 @@ def build_app(core: App) -> web.Application:
         t = core.tabs.get(req.match_info["tid"])
         if not t or not t.transport or t.status != "connected" or getattr(t.transport, "protocol", "") != "ssh":
             raise ValueError("Transfer needs a connected SSH tab")
+        if t.target:
+            raise ValueError("File operations are disabled on managed hosts.")
         via = req.query.get("via", "auto")
         if via == "scp" or (via == "auto" and getattr(t, "no_sftp", False)):
             return t, None

@@ -98,7 +98,8 @@ class Inventory:
         require(s.get("protocol", "ssh") == "ssh", "Managed workspaces only allow enrolled SSH connections.")
         t = self.entries.get((s["host"].lower(), int(s.get("port") or 22), s.get("username")))
         require(t, "Host, port or user is not enrolled in site-policy.json.")
-        require(not any(s.get(k) for k in ("jump_session", "tunnels", "startup_commands", "logon_actions")),
+        require((s.get("proxy") or {}).get("type") in (None, "", "none")
+                and not any(s.get(k) for k in ("jump_session", "jump", "connect_first", "tunnels", "startup_commands", "logon_actions")),
                 "Use a direct managed connection without tunnels or login automation.")
         return t
 
@@ -120,7 +121,7 @@ class PinnedKey:
 def plan(t, command, action):
     """Only construct commands from exact templates. Never infer safety from a prefix."""
     if action is None:
-        if command in READ:
+        if isinstance(command, str) and command in READ:
             return command, False, []
         match = re.fullmatch(SERVICE, command or "")
         require(match and match[2] in t.services, "Blocked. Use an approved diagnostic or enrolled service operation.")
@@ -185,9 +186,11 @@ class Controller:
         now = self.clock()
         self.plans = {k: v for k, v in self.plans.items() if now < v["expires"]}
         require(len(self.plans) < 64, "Too many pending reviews.")
+        hosts = {(t.target.host, t.target.port) for t in tabs}
+        require(not any(hosts & p["hosts"] for p in self.plans.values()), "A host already has a pending review. Finish or stop it first.")
         key = secrets.token_urlsafe(24)
         phrase = f"{tabs[0].target.environment} {tabs[0].target.site}" if write else ""
-        self.plans[key] = dict(ids=list(ids), conns=dict(conns), actions=actions, expires=now + 60,
+        self.plans[key] = dict(hosts=hosts, ids=list(ids), conns=dict(conns), actions=actions, expires=now + 60,
                                phrase=phrase, index=0, running=False, transports=[t.transport for t in tabs])
         return dict(id=key, command=cmd, phrase=phrase, targets=[dict(t.target.public(), tab=t.id,
                     pin=t.transport.verified_pin) for t in tabs], risk="Service change" if write else "Read only",
@@ -200,6 +203,8 @@ class Controller:
         index = p["index"]
         count = b.get("count", 1)
         require(type(count) is int and 1 <= count <= 5 and (index or count == 1), "Run one canary first.")
+        expected = b.get("expected", "")
+        require(isinstance(expected, str) and len(expected) <= 128, "Invalid output condition.")
         p["running"] = True
         rows = []
         done = True
@@ -215,10 +220,11 @@ class Controller:
 
                 t = verify()
                 tr = p["transports"][i]
-                require(t.id not in self.busy, "Host already processing a request.")
+                endpoint = (t.target.host, t.target.port)
+                require(endpoint not in self.busy, "Host already processing a request.")
                 if write:
                     require(b.get("phrase") == p["phrase"], "Environment and site confirmation required.")
-                self.busy.add(t.id)
+                self.busy.add(endpoint)
                 try:
                     async def execute(line, mutating=False):
                         def before_dispatch():
@@ -237,7 +243,10 @@ class Controller:
                     if write:
                         self.locks[t.id] = (t.connection_id, self.clock() + 30)
                     code, out, err, timeout = await execute(cmd, write)
-                    failed = code != 0 or timeout or self.plans.get(key) is not p
+                    mismatch = bool(expected) and expected.encode() not in out
+                    if mismatch:
+                        err = b"Expected output missing. Stopping rollout.\n" + err
+                    failed = code != 0 or timeout or mismatch or self.plans.get(key) is not p
                     rows.append(dict(id=t.id, host=t.target.host, title=t.title, exit_code=code,
                                      stdout=out[:64000].decode(errors="replace"), stderr=err[:8000].decode(errors="replace"),
                                      timed_out=timeout, error=failed))
@@ -246,7 +255,7 @@ class Controller:
                         break
                 finally:
                     self.locks.pop(t.id, None)
-                    self.busy.discard(t.id)
+                    self.busy.discard(endpoint)
             done = rows[-1]["error"] or p["index"] == len(p["ids"])
             return dict(results=rows, done=done, index=p["index"], command=cmd)
         except Exception as exc:

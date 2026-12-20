@@ -600,6 +600,8 @@ class TabManager:
     async def apply_settings(self, tab: Tab, new: dict) -> dict:
         """PuTTY 'Change Settings' on an open tab: new forwards start now, removed ones stop; the rest applies
         to the next connection (or at once for display settings, which the window handles)."""
+        if tab.target and self.store.inventory.resolve(new) != tab.target:
+            raise ValueError("Close this managed tab before changing the target.")
         def key(t):
             return (str(t.get("type", "L")).upper()[:1], str(t.get("listen_host") or ""), int(t.get("listen_port") or 0),
                     str(t.get("dest_host") or ""), int(t.get("dest_port") or 0))

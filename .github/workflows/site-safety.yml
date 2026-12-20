@@ -19,6 +19,15 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt playwright
       - run: python -m playwright install --with-deps chromium
       - run: python -m pytest -v tests/test_site_guard.py tests/test_all.py::test_http_api_and_ws
+      - name: Disposable OpenSSH and Kubernetes integration
+        env:
+          DVSYNQ_KIND_FIXTURE: "1"
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q openssh-server netcat-openbsd
+          sudo bash tests/e2e/setup_sshd.sh
+          sudo bash tests/e2e/setup_kind.sh
+          PYTHONPATH=. python tests/e2e/managed_kind.py
   regression:
     runs-on: windows-latest
     timeout-minutes: 18

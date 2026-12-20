@@ -287,6 +287,8 @@ def cmd_sftp(a) -> int:
     h = Headless(a.data_dir)
     try:
         tab = h.run(h.open(a.session, quiet=True))
+        if tab.target:
+            raise ValueError("File operations are disabled on managed hosts.")
         tr = tab.transport
         use_scp = a.scp or a.cmd_name == "scp"
         sf = None

@@ -573,6 +573,10 @@ class Agent:
 
     async def _call_tool(self, call: dict, masker) -> Any:
         name, args = call["name"], dict(call.get("arguments") or {})
+        if self.app.store.inventory.managed and name not in {
+                "list_tabs", "read_terminal", "search_tabs", "compare_tabs", "text_transform", "kb_search",
+                "kb_read", "command_history", "list_sessions", "session_logs", "list_attachments", "read_attachment"}:
+            return {"error": "Managed workspace. Use the command bar or Kube panel for reviewed actions."}
         tool = self.tools.get(name)
         cid = f'{call["id"]}-{uuid.uuid4().hex[:6]}'  # providers may reuse ids across steps
         if not tool:

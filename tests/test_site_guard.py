@@ -138,6 +138,21 @@ class Routing(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.a.transport.sent[-2], self.a.transport.sent[-1] + " --dry-run=server")
         self.assertEqual(self.a.transport.sent[-1], "kubectl --context alpha -n demo scale deployment web --replicas=2")
 
+    async def test_duplicate_plan_and_unexpected_output(self):
+        b = self.prepare()
+        with self.assertRaises(ValueError):
+            self.prepare()
+        result = await self.guard.step(dict(b, expected="not-present"))
+        self.assertTrue(result["done"] and result["results"][0]["error"])
+        self.assertFalse(self.b.transport.sent)
+
+    async def test_unenrolled_or_ambiguous_endpoint(self):
+        inv = self.guard.tabs.store.inventory
+        for changes in [dict(host="unknown"), dict(username="other"), dict(port=2222), dict(protocol="local"),
+                        dict(proxy={"type":"cmd"}), dict(startup_commands="date")]:
+            with self.assertRaises(ValueError):
+                inv.resolve({**dict(host="a", username="tester"), **changes})
+
     async def test_missing_inventory_or_invalid_pin(self):
         key = SimpleNamespace(asbytes=lambda: b"other")
         with self.assertRaises(ValueError):
