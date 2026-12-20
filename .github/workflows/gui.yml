@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  POWERSHELL_TELEMETRY_OPTOUT: "1"
+  AZURE_CORE_COLLECT_TELEMETRY: "no"
 permissions:
   contents: read
 jobs:

@@ -882,6 +882,33 @@ def test_http_api_and_ws(sshd, store, tmp_path):
                 m = await ws.receive_json(timeout=10)
                 if m["t"] == "out":
                     seen += m["d"]
+            assert "WS_IN" in seen.split("echo WS_IN")[-1]
+
+            # The last destination reconnects. Even the first, still-valid recipient
+            # must receive no bytes from the old batch over either API.
+            first = core.tabs.tabs[tab["id"]]
+            second = await core.open_session(s["id"])
+            pair = [first, second]
+            route = {"tabs": [t.id for t in pair],
+                     "connections": {t.id: t.connection_id for t in pair}}
+            await core.tabs.reconnect(second)
+            assert second.connection_id != route["connections"][second.id]
+            before = [t.bytes_out for t in pair]
+            await ws.send_json(dict(route, t="in", d="echo OLD_BATCH\r"))
+            for _ in range(100):
+                message = await ws.receive_json(timeout=5)
+                if message["t"] == "input_rejected":
+                    break
+            assert message["t"] == "input_rejected"
+            rejected = await cl.post("/api/multirun", json=dict(route, command="echo OLD_BATCH", confirmed=True))
+            assert rejected.status == 400 and "connection changed" in (await rejected.json())["error"]
+            assert before == [t.bytes_out for t in pair]
+            route["connections"][second.id] = second.connection_id
+            fresh = await cl.post("/api/multirun", json=dict(route, command="echo NEW_BATCH", confirmed=True))
+            assert fresh.status == 200
+            results = (await fresh.json())["results"]
+            assert {r["id"]: r["stdout"].strip() for r in results} == {t.id: "NEW_BATCH" for t in pair}
+            core.tabs.close(second)
             # sftp
             (tmp_path / "f.txt").write_text("hello sftp")
             r = await cl.get(f"/api/sftp/{tab['id']}/list", params={"path": str(tmp_path)})

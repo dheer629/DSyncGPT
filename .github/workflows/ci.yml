@@ -4,6 +4,10 @@ on:
     branches: [main]
     tags: ["v*"]
   workflow_dispatch:
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  POWERSHELL_TELEMETRY_OPTOUT: "1"
+  AZURE_CORE_COLLECT_TELEMETRY: "no"
 permissions:
   contents: read
 jobs:
@@ -201,5 +205,6 @@ jobs:
                   checks = [c for step in steps for c in step['checks']]
                   assert steps and checks and all(s['status']=='PASS' for s in steps)
                   assert all(c['ok'] for c in checks) and not data.get('page_errors')
+                  print(f"Verified {suite} scenarios={len(steps)} checks={len(checks)} page_errors=0")
                   print(f"- {suite} passed {len(steps)} scenarios and {len(checks)} checks", file=summary)
           PY
