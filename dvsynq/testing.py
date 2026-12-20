@@ -51,13 +51,21 @@ class _Server(paramiko.ServerInterface):
         port = srv.getsockname()[1]
 
         def acc():
-            while True:
-                try:
-                    c, addr = srv.accept()
-                except OSError:
-                    return
-                ch = self.transport.open_forwarded_tcpip_channel(addr, (address, port))
-                _bridge(ch, c)
+            with srv:
+                srv.settimeout(0.25)
+                while self.transport.is_active():
+                    try:
+                        c, addr = srv.accept()
+                    except socket.timeout:
+                        continue
+                    except OSError:
+                        return
+                    try:
+                        ch = self.transport.open_forwarded_tcpip_channel(addr, (address, port))
+                    except (EOFError, OSError, paramiko.SSHException):
+                        c.close()
+                        return
+                    _bridge(ch, c)
         threading.Thread(target=acc, daemon=True).start()
         return port
 
@@ -83,29 +91,10 @@ class _Server(paramiko.ServerInterface):
 
 
 def _bridge(ch, sock):
-    def a():
-        try:
-            while True:
-                d = sock.recv(32768)
-                if not d:
-                    break
-                ch.sendall(d)
-        except Exception:
-            pass
-        ch.close()
-
-    def b():
-        try:
-            while True:
-                d = ch.recv(32768)
-                if not d:
-                    break
-                sock.sendall(d)
-        except Exception:
-            pass
-        sock.close()
-    threading.Thread(target=a, daemon=True).start()
-    threading.Thread(target=b, daemon=True).start()
+    # The peer may finish writing while it is still waiting for the response.
+    # Closing a socket during the other thread's recv can reset it on Windows.
+    from .transports import pump
+    pump(ch, sock)
 
 
 def mini_sh(cmdline: str) -> tuple[bytes, bytes, int]:

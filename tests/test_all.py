@@ -511,10 +511,19 @@ def test_tunnels_L_D_R(sshd, store):
         await asyncio.sleep(0.3)
 
         def rtest():
-            c = socket.create_connection(("127.0.0.1", rport), timeout=5)
-            c.sendall(b"R")
-            return c.recv(20)
-        assert await loop.run_in_executor(None, rtest) == b"ECHO:R"
+            for i in range(5):
+                payload = f"R{i}".encode()
+                expected = b"ECHO:" + payload
+                with socket.create_connection(("127.0.0.1", rport), timeout=5) as c:
+                    c.sendall(payload)
+                    reply = bytearray()
+                    while len(reply) < len(expected):
+                        chunk = c.recv(20)
+                        assert chunk, f"reverse stream {i} ended early"
+                        reply.extend(chunk)
+                    assert reply == expected
+
+        await loop.run_in_executor(None, rtest)
         core.tunnels.stop_all()
         await core.shutdown()
     run(go())
