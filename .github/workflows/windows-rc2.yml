@@ -1,0 +1,84 @@
+name: Windows 1.1.30 RC2 safety checks
+on:
+  push:
+    branches: ['release/dvsynq-1.1.30-rc2']
+    paths: ['.github/workflows/windows-rc2.yml']
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  POWERSHELL_TELEMETRY_OPTOUT: "1"
+  AZURE_CORE_COLLECT_TELEMETRY: "no"
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 23e3c66d9f9449ab35fcd644d3779a6b923f7957
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+      - name: Lint
+        run: python -m pyflakes dvsynq tests tools/provider_probe.py tools/session_probe.py
+      - name: Unit + integration tests
+        run: python -m pytest -q -rs tests
+      - name: Build exe
+        run: pyinstaller --noconfirm DVSynq.spec
+      - name: Smoke test exe
+        shell: cmd
+        run: |
+          dist\DVSynq\DVSynq.exe --smoke
+          type "%TEMP%\dvsynq_selftest.txt"
+      - name: CLI smoke on Windows (dvsynq version / sessions / config through the installer's dvsynq.cmd, piped output)
+        shell: cmd
+        run: |
+          copy installer\dvsynq.cmd dist\DVSynq\dvsynq.cmd
+          call dist\DVSynq\dvsynq.cmd version > cli_version.txt
+          type cli_version.txt
+          findstr /C:"DVSynq AI" cli_version.txt || exit /b 1
+          call dist\DVSynq\dvsynq.cmd --data-dir "%TEMP%\dvs_cli" sessions --json > cli_sessions.txt
+          type cli_sessions.txt
+          findstr /L /C:"[]" cli_sessions.txt || exit /b 1
+          call dist\DVSynq\dvsynq.cmd --data-dir "%TEMP%\dvs_cli" config --path > cli_config.txt
+          type cli_config.txt
+          findstr /C:"dvsynq.yaml" cli_config.txt || exit /b 1
+          call dist\DVSynq\dvsynq.cmd --data-dir "%TEMP%\dvs_cli" connect NOPE > cli_connect.txt
+          if not errorlevel 2 exit /b 1
+          type cli_connect.txt
+          del dist\DVSynq\dvsynq.cmd
+      - name: Installer (Inno Setup)
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\DVSynq.iss
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory pkg | Out-Null
+          Copy-Item dist\DVSynq pkg\DVSynq -Recurse
+          Copy-Item installer\dvsynq.cmd, Smoke_Test.bat, DVSynq_Debug.bat, README.md, CHANGELOG.md pkg\DVSynq\
+          $ver = python -c "import dvsynq;print(dvsynq.__version__)"
+          Compress-Archive pkg\DVSynq "dist\DVSynq-Windows-$ver.zip"
+          if (Test-Path "docs/releases/DVSynq-User-Guide-$ver.pdf") {
+            Copy-Item "docs/releases/DVSynq-User-Guide-$ver.*" dist/
+          }
+          if ($ver -ne '1.1.30') { throw 'Wrong application version' }
+          New-Item -ItemType Directory candidate | Out-Null
+          Copy-Item dist/DVSynq-Setup-1.1.30.exe, dist/DVSynq-Windows-1.1.30.zip candidate/
+          Copy-Item docs/USER_GUIDE.md candidate/
+          'RC2. Unsigned test build only. Source 23e3c66d9f9449ab35fcd644d3779a6b923f7957' | Set-Content candidate/BUILD.txt -Encoding ascii
+          Get-ChildItem candidate -File | Get-FileHash -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
+            Set-Content candidate/SHA256SUMS.txt -Encoding ascii
+      - name: Retain unsigned test packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: DVSynq-1.1.30-RC2-unsigned-test
+          path: candidate/
+          retention-days: 7
+          if-no-files-found: error
