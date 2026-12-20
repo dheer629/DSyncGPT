@@ -319,7 +319,7 @@ The screenshot uses three local lab shells. **Current** marks Billing. **New** m
 - **Command bar** (bottom): type a command and press Enter to send it to the *active*, *selected* (ticked) or *all* tabs. Up/Down recall history.
   Start with `#` to have DVSynq Brain write the command for you (it is placed in the bar, never run automatically).
 
-- **MultiExec in the 1.1.30 candidate** requires the current terminal and at least one other connected terminal to be checked. Press **Ctrl+Shift+M**, verify each host and tab ID, then confirm. Changing the selection, leaving that group, losing a recipient or reloading stops mirroring. Reconfirm before using it again.
+- **MultiExec in the 1.1.30 candidate** requires the current terminal and at least one other connected terminal to be checked. Press **Ctrl+Shift+M**, verify each host and tab ID, then confirm. In the updated candidate, changing the active tab (even within the group), changing the selection, losing a recipient or reloading stops mirroring. Review the destination before pasting mirrored input or text containing a line break. A trailing newline can execute a command. Reconfirm before using it again.
 - **Older builds** can mirror to every connected tab when nothing is checked. Turn MultiExec off before switching sites or entering credentials.
 
 - **Keyword highlighting:** errors red, warnings yellow, success green, IPs cyan (rules editable in Settings).
@@ -399,7 +399,7 @@ the same file on four sites the differences stand out. *Differences only* hides 
 
 **Check the scope before pressing Enter.** The 1.1.30 candidate asks you to review the recipients for Selected, All, Type and Collect. Direct typing in the current shell still runs immediately. If a command bar draft moves to a different active destination, review the new target or cancel.
 
-Snippets keep the original terminal connections across all lines. Switching focus does not redirect a snippet. A reconnect cancels remaining input for the stale connection. **Inspect every terminal before retrying.** Lines already sent cannot be undone and a group command can finish on some terminals before a connection fails.
+Snippets keep the original terminal connections across all lines. Switching tabs or reconnecting a target cancels the remaining lines. **Inspect every terminal before retrying.** Lines already sent cannot be undone and a group command can finish on some terminals before a connection fails.
 
 > **Try it**
 > Select two lab SSH tabs. Choose Collect and run `hostname`. Check for two separate results. Switch to Type and run `pwd` in the live shells. Return the target to the active tab afterwards.
@@ -771,7 +771,11 @@ Repeat with an authorized hostname. Record the returned addresses and which mach
 ## 8. Kubernetes health checks
 
 Open **Kube**. It runs on the **active tab** - any host where `kubectl` works (your director host, a jump host with OIDC kubeconfig, WSL).
-Fill **context** (optional) and **namespace** (empty = all namespaces), then click an action. The literal command is shown above the output and
+In the updated 1.1.30 candidate, switching terminals or reconnecting clears the Kube form and results. Use **Contexts** to check the host’s configured clusters. For list queries, an empty context uses the host default and an empty namespace can include all namespaces.
+
+**Before a change**, turn off MultiExec. Enter an explicit context and namespace, then select the resource. Check the host, tab ID, context, namespace and resource in the confirmation. Cancel if any item differs from the work order. The application cannot verify which physical site a context name represents. Verify the terminal prompt and the staged command before pressing Enter. Use Ctrl+C to discard it in a standard shell.
+
+Choose an action in the panel. The literal command is shown above the output and
 saved to the command history, ready to copy into a runbook.
 
 | Read-only actions (run on the SSH exec channel, nothing is typed into your terminal) |
@@ -1214,7 +1218,7 @@ A highlighted passage helps locate evidence. If the text describes a different r
 ### Reuse previous commands
 
 **Memory → Command history** lists every command DVSynq ran or sent for you, with source (*cmdbar, flow, agent, kube, transfer, cli*), session, host
-and exit code. Search, filter by source, show each command once (*unique*), click to put it in the command bar, ▶ to run it on the active tab, 📋 to copy.
+and exit code. Search, filter by source, show each command once (*unique*), click to put it in the command bar, ▶ to review the receiving terminal before running it, 📋 to copy.
 Brain can search it too ("what did I run on DELTA9 last time?"), and so can `dvsynq history`.
 
 > **Try it**
