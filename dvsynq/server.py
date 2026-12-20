@@ -171,7 +171,8 @@ class App:
         """Multi-tab command mode (Collect): run one command on many tabs in parallel on the exec channel and return
         every result side by side. Dangerous commands need confirmed=True (the UI shows the impact first)."""
         from .ai.policy import classify, impact
-        tabs = [t for t in (self.tabs.get(x) for x in tab_ids) if t]
+        route = {i: self.tabs.tabs[i].connection_id for i in tab_ids if i in self.tabs.tabs}
+        tabs = self.tabs.resolve_route(tab_ids, route)
         risk = classify(command)
         if risk == "dangerous" and not confirmed:
             return {"needs_confirm": True, "risk": risk, "impact": impact(command), "command": command,
@@ -181,6 +182,7 @@ class App:
             t0 = time.time()
             row = {"id": t.id, "title": t.title, "host": t.session.get("host") or "", "color": t.color}
             try:
+                self.tabs.resolve_route(tab_ids, route)
                 r = await self.tabs.exec(t, command, timeout, visible=source == "agent")
                 row.update(exit_code=r.get("exit_code"), stdout=r.get("stdout", "")[-200000:], stderr=r.get("stderr", "")[-20000:],
                            timed_out=r.get("timed_out"), via=r.get("via"))
@@ -724,6 +726,7 @@ def build_app(core: App) -> web.Application:
             res = core.tabs.stop_recording(t, b.get("name") or f"macro-{time.strftime('%H%M%S')}")
             core.emit({"t": "macros", "data": [{"name": k, "steps": len(v["steps"])} for k, v in core.store.macros.items()]})
         elif a == "play_macro":
+            core.tabs.resolve_route([req.match_info["tid"]], {t.id: b.get("connection")})
             res = {"steps": await core.tabs.play_macro(t, b["name"])}
         elif a == "check_tunnels":
             res = await core.tabs.check_tunnels(t)
@@ -1381,7 +1384,12 @@ def build_app(core: App) -> web.Application:
                     m = json.loads(msg.data)
                 except json.JSONDecodeError:
                     continue
-                await handle_ws(m)
+                try:
+                    await handle_ws(m)
+                except ValueError as exc:
+                    if m.get("t") != "in":
+                        raise
+                    await ws.send_json({"t": "input_rejected", "msg": str(exc)})
         finally:
             core.clients.discard(ws)
         return ws
@@ -1397,6 +1405,7 @@ def build_app(core: App) -> web.Application:
 
     async def multirun_post(req):
         b = await body(req)
+        core.tabs.resolve_route(b.get("tabs"), b.get("connections"))
         return J(await core.multirun(b.get("tabs") or [], b.get("command", ""), float(b.get("timeout") or 120),
                                      "multirun", bool(b.get("confirmed"))))
 
@@ -1495,12 +1504,19 @@ def build_app(core: App) -> web.Application:
     async def handle_ws(m: dict):
         t = m.get("t")
         if t == "in":
-            for tid in m.get("tabs") or [m.get("tab")]:
-                tab = core.tabs.get(tid)
-                if tab:
-                    core.tabs.write(tab, m.get("d", ""))
-                    if m.get("hist"):
-                        core.remember(m.get("d", "").rstrip("\r\n"), m.get("hist") if isinstance(m.get("hist"), str) else "cmdbar", tab)
+            if "tabs" in m:
+                recipients = core.tabs.resolve_route(m["tabs"], m.get("connections"))
+            else:
+                # Single interactive input also carries inline login and reconnect keys.
+                tab = core.tabs.tabs.get(m.get("tab"))
+                if not tab or ("connection" in m and m["connection"] != tab.connection_id):
+                    raise ValueError("Terminal changed. Input cancelled.")
+                recipients = [tab]
+            for tab in recipients:
+                core.tabs.write(tab, m.get("d", ""))
+                if m.get("hist"):
+                    source = m["hist"] if isinstance(m["hist"], str) else "cmdbar"
+                    core.remember(m.get("d", "").rstrip("\r\n"), source, tab)
         elif t == "resize":
             tab = core.tabs.get(m.get("tab"))
             if tab:

@@ -260,7 +260,12 @@ class TestSSHServer:
             ch.send_exit_status(code)
             ch.close()
         elif kind == "shell":
-            _run_shell(ch)
+            try:
+                _run_shell(ch)
+            except (EOFError, OSError):
+                # A reconnect can close the channel before the greeting is written.
+                if not ch.closed and ch.get_transport().is_active():
+                    raise
 
     def close(self):
         self._stopping.set()

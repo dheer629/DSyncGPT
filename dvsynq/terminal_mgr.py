@@ -103,6 +103,7 @@ class Tab:
         self.reason = ""
         self.transport: Transport | None = None
         self.created = time.time()
+        self.connection_id = uuid.uuid4().hex
         self.connected_at = 0.0
         self.bytes_in = 0
         self.bytes_out = 0
@@ -142,7 +143,7 @@ class Tab:
             "session_id": self.session.get("id"), "session_name": self.session.get("name"),
             "protocol": self.session.get("protocol"), "host": self.session.get("host"),
             "username": self.session.get("username"), "color": self.color,
-            "connected_at": self.connected_at, "bytes_in": self.bytes_in, "bytes_out": self.bytes_out,
+            "connection_id": self.connection_id, "connected_at": self.connected_at, "bytes_in": self.bytes_in, "bytes_out": self.bytes_out,
             "supports_sftp": bool(t and t.supports_sftp and self.status == "connected"),
             "supports_exec": bool(t and self.status == "connected"),
             "recording": self.recording is not None, "latency_ms": self.latency_ms,
@@ -287,6 +288,21 @@ class TabManager:
         except ValueError:
             pass
         return None
+
+    def resolve_route(self, ids, connections):
+        """Resolve every exact tab and transport before sending any batch input."""
+        if (not isinstance(ids, list) or not ids or not all(isinstance(i, str) for i in ids)
+                or len(set(ids)) != len(ids) or not isinstance(connections, dict)
+                or set(connections) != set(ids)):
+            raise ValueError("Invalid recipient list. Select connected terminals again.")
+        tabs = []
+        for tid in ids:
+            tab = self.tabs.get(tid)  # Never fall back to name, session alias or index.
+            if (not tab or tab.status != "connected" or not tab.transport or tab.transport.closed
+                    or tab.prompt_fut is not None or tab.connection_id != connections[tid]):
+                raise ValueError("Terminal connection changed. Stopped sending. Verify all recipients.")
+            tabs.append(tab)
+        return tabs
 
     def _status(self, tab: Tab, status: str, reason: str = "") -> None:
         tab.status, tab.reason = status, reason
@@ -668,6 +684,7 @@ class TabManager:
         pre = getattr(tab, "preauth", None)
         if pre is not None and password:
             tr.preauth = pre                     # try the password on the connection that asked for it
+        tab.connection_id = uuid.uuid4().hex
         tab.transport = tr
         try:
             await loop.run_in_executor(None, tr.connect)
@@ -953,8 +970,10 @@ class TabManager:
         m = self.store.macros.get(name)
         if not m:
             raise KeyError(f"macro '{name}' not found")
+        route = {tab.id: tab.connection_id}
         for st in m["steps"]:
             await asyncio.sleep(min(2.0, float(st.get("dt", 0))) / max(0.1, speed))
+            self.resolve_route([tab.id], route)
             self.write(tab, st["d"])
         return len(m["steps"])
 

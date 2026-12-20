@@ -622,6 +622,42 @@ def test_local_shell(store):
     run(go())
 
 
+def test_command_destinations_fail_closed(sshd, store):
+    add_test_session(store, sshd)
+
+    async def go():
+        core, _ = await make_core(store)
+        try:
+            one = await core.open_session("lab")
+            two = await core.open_session("lab")
+            two.session["folder"] = "Lab/AB"
+            ids = [one.id, two.id]
+            route = {t.id: t.connection_id for t in (one, two)}
+            assert core.tabs.resolve_route(ids, route) == [one, two]
+            for group in ([], [one.id, one.id], ["lab"], ["1"], ["missing"]):
+                with pytest.raises(ValueError):
+                    core.tabs.resolve_route(group, {k: one.connection_id for k in group})
+            assert core.agent._targets(folder="Lab/A") == [one]
+            assert core.agent._targets(folder="Lab") == [one, two]
+            assert not core.agent._targets()
+            with pytest.raises(ValueError):
+                core.agent._targets(["lab"])
+            with pytest.raises(ValueError):
+                core.agent._targets([one.id, "missing"])
+            core.ui_state["active_tab"] = "closed"
+            with pytest.raises(ValueError):
+                core.agent._tab()
+            await core.tabs.reconnect(two)
+            with pytest.raises(ValueError):
+                core.tabs.resolve_route(ids, route)
+            assert one.connection_id == route[one.id]
+            assert two.connection_id != route[two.id]
+        finally:
+            await core.shutdown()
+
+    run(go())
+
+
 def test_macro_and_layout(sshd, store):
     add_test_session(store, sshd)
 

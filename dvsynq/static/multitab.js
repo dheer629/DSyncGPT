@@ -60,7 +60,11 @@ function renderDestinations() {
   const stop = $("#broadcast-stop");
   stop.hidden = !S.multiexec;
   if (S.multiexec) {
-    const live = multiTargets(S.active);
+    if (!mirrorValid()) {
+      setMultiExec(false);
+      return toast("MultiExec stopped. Check the recipients before enabling again.", "warn");
+    }
+    const live = S.mirror.ids;
     stop.textContent = "Turn off MultiExec · Keyboard → " + live.length + "   ·   " + names(live);
     stop.title = "Stop typing into multiple terminals — " + names(live);
   }
@@ -99,18 +103,23 @@ async function confirmDanger(cmd, targets) {
   });
 }
 const multiSend = guard(async cmd => {
-  const ids = selectedTabs().filter(id => S.tabs.get(id).info.status === "connected");
-  if (!ids.length) return toast("Multi-tab: tick at least one connected tab (chips above the command bar)", "warn");
-  if (!(await confirmDanger(cmd, ids))) return toast("Cancelled", "warn");
-  if (S.multiMode === "type") {
-    wsSend({ t: "in", tabs: ids, d: cmd + ($("#cmd-enter").checked ? "\r" : ""), hist: "multitab" });
-    toast(`Typed into ${ids.length} tab(s)`, "ok", "", 1800);
+  const r0 = captureRoute(selectedTabs());
+  if (!r0) return;
+  const {ids, connections} = r0, mode = S.multiMode, enter = $("#cmd-enter").checked;
+  if (!(await confirmDanger(cmd, ids)) || !routeValid(r0) || !S.multiTab || mode !== S.multiMode ||
+      selectedTabs().join() !== ids.join() || !reviewRoute(r0, "Send " + mode + " command"))
+    return toast("Cancelled. Verify the selected terminals.", "warn");
+  if ($("#cmd-input").value !== cmd) return toast("Draft changed. Review before sending.", "warn");
+  $("#cmd-input").value = "";
+  S.draftDestination = null;
+  if (mode === "type") {
+    sendRoute(r0, cmd + (enter ? "\r" : ""), "multitab");
     return;
   }
   showPanel("multirun");
   $("#mr-cmd").textContent = `$ ${cmd}   ·   running on ${ids.length} tab(s)…`;
   $("#mr-grid").innerHTML = ids.map(id => { const i = S.tabs.get(id).info; return `<div class="mr-card" style="--tc:${esc(i.color || "var(--mut)")}"><div class="mr-h"><b>${esc(i.title)}</b><span class="spinner"></span></div></div>`; }).join("");
-  const r = await post("/api/multirun", { tabs: ids, command: cmd, confirmed: true });
+  const r = await post("/api/multirun", { tabs: ids, connections, command: cmd, confirmed: true });
   showMultirun(r);
 });
 function multiAsk(q) {

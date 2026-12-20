@@ -48,7 +48,7 @@ const MENUS = {
       "-",
       ["Copy all output", () => copyOutput()],
       ["Clear scrollback", need(t => t.term.clear())],
-      ["Send Ctrl+C", need(t => wsSend({ t: "in", tab: t.id, d: "\x03" }))],
+      ["Send Ctrl+C", need(t => wsSend({ t: "in", tab: t.id, connection: t.info.connection_id, d: "\x03" }))],
     ];
   },
   session: () => {

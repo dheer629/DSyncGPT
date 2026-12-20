@@ -93,7 +93,8 @@ Tools → Import:
 - Copy on select and right-click paste work like PuTTY (configurable).
 
 ## MultiExec (MobaXterm) and command bar
-- Toggle MultiExec (toolbar or Ctrl+Shift+M): every key typed in the active terminal goes to all ticked tabs (or all tabs if none ticked).
+- Check the current terminal and at least one other connected terminal. Press Ctrl+Shift+M and confirm the list. MultiExec mirrors typing only to that group. Changing selection, leaving the group, losing a connection or reloading stops mirroring. Disable it before typing credentials.
+- A snippet keeps its initial destinations. If delivery stops, inspect each terminal before retrying. Earlier commands can already have run.
 - Command bar: type a command, choose target (Active / Selected / All) and press Enter. History with Up/Down.
 - Start the command bar line with `#` to ask the AI to write the command for you (it is inserted, not executed).
 

@@ -319,7 +319,8 @@ The screenshot uses three local lab shells. **Current** marks Billing. **New** m
 - **Command bar** (bottom): type a command and press Enter to send it to the *active*, *selected* (ticked) or *all* tabs. Up/Down recall history.
   Start with `#` to have DVSynq Brain write the command for you (it is placed in the bar, never run automatically).
 
-- **MultiExec** (**Ctrl+Shift+M**): typing reaches the current terminal and all checked connected terminals. **With nothing checked, it reaches every connected terminal.**
+- **MultiExec in the 1.1.30 candidate** requires the current terminal and at least one other connected terminal to be checked. Press **Ctrl+Shift+M**, verify each host and tab ID, then confirm. Changing the selection, leaving that group, losing a recipient or reloading stops mirroring. Reconfirm before using it again.
+- **Older builds** can mirror to every connected tab when nothing is checked. Turn MultiExec off before switching sites or entering credentials.
 
 - **Keyword highlighting:** errors red, warnings yellow, success green, IPs cyan (rules editable in Settings).
 
@@ -396,7 +397,9 @@ The colour stripes at the right of the command bar show exactly where Enter will
 the same file on four sites the differences stand out. *Differences only* hides identical lines. **Copy** and **Save** export all results.
 **Compare with Brain** asks DVSynq Brain to explain the differences and say which site looks wrong. Double-click a card to open that tab.
 
-**Check the scope before pressing Enter.** Detected high-impact broadcasts can prompt for confirmation. Manual commands can run immediately. Turn off MultiExec before typing private input.
+**Check the scope before pressing Enter.** The 1.1.30 candidate asks you to review the recipients for Selected, All, Type and Collect. Direct typing in the current shell still runs immediately. If a command bar draft moves to a different active destination, review the new target or cancel.
+
+Snippets keep the original terminal connections across all lines. Switching focus does not redirect a snippet. A reconnect cancels remaining input for the stale connection. **Inspect every terminal before retrying.** Lines already sent cannot be undone and a group command can finish on some terminals before a connection fails.
 
 > **Try it**
 > Select two lab SSH tabs. Choose Collect and run `hostname`. Check for two separate results. Switch to Type and run `pwd` in the live shells. Return the target to the active tab afterwards.

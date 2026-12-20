@@ -64,7 +64,7 @@ Get-FileHash .\DVSynq-Windows-1.1.29.zip -Algorithm SHA256
 
 ### Compare hosts before you act
 
-Select the intended tabs, verify their names, then choose **Type** for interactive input or **Collect** for parallel SSH results. Compare the exit codes before reading highlighted differences. Turn off MultiExec before typing credentials.
+Select the intended tabs, verify their names, then choose **Type** for interactive input or **Collect** for parallel SSH results. Compare the exit codes before reading highlighted differences. In the 1.1.30 candidate, check the current terminal and at least one other terminal, then confirm the MultiExec recipients. Changing the selection or leaving the group stops mirroring. **Keep MultiExec off before entering credentials.** The older 1.1.29 download can broadcast to all connected tabs with an empty selection.
 
 | [Identify and select targets](docs/USER_GUIDE.md#identify-and-select-targets) | [Compare two sites](docs/USER_GUIDE.md#compare-two-sites) |
 |---|---|

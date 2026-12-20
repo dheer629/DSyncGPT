@@ -402,6 +402,7 @@ async def run(out: Path):
         await W.step("Command bar broadcast to selected tabs", s_broadcast)
 
         async def s_multiexec(r):
+            await W.js(f"activate('{W.t1}')")
             await pg.click("#btn-multiexec")
             await pg.click(f".tw[data-id='{W.t1}'] .xterm")
             S(r, "keyboard broadcast warning", await pg.is_visible("#broadcast-stop"))
@@ -410,9 +411,19 @@ async def run(out: Path):
             S(r, "typed once, ran in tab 1", "MULTIEXEC_OK" in W.lines(W.t1))
             S(r, "mirrored to tab 2", "MULTIEXEC_OK" in W.lines(W.t2))
             await pg.screenshot(path=str(W.shots / "S12a_multiexec.png"))
-            await pg.click("#btn-multiexec")
+            S(r, "unchecked terminal excluded", "MULTIEXEC_OK" not in W.lines(W.t3))
+            await W.js(f"activate('{W.t3}')")
+            S(r, "leaving confirmed group stops mirroring", not await W.js("S.multiexec"))
             await pg.select_option("#cmd-target", "active")
         await W.step("MultiExec (MobaXterm-style mirrored typing)", s_multiexec)
+
+        async def s_pinned_snippet(r):
+            await W.js(f"activate('{W.t1}')")
+            await W.js(r"""runSnippet({command:'echo PIN_FIRST\necho PIN_SECOND\necho PIN_THIRD'},'active')""")
+            await W.js(f"activate('{W.t2}')")
+            S(r, "last line reached original tab", await W.wait_text(W.t1, "PIN_THIRD"))
+            S(r, "new focus received no lines", "PIN_" not in W.lines(W.t2))
+        await W.step("Snippet destination survives focus changes", s_pinned_snippet)
 
         async def s_snippet_button(r):
             await pg.click("[data-view=tabs]")

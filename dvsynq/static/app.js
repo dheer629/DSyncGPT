@@ -37,7 +37,7 @@ function connectWS() {
   ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
   ws.onopen = () => { wsRetry = 0; sendUI(); };
   ws.onmessage = e => { try { onEvent(JSON.parse(e.data)); } catch (err) { console.error(err); } };
-  ws.onclose = () => { setTimeout(connectWS, Math.min(5000, 300 * ++wsRetry)); };
+  ws.onclose = () => { stopRouting("Terminal link lost."); setTimeout(connectWS, Math.min(5000, 300 * ++wsRetry)); };
 }
 const wsSend = m => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
 function sendUI() {
@@ -66,6 +66,7 @@ function onEvent(m) {
     case "layouts": S.state.layouts = m.data.filter(x => x !== "__last__"); break;
     case "documents": if (panelVisible("docs")) renderDocs(); break;
     case "kb": if (panelVisible("kb")) kbSearch(); break;
+    case "input_rejected": stopRouting(m.msg); break;
     case "toast": toast(m.msg, m.level, m.link); break;
     case "ui": uiAction(m); if (m.action === "focus" && m.tab) activate(m.tab); break;
     case "history": historyChanged(); break;
@@ -146,7 +147,7 @@ function applySettings() {
   $("#agent-mode").value = st.ai.mode;
   $("#agent-model").textContent = `${st.ai.provider} · ${st.ai.model}${st.ai.has_key || ["ollama", "lmstudio", "custom"].includes(st.ai.provider) ? "" : "  ⚠ no API key (Settings → AI)"}`;
   $("#st-ai").textContent = `AI: ${st.ai.provider}/${st.ai.model.split("/").pop()} · ${st.ai.mode}`;
-  setMultiExec(!!st.multiexec, false);
+  // Mirroring is armed only by explicit confirmation in this window.
 }
 const setTheme = guard(async (theme, term_theme) => {
   const body = { theme }; if (term_theme) body.term_theme = term_theme;
@@ -185,8 +186,10 @@ function ensureTab(info) {
       const tv = t.info.view || {};
       if (tv.backspace === "ctrl-h") d = d.replace(/\x7f/g, "\b");
       if (tv.local_echo === "on" && !S.multiexec) term.write(d.replace(/\r/g, "\r\n"));
-      if (S.multiexec) wsSend({ t: "in", tabs: multiTargets(info.id), d });
-      else wsSend({ t: "in", tab: info.id, d });
+      if (S.multiexec) {
+        if (info.id !== S.active || !mirrorValid()) return setMultiExec(false);
+        sendRoute(S.mirror, d);
+      } else wsSend({ t: "in", tab: info.id, connection: t.info.connection_id, d });
     });
     let selT = 0;
     term.onSelectionChange(() => { const cs = (t.info.view || {}).copy_on_select; if ((cs ? cs === "on" : S.settings.copy_on_select) && term.hasSelection()) { clearTimeout(selT); selT = setTimeout(() => term.hasSelection() && clipWrite(term.getSelection()), 120); } });
@@ -202,6 +205,7 @@ function ensureTab(info) {
     new ResizeObserver(() => fitTab(t)).observe($(".tx", wrap));
   }
   const was = t.info && t.info.status;
+  if (t.info && (t.info.connection_id !== info.connection_id || info.status !== "connected")) t.sel = false;
   t.info = info;
   applyTabView(t);
   if (was !== info.status) { clearTimeout(S._liveT); S._liveT = setTimeout(renderSessions, 150); }   // live marker in the tree
@@ -347,10 +351,46 @@ function revealCurrent() {
 }
 new ResizeObserver(revealCurrent).observe($("#tabbar"));
 const selectedTabs = () => S.order.filter(id => S.tabs.get(id).sel);
-function multiTargets(origin) {
-  const sel = selectedTabs();
-  const ids = sel.length ? sel : S.order;
-  return [...new Set([origin, ...ids])].filter(id => S.tabs.get(id)?.info.status === "connected");
+// A route is tied to this socket and each original connection, never to a display name.
+let routeEpoch = 0;
+function captureRoute(ids) {
+  if (!ids.length || ws?.readyState !== WebSocket.OPEN ||
+      ids.some(id => !S.tabs.get(id)?.info.connection_id || S.tabs.get(id).info.status !== "connected")) {
+    toast("Choose connected terminals first.", "warn");
+    return null;
+  }
+  const connections = Object.fromEntries(ids.map(id => [id, S.tabs.get(id).info.connection_id]));
+  return {ids: [...ids], connections, socket: ws, epoch: routeEpoch};
+}
+function routeValid(r) {
+  return r && r.epoch === routeEpoch && r.socket === ws && ws.readyState === WebSocket.OPEN &&
+    r.ids.every(id => S.tabs.get(id)?.info.status === "connected" &&
+      S.tabs.get(id).info.connection_id === r.connections[id]);
+}
+function stopRouting(message) {
+  routeEpoch++;
+  if (S.multiexec) setMultiExec(false);
+  toast(message, "error");
+}
+function reviewRoute(r, action) {
+  const names = r.ids.map(id => {
+    const i = S.tabs.get(id).info;
+    return [i.title, i.host || i.protocol, id].join(" · ");
+  });
+  return confirm([action + " — " + names.length + " terminals", ...names].join("\n"));
+}
+function sendRoute(r, d, hist) {
+  if (!routeValid(r)) {
+    toast("Sending stopped. A terminal changed. Check prior output before retrying.", "error");
+    return false;
+  }
+  wsSend({ t: "in", tabs: r.ids, connections: r.connections, d, hist });
+  return true;
+}
+function mirrorValid() {
+  const r = S.mirror, selected = selectedTabs();
+  return routeValid(r) && r.ids.includes(S.active) && selected.length === r.ids.length &&
+    selected.every(id => r.ids.includes(id));
 }
 function updateEmpty() { $("#empty").style.display = S.tabs.size ? "none" : ""; }
 function setView(v) {
@@ -915,14 +955,17 @@ function termMenu(e, t) {
     ["Copy", () => clipWrite(sel)], ["Paste", () => pasteInto(t)],
     ["Explain selection with AI", () => explainSelection()],
     ["Find… (Ctrl+F)", () => findBox(t)], ["Replace in copy… (Ctrl+H)", () => SearchUI.open(true,t)], ["Select all", () => t.term.selectAll()], ["Clear scrollback", () => t.term.clear()],
-    ["Send Ctrl+C", () => wsSend({ t: "in", tab: t.id, d: "\x03" })],
+    ["Send Ctrl+C", () => wsSend({ t: "in", tab: t.id, connection: t.info.connection_id, d: "\x03" })],
     "-",
     ["Change Settings…", () => tabSettings(t)],
   ]);
 }
 async function pasteInto(t) {
   try {
+    const connection = t.info.connection_id, mirror = S.mirror;
     const txt = await clipRead();
+    if (S.active !== t.id || S.tabs.get(t.id)?.info.connection_id !== connection || S.mirror !== mirror)
+      return toast("Destination changed. Paste cancelled.", "warn");
     if (txt.includes("\n") && txt.split("\n").length > 3 && !confirm(`Paste ${txt.split("\n").length} lines into ${t.info.title}?`)) return;
     t.term.paste(txt);
   } catch (e) { toast("Clipboard read blocked - use Ctrl+Shift+V", "warn"); }
@@ -979,15 +1022,34 @@ document.addEventListener("keydown", e => {
 });
 function cycleTab(d) { if (!S.order.length) return; const i = S.order.indexOf(S.active); activate(S.order[(i + d + S.order.length) % S.order.length]); }
 const changeFont = d => adjustTypography(d > 0 ? "plus" : "minus");
-function setMultiExec(on, save = true) {
-  S.multiexec = on; $("#btn-multiexec").classList.toggle("on", on);
-  if (save) post("/api/settings", { multiexec: on });
+function setMultiExec(on) {
+  if (on) {
+    const ids = selectedTabs();
+    if (ids.length < 2 || !ids.includes(S.active)) {
+      toast("Check the current terminal and at least one other terminal to mirror typing.", "warn");
+      return;
+    }
+    const r = captureRoute(ids);
+    if (!r || !reviewRoute(r, "Mirror every keystroke, including pasted text") || !routeValid(r)) return;
+    S.mirror = r;
+  } else S.mirror = null;
+  S.multiexec = !!on;
+  $("#btn-multiexec").classList.toggle("on", !!on);
   renderStatus();
 }
 $("#btn-multiexec").onclick = () => setMultiExec(!S.multiexec);
 $$("#viewbtns .icon").forEach(b => b.onclick = () => setView(b.dataset.view));
 
 // ------------------------------------------------------------------ command bar & button bar
+// A draft can outlive a focus change, reconnect or an asynchronous AI response.
+function draftDestination() {
+  const mode = S.multiTab ? "selected" : $("#cmd-target").value;
+  return JSON.stringify(targets(mode).map(id => [id, S.tabs.get(id).info.connection_id]));
+}
+$("#cmd-input").addEventListener("input", e => {
+  if (!e.target.value.trim()) S.draftDestination = null;
+  else S.draftDestination ??= draftDestination();
+});
 $("#cmdbar").onsubmit = guard(async e => {
   e.preventDefault();
   const inp = $("#cmd-input"), v = inp.value;
@@ -997,9 +1059,15 @@ $("#cmdbar").onsubmit = guard(async e => {
   if (!targets(S.multiTab ? "selected" : $("#cmd-target").value).length)
     return toast("Choose a connected target first. Your command is still in the bar.", "warn");
   S.cmdHist.push(v); S.cmdIdx = S.cmdHist.length;
-  if (S.multiTab) { inp.value = ""; return multiSend(v); }
-  sendText(v + ($("#cmd-enter").checked ? "\r" : ""), $("#cmd-target").value, "cmdbar");
-  inp.value = "";
+  if (S.multiTab) return multiSend(v);
+  if ($("#cmd-target").value === "active" && S.draftDestination && S.draftDestination !== draftDestination()) {
+    const route = captureRoute([S.active]);
+    if (!route || !reviewRoute(route, "Destination changed. Send this draft to the new terminal?")) return;
+  }
+  if (sendText(v + ($("#cmd-enter").checked ? "\r" : ""), $("#cmd-target").value, "cmdbar")) {
+    inp.value = "";
+    S.draftDestination = null;
+  }
 });
 $("#cmd-input").onkeydown = e => {
   if (e.key === "ArrowUp" && S.cmdHist.length) { S.cmdIdx = Math.max(0, S.cmdIdx - 1); e.target.value = S.cmdHist[S.cmdIdx]; e.preventDefault(); }
@@ -1010,14 +1078,15 @@ function targets(mode) {
   return ids.filter(id => S.tabs.get(id)?.info.status === "connected");
 }
 function sendText(text, mode = "active", hist = "") {
-  const ids = targets(mode);
-  if (!ids.length) return toast("No connected tab", "warn");
-  wsSend(hist ? { t: "in", tabs: ids, d: text, hist } : { t: "in", tabs: ids, d: text });
+  const r = captureRoute(mode === "selected" ? selectedTabs() : targets(mode));
+  if (!r || (mode !== "active" && !reviewRoute(r, "Send command"))) return false;
+  return sendRoute(r, text, hist);
 }
 function nl2cmd(q) {
   const inp = $("#cmd-input");
   inp.value = ""; inp.placeholder = "AI is writing the command…";
   S.nl2cmdPending = true;
+  S.aiDraftDestination = draftDestination();
   askAgent(`Write ONE shell command for: ${q}\nTarget: ${S.active ? S.tabs.get(S.active).info.title : "generic Linux"}. Reply with only the command inside a single \`\`\`bash code block, fully literal, no explanation. Do not run it.`, { quiet: true });
 }
 function renderButtonBar() {
@@ -1070,7 +1139,16 @@ function editSnippet(sn) {
 }
 function runSnippet(sn, mode) {
   const ph = [...new Set([...sn.command.matchAll(/\{\{\s*([\w.-]+)(?::([^}]*))?\s*\}\}/g)].map(m => m[1] + "\u0000" + (m[2] || "")))];
-  const send = cmd => cmd.split("\n").forEach((line, i) => setTimeout(() => sendText(line + "\r", mode, "flow"), i * 150));
+  const route = captureRoute(mode === "selected" ? selectedTabs() : targets(mode));
+  if (!route) return;
+  const send = async cmd => {
+    if (!routeValid(route)) return toast("The original connection changed. Snippet cancelled.", "warn");
+    if (mode !== "active" && !reviewRoute(route, "Send snippet")) return;
+    for (const line of cmd.split(/\r?\n/)) {
+      if (!sendRoute(route, line + "\r", "flow")) return;
+      await new Promise(resolve => setTimeout(resolve, 150));
+    }
+  };
   if (!ph.length) return send(sn.command);
   const fields = ph.map(p => { const [n, ch] = p.split("\u0000"); const last = localStorage.getItem("ph:" + n) || "";
     return `<label>${esc(n)}</label>` + (ch ? `<select data-ph="${esc(n)}">${ch.split("|").map(c => `<option ${c === last ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>` : `<input data-ph="${esc(n)}" value="${esc(last)}" spellcheck="false">`); }).join("");
@@ -1088,7 +1166,7 @@ function renderMacros() {
     <button class="icon" data-play="${esc(m.name)}" title="Play on active tab">▶</button><button class="icon" data-del="${esc(m.name)}" title="Delete">🗑</button></div></div>`).join("") || `<p class="muted small">Tab menu → Record macro</p>`;
 }
 $("#macro-list").addEventListener("click", guard(async e => {
-  if (e.target.dataset.play) { if (!S.active) throw new Error("No active tab"); await tabAction(S.active, "play_macro", { name: e.target.dataset.play }); }
+  if (e.target.dataset.play) { if (!S.active) throw new Error("No active tab"); await tabAction(S.active, "play_macro", { name: e.target.dataset.play, connection: S.tabs.get(S.active).info.connection_id }); }
   if (e.target.dataset.del) { await api(`/api/macros/${encodeURIComponent(e.target.dataset.del)}`, { method: "DELETE" }); S.state.macros = S.state.macros.filter(m => m.name !== e.target.dataset.del); renderMacros(); }
 }));
 
@@ -1534,6 +1612,7 @@ function agentEvent(m) {
         if (S.nl2cmdPending) {
           S.nl2cmdPending = false;
           const c = (m.text.match(/```(?:\w*)\n([\s\S]*?)```/) || [, m.text])[1].trim();
+          S.draftDestination = S.aiDraftDestination;
           $("#cmd-input").value = c; $("#cmd-input").placeholder = "Command bar"; $("#cmd-input").focus();
         }
       }

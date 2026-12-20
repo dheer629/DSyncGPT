@@ -73,7 +73,7 @@ const HOT = [
   ["hb-clear", "🧹", "Clear the active tab's scrollback", () => { const t = S.tabs.get(S.active); t && (t.term.clear(), toast("Scrollback cleared", "ok", "", 1200)); }],
   ["hb-fminus", "A−", "Smaller font (Ctrl+-)", () => changeFont(-1)],
   ["hb-fplus", "A+", "Bigger font (Ctrl+=)", () => changeFont(1)],
-  ["hb-multi", "📢", "MultiExec · Current plus checked terminals, or all connected if none checked (Ctrl+Shift+M)", () => setMultiExec(!S.multiexec)],
+  ["hb-multi", "📢", "MultiExec · Check the current terminal and at least one other, then confirm (Ctrl+Shift+M)", () => setMultiExec(!S.multiexec)],
   ["grp", "AI"],
   ["hb-explain", "✦?", "Explain the selected output with AI (Ctrl+Shift+E)", () => explainSelection()],
   ["hb-aifind", "✦🔎", "Ask AI to analyse the latest search results", () => askAboutResults()],

@@ -2,6 +2,11 @@
 
 ## DVSynq AI 1.1.30 · Candidate
 
+- Keep snippets and macro playback on the original connections and reject stale recipients.
+- Require a checked, confirmed MultiExec group and disable mirroring on reload or group changes.
+- Review broadcast destinations and changed draft targets. Reject missing or ambiguous AI targets and match folder boundaries.
+- Local API clients sending WebSocket input arrays or POST /api/multirun must include a connections map from tab IDs to their current connection_id. Macro playback requires the connection field.
+
 - Distinguish the current terminal, checked recipients and unseen output across themes.
 - Switch terminals with Ctrl+Shift+Space and keep split panes in place when focus moves.
 - Preview connected recipients and show a one-click stop control for keyboard mirroring.

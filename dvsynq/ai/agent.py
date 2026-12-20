@@ -540,23 +540,35 @@ class Agent:
                 out.append("ERROR: " + e.get("message", ""))
         return ("\n\n" if fmt == "md" else "\n").join(out) + "\n"
 
-    def _targets(self, tabs=None, folder: str = "", selected: bool = False):
-        """Tab ids/titles/session names/1-based indexes, a session folder (e.g. PROD/ALPHA), the tabs the user ticked, or all connected."""
+    def _targets(self, tabs=None, folder: str = "", selected: bool = False, *, all_connected=False):
+        """Intersect explicit scopes. Missing or ambiguous recipients never widen a request."""
+        if not (tabs or folder or selected or all_connected):
+            return []
+        if tabs is not None and (not isinstance(tabs, list) or not tabs):
+            raise ValueError("Specify connected terminal IDs.")
         conn = [t for t in self.app.tabs.tabs.values() if t.status == "connected"]
         if selected:
             sel = set(self.app.ui_state.get("selected_tabs") or [])
             conn = [t for t in conn if t.id in sel]
         if folder:
             f = folder.strip("/").lower()
-            conn = [t for t in conn if (t.session.get("folder") or "").lower().startswith(f)]
+            if not f:
+                raise ValueError("Choose a specific site folder.")
+            def in_folder(t):
+                path = (t.session.get("folder") or "").strip("/").lower()
+                return path == f or path.startswith(f + "/")
+            conn = [t for t in conn if in_folder(t)]
         if tabs:
             out = []
-            for x in tabs:
-                try:
-                    out.append(self._tab(str(x)))
-                except Exception:
-                    pass
-            return [t for t in out if t.status == "connected"]
+            for key in tabs:
+                if not str(key).strip():
+                    raise ValueError("Empty terminal ID.")
+                target = self._tab(str(key))
+                if target not in conn:
+                    raise ValueError("A requested terminal is unavailable or outside the selected scope.")
+                if target not in out:
+                    out.append(target)
+            return out
         return conn
 
     async def _call_tool(self, call: dict, masker) -> Any:
@@ -597,13 +609,12 @@ class Agent:
             try:
                 if name == "run_local_command":
                     targets = []
-                elif name == "run_on_many" or (name == "send_keys" and any(
-                        args.get(k) for k in ("broadcast", "tabs", "folder", "selected"))):
-                    targets = self._targets(args.get("tabs"), args.get("folder", ""), args.get("selected", False))
-                    if args.get("selected") and args.get("tabs"):
-                        selected = self.app.ui_state.get("selected_tabs") or []
-                        targets = [t for t in targets if t.id in selected]
-                    targets = list({t.id: t for t in targets}.values())
+                elif name == "run_on_many" or (name == "send_keys" and (
+                        "tabs" in args or any(args.get(k) for k in ("broadcast", "folder", "selected")))):
+                    if args.get("tab"):
+                        raise ValueError("Use a single terminal or a group, not both.")
+                    targets = self._targets(args.get("tabs"), args.get("folder", ""), args.get("selected", False),
+                                            all_connected=name == "send_keys" and args.get("broadcast") is True)
                     args.update(tabs=[t.id for t in targets], selected=False, folder="")
                 else:
                     targets = [self._tab(args.get("tab"))]
@@ -677,8 +688,14 @@ class Agent:
     # ===================================================================== helpers
     def _tab(self, tab: str | None = None):
         key = tab or self.app.ui_state.get("active_tab") or ""
-        if not tab and key not in self.app.tabs.tabs and self.app.tabs.order:
-            key = self.app.tabs.order[-1]  # most recently opened tab
+        if not tab and key not in self.app.tabs.tabs:
+            raise ValueError("Select a current terminal first.")
+        if key not in self.app.tabs.tabs:
+            matches = [t for t in self.app.tabs.tabs.values()
+                       if key.lower() in (t.title.lower(), (t.session.get("name") or "").lower())
+                       or t.session.get("id") == key]
+            if len(matches) > 1:
+                raise ValueError("Ambiguous terminal name. Use the exact tab ID.")
         t = self.app.tabs.get(key)
         if not t:
             raise ValueError(f"tab '{key}' not found. Use list_tabs / open_session first.")
@@ -872,7 +889,7 @@ class Agent:
         add("run_on_many", "DVSynq multi-tab mode: run the same command in parallel on several tabs and collect every result "
             "(shown to the user side by side in the Multi-run panel, differences highlighted). Targets: tabs (ids/titles/session names), "
             "folder (a session folder such as PROD/ALPHA = every open tab of that site), selected=true (the tabs the user ticked), "
-            "default all connected. Use it for 'run X on all sites', 'compare across tabs'.",
+            "an explicit scope is required. List the exact IDs for all connected tabs. Use it for 'run X on all sites', 'compare across tabs'.",
             {"command": S, "tabs": {"type": "array", "items": S}, "folder": S, "selected": B, "timeout": I}, ["command"], "cmd", run_on_many)
 
         async def select_tabs(tabs: list | None = None, folder: str = "", mode: str = "", all: bool = False, none: bool = False):
