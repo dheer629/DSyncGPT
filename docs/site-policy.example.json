@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "targets": [
+    {
+      "site": "ALPHA",
+      "environment": "LAB",
+      "host": "jump.alpha.example.invalid",
+      "port": 22,
+      "user": "operator",
+      "pins": ["SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"],
+      "services": [],
+      "cluster": {
+        "context": "alpha-lab",
+        "server": "https://cluster.alpha.example.invalid:6443",
+        "uid": "replace-with-approved-kube-system-uid",
+        "namespaces": ["lab-demo"]
+      }
+    }
+  ]
+}

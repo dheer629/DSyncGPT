@@ -1424,6 +1424,8 @@ def build_app(core: App) -> web.Application:
             raise ValueError("Managed inventory required")
         b = await body(req)
         action = req.match_info["action"]
+        if action == "identity":
+            return J({"policy": core.store.inventory.identity()})
         if action == "prepare":
             return J(core.guard.prepare(b))
         if action == "step":

@@ -188,6 +188,15 @@ def cmd_sessions(a) -> int:
     return 0
 
 
+def same_site_policy(gui, root):
+    from .site_guard import Inventory
+    local = Inventory(root)
+    if not local.managed:
+        return True
+    peer = _gui_call(gui, "POST", "/api/guard/identity", {}, timeout=3)
+    return not local.error and peer is not None and peer.get("policy") == local.identity()
+
+
 def cmd_connect(a) -> int:
     from .config import Store
     st = Store(Path(a.data_dir)) if a.data_dir else Store()
@@ -197,6 +206,9 @@ def cmd_connect(a) -> int:
         return 2
     gui = running_gui(st.root)
     if gui:
+        if not same_site_policy(gui, st.root):
+            out("Different site policy in the running window. Close it before starting the managed workspace.")
+            return 2
         r = _gui_call(gui, "POST", "/api/focus", {"session": s["id"]}, timeout=60)
         if r is not None:
             out(f"opened {s['name']} in the running DVSynq window")

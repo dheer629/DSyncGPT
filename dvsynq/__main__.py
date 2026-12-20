@@ -222,12 +222,16 @@ def main(argv=None) -> int:
         from .selftest import run
         return run(full=a.selftest)
 
-    from .cli import clear_runtime, running_gui, write_runtime, _gui_call
+    from .cli import clear_runtime, running_gui, write_runtime, _gui_call, same_site_policy
     from .config import data_dir as _dd
     from pathlib import Path
     root = Path(a.data_dir) if a.data_dir else _dd()
     other = running_gui(root)
     if other and not a.headless and not a.port:    # single instance: hand over to the open window
+        if not same_site_policy(other, root):
+            _stage("Handoff blocked. Close the existing window and verify the site policy before starting.")
+            print("Managed workspace blocked. Close the existing DVSynq instance and verify the site policy.", flush=True)
+            return 2
         same = str(other.get("version") or "") == __version__
         r = _gui_call(other, "POST", "/api/focus", {"session": a.open} if a.open else {}, timeout=40 if a.open else 5) if same else None
         starting = time.time() - float(other.get("started") or 0) < 25      # its window may still be loading

@@ -87,6 +87,12 @@ class Inventory:
             self.entries.clear()
             self.error = "Invalid site-policy.json. All managed connections are locked."
 
+    def identity(self):
+        if not self.managed:
+            return "unmanaged"
+        self.check()
+        return hashlib.sha256(self.raw).hexdigest()
+
     def check(self):
         require(not self.error, self.error)
         require(self.path.read_bytes() == self.raw, "Site policy changed. Restart and verify the new inventory.")

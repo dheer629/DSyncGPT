@@ -138,6 +138,16 @@ class Routing(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.a.transport.sent[-2], self.a.transport.sent[-1] + " --dry-run=server")
         self.assertEqual(self.a.transport.sent[-1], "kubectl --context alpha -n demo scale deployment web --replicas=2")
 
+    async def test_handoff_requires_the_same_inventory(self):
+        from unittest.mock import patch
+        from dvsynq.cli import same_site_policy
+        with patch("dvsynq.cli._gui_call", return_value=None):
+            self.assertFalse(same_site_policy({}, self.path))
+        with patch("dvsynq.cli._gui_call", return_value={"policy": "another"}):
+            self.assertFalse(same_site_policy({}, self.path))
+        with patch("dvsynq.cli._gui_call", return_value={"policy": Inventory(self.path).identity()}):
+            self.assertTrue(same_site_policy({}, self.path))
+
     async def test_duplicate_plan_and_unexpected_output(self):
         b = self.prepare()
         with self.assertRaises(ValueError):

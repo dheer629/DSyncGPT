@@ -18,6 +18,8 @@
 
 *Windows x64 · v1.1.29 · The workspace above uses test sessions. You can start with a local shell and no AI account.*
 
+> **Managed sites candidate** · [Set up the site inventory and review commands](docs/MANAGED_SITES.md). A workspace without a policy stays unmanaged. Older downloads do not include managed mode.
+
 > **Release status** · Downloads above are the unsigned 1.1.29 build. The main branch contains the 1.1.30 candidate. Review [Windows release qualification](docs/PRODUCTION.md) before enterprise deployment.
 
 ### Preview the 1.1.30 workspace

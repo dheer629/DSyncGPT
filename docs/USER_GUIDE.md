@@ -1,5 +1,7 @@
 # DVSynq AI · Windows user guide
 
+**Managed sites candidate** · See [managed SSH, site locks and Kubernetes checks](MANAGED_SITES.md) before using the development build. The interactive keyboard, MultiExec and Kube instructions below apply to unmanaged sessions.
+
 **Version 1.1.29** &nbsp; [PDF for printing](https://github.com/dheer629/DSyncGPT/raw/refs/heads/main/docs/releases/DVSynq-User-Guide-1.1.29.pdf) · [Searchable offline ZIP](https://github.com/dheer629/DSyncGPT/raw/refs/heads/main/docs/releases/DVSynq-User-Guide-1.1.29.zip) · [Screenshot index](SCREENSHOTS.md) · [Windows release](https://github.com/dheer629/DSyncGPT/releases/tag/v1.1.29) · [Repository](../README.md)
 
 Open a local shell, manage remote sessions and investigate incidents from one workspace. AI is optional. For an offline copy, extract the ZIP and open **START-HERE.html**.
