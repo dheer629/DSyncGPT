@@ -622,6 +622,28 @@ def test_local_shell(store):
     run(go())
 
 
+def test_cli_session_binding_and_noninteractive_rejection(sshd, store, monkeypatch, capsys):
+    from types import SimpleNamespace
+    from dvsynq import cli
+
+    add_test_session(store, sshd)
+    store.update_settings({"ai": {"provider": "ollama"}})
+    monkeypatch.setattr(sys, "stdin", None)
+    args = SimpleNamespace(session=["lab"], data_dir=store.root, attach=[], yes=True, mode="auto")
+    h, brain, _ = cli._brain(args)
+    try:
+        target = h.core.ui_state["active_tab"]
+        h.run(h.open("lab"))
+        assert h.core.agent._tab().id == target
+        result = h.run(h.core.agent._call_tool({"id": "check", "name": "run_command",
+                                                "arguments": {"command": "echo never_sent"}}, None))
+        text = capsys.readouterr().out
+        assert "APPROVAL NEEDED" in text and "no interactive console" in text and target in text
+        assert "error" in result and not any("never_sent" in t.stream for t in h.core.tabs.tabs.values())
+    finally:
+        h.close()
+
+
 def test_command_destinations_fail_closed(sshd, store):
     add_test_session(store, sshd)
 

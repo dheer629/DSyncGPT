@@ -425,8 +425,9 @@ class ConsoleBrain:
         self.done = asyncio.get_running_loop().create_future()
         self.streamed.clear()
         ui = {}
-        if self.h.core.tabs.tabs:
-            ui["active_tab"] = next(iter(self.h.core.tabs.tabs))
+        active = self.h.core.ui_state.get("active_tab")
+        if active in self.h.core.tabs.tabs:
+            ui["active_tab"] = active
         self.h.core.agent.ask(text, ui, atts)
         return await self.done
 
@@ -436,8 +437,10 @@ def _brain(a) -> tuple[Headless, ConsoleBrain, list[str]]:
     if not h.store.public_settings()["ai"]["has_key"] and h.store.settings["ai"]["provider"] not in ("ollama", "lmstudio", "custom"):
         h.close()
         raise SystemExit("dvsynq: sign in or add an API key in Settings -> AI agent")
-    for n in a.session or []:
-        h.run(h.open(n))
+    # Match the console context to its explicit session, never the last tab opened.
+    opened = [h.run(h.open(n)) for n in a.session or []]
+    if len(opened) == 1:
+        h.core.ui_state["active_tab"] = opened[0].id
     atts = []
     for f in a.attach or []:
         p = Path(f)
