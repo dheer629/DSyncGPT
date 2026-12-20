@@ -3,6 +3,7 @@ requires a per-launch random token (cookie) for every request."""
 from __future__ import annotations
 
 import asyncio
+import copy
 import datetime as dt
 import html
 import json
@@ -51,7 +52,8 @@ class App:
         self.loop = asyncio.get_running_loop()
         from .site_guard import Controller
         self.tabs = TabManager(self.store, self.loop, self.emit)
-        self.guard = Controller(self.tabs)
+        from .audit import Journal
+        self.guard = Controller(self.tabs, journal=Journal(self.store.root) if self.store.inventory.managed else None)
         self.tunnels = TunnelManager(self.store)
         self.scripts = ScriptRunner(self)
         self.kb = KnowledgeBase(self.store.root)
@@ -101,11 +103,12 @@ class App:
         last = None
         while True:
             await asyncio.sleep(5)
-            cur = [(t.session.get("id"), t.title) for t in self.tabs.tabs.values()]
+            cur = (tuple(self.tabs.order), self.ui_state.get("active_tab"), self.ui_state.get("view"),
+                   tuple((t.session.get("id"), t.title) for t in self.tabs.tabs.values()))
             if cur != last and self.store.settings.get("restore_last_layout"):
-                last = cur
                 try:
                     self.save_layout("__last__")
+                    last = cur
                 except Exception:
                     pass
 
@@ -210,18 +213,26 @@ class App:
         return res
 
     async def transfer(self, tab_id: str, direction: str, items: list[str], dest: str, via: str = "auto",
-                       overwrite: bool = False) -> dict:
+                       overwrite: bool = False, *, connection: str) -> dict:
         """WinSCP-style copy between this PC and a tab's host (files and folders, recursive), SFTP or SCP."""
         if self.store.inventory.managed:
             raise ValueError("File operations are disabled in a managed workspace.")
         if direction not in ("upload", "download"):
             raise ValueError("direction must be upload or download")
-        t = self.tabs.get(tab_id)
+        def pinned():
+            return self.tabs.resolve_route([tab_id], {tab_id: connection})[0]
+
+        t = copy.copy(pinned())
+
+        def check():
+            if pinned().transport is not t.transport:
+                raise ValueError("Transfer connection changed.")
         if not t or t.status != "connected" or getattr(t.transport, "protocol", "") != "ssh":
             raise ValueError("Transfer needs a connected SSH tab")
         loop = asyncio.get_running_loop()
 
         def mk():
+            check()
             if via == "scp" or (via == "auto" and getattr(t, "no_sftp", False)):
                 return xfer.Remote(t.transport)
             try:
@@ -241,7 +252,7 @@ class App:
 
         def progress(p):
             loop.call_soon_threadsafe(self.emit, {"t": "xfer", "id": jid, "direction": direction, "tab": t.title, **p})
-        res = await loop.run_in_executor(None, xfer.run, direction, remote, jobs, progress)
+        res = await loop.run_in_executor(None, xfer.run, direction, remote, jobs, progress, check)
         arrow = "->"
         self.remember(f"{remote.via} {direction} {', '.join(items)[:300]} {arrow} {dest}", "transfer", t, 0, res["seconds"])
         return {"job": jid, "direction": direction, **res}
@@ -389,6 +400,8 @@ class App:
             sess = self.store.find_session(item["session_id"]) if "session_id" in item else item.get("session")
             if sess:
                 try:
+                    if name == "__last__":
+                        sess = dict(sess, startup_commands="", logon_actions=[])
                     t = await self.tabs.open(sess)
                     opened.append(t.id)
                 except Exception:
@@ -794,7 +807,10 @@ def build_app(core: App) -> web.Application:
     def transfer_mode(req):
         """DVSynq Transfer: (tab, sftp-or-None). via=scp forces SCP; via=auto falls back to SCP when the
         server has no SFTP subsystem."""
-        t = core.tabs.get(req.match_info["tid"])
+        tid = req.match_info["tid"]
+        if core.store.inventory.managed:
+            raise ValueError("File operations are disabled in managed mode.")
+        t = copy.copy(core.tabs.resolve_route([tid], {tid: req.query.get("connection")})[0])
         if not t or not t.transport or t.status != "connected" or getattr(t.transport, "protocol", "") != "ssh":
             raise ValueError("Transfer needs a connected SSH tab")
         if t.target:
@@ -832,7 +848,7 @@ def build_app(core: App) -> web.Application:
         if sf is None:
             tmpd = core.store.root / "downloads" / ".scp"
             tmpd.mkdir(parents=True, exist_ok=True)
-            tmp = tmpd / f"{int(time.time() * 1000)}.part"
+            tmp = tmpd / f"{secrets.token_hex(16)}.part"
             t0 = time.time()
             with open(tmp, "wb") as fh:
                 name, size = await io(scpmod.get, t.transport, path, fh.write)
@@ -874,12 +890,14 @@ def build_app(core: App) -> web.Application:
                 dest_dir = (await part.text()) or "."
                 continue
             if part.name == "file":
+                if not part.filename or part.filename in (".", "..") or re.search(r"[/\\\x00-\x1f]", part.filename):
+                    raise ValueError("Invalid upload filename.")
                 rp = dest_dir.rstrip("/") + "/" + part.filename
                 files += 1
                 if sf is None:                      # SCP: spool to disk (scp announces the size first)
                     tmpd = core.store.root / "downloads" / ".scp"
                     tmpd.mkdir(parents=True, exist_ok=True)
-                    tmp = tmpd / f"up_{int(time.time() * 1000)}.part"
+                    tmp = tmpd / f"up_{secrets.token_hex(16)}.part"
                     with open(tmp, "wb") as fh:
                         while True:
                             chunk = await part.read_chunk(262144)
@@ -971,32 +989,31 @@ def build_app(core: App) -> web.Application:
 
     async def sftp_read(req):
         t, sf = await io(transfer_mode, req)
-        if sf is None:
-            import io as _io
-            buf = _io.BytesIO()
-            await io(scpmod.get, t.transport, req.query["path"], buf.write)
-            d = buf.getvalue()[:5_000_000]
-            return J({"path": req.query["path"], "content": d.decode("utf-8", "replace"), "truncated": len(d) >= 5_000_000, "via": "scp"})
+        path = req.query["path"]
 
         def go():
-            with sf.open(req.query["path"], "rb") as f:
-                d = f.read(5_000_000)
-            return {"path": req.query["path"], "content": d.decode("utf-8", "replace"), "truncated": len(d) >= 5_000_000}
+            if sf is None:
+                data = bytearray()
+
+                def collect(chunk):
+                    if len(data) <= xfer.EDIT_LIMIT:
+                        data.extend(chunk[:xfer.EDIT_LIMIT + 1 - len(data)])
+                scpmod.get(t.transport, path, collect)
+                return xfer.preview(path, bytes(data), "scp")
+            return xfer.preview(path, xfer.read_edit(sf, path), "sftp")
         return J(await io(go))
 
     async def sftp_write(req):
         t, sf = await io(transfer_mode, req)
         b = await body(req)
         if sf is None:
-            data = b["content"].encode("utf-8")
-            await io(lambda: scpmod.put(t.transport, [data], len(data), b["path"]))
-            return J({"ok": True, "via": "scp"})
+            raise ValueError("Editing requires SFTP. SCP previews are read only.")
 
-        def go():
-            with sf.open(b["path"], "wb") as f:
-                f.write(b["content"].encode("utf-8"))
-            return {"ok": True}
-        return J(await io(go))
+        def check():
+            if core.tabs.resolve_route([t.id], {t.id: t.connection_id})[0].transport is not t.transport:
+                raise ValueError("Editor connection changed.")
+
+        return J(await io(xfer.save_edit, sf, b["path"], b["content"], b.get("revision"), check))
 
     # ---- tunnels
     async def tunnels_get(req):
@@ -1489,7 +1506,7 @@ def build_app(core: App) -> web.Application:
             raise ValueError("Transfers disabled in managed mode")
         b = await body(req)
         res = await core.transfer(b.get("tab", ""), b.get("direction", ""), b.get("items") or [], b.get("dest", ""),
-                                  b.get("via", "auto"), bool(b.get("overwrite")))
+                                  b.get("via", "auto"), bool(b.get("overwrite")), connection=b.get("connection"))
         return J(res)          # conflicts come back as data so the UI can ask "overwrite?"
 
     async def classify_post(req):

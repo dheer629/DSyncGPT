@@ -1310,36 +1310,56 @@ $("#btn-focus").onclick = () => toggleFocus();
 $("#btn-resetview").onclick = () => resetLayout();
 
 // ---- SFTP / SCP (DVSynq Transfer)
-const via = sep => { const v = ($("#sftp-via") || {}).value || "auto"; return v === "auto" ? "" : `${sep}via=${v}`; };
+let listingId = 0;
+function fileRoute() {
+  const {tab, connection} = S.sftp;
+  if (!connection || S.tabs.get(tab)?.info.connection_id !== connection || tab !== S.active)
+    throw new Error("File target changed. Refresh the active SSH folder.");
+  return {tab, connection, via: $("#sftp-via")?.value || "auto"};
+}
+function via(sep, route = fileRoute()) {
+  return sep + new URLSearchParams({connection: route.connection, via: route.via});
+}
 async function renderSftp() {
+  const request = ++listingId;
+  S.sftp.connection = null;
+  S.sftp.entries = [];
+  S.xsel?.remote?.clear();
   const box = $("#sftp-list");
   const t = S.sftp.tab && S.tabs.get(S.sftp.tab);
   $("#sftp-tab").textContent = t ? t.info.title : "";
   if (!t || !t.info.supports_sftp) { box.innerHTML = `<p class="muted" style="padding:10px">Activate a connected SSH tab to browse files.</p>`; return; }
   box.innerHTML = `<p style="padding:10px"><span class="spinner"></span></p>`;
   try {
-    const d = await api(`/api/sftp/${t.id}/list?path=${encodeURIComponent(S.sftp.path)}${via('&')}`);
+    const connection = t.info.connection_id;
+    const d = await api(`/api/sftp/${t.id}/list?path=${encodeURIComponent(S.sftp.path)}${via('&', {connection, via: $('#sftp-via')?.value || 'auto'})}`);
+    if (request !== listingId || S.sftp.tab !== t.id || connection !== t.info.connection_id) return;
+    S.sftp.connection = connection;
     S.sftp.path = d.path; $("#sftp-path").value = d.path;
     const sz = n => n > 1073741824 ? (n / 1073741824).toFixed(1) + "G" : n > 1048576 ? (n / 1048576).toFixed(1) + "M" : n > 1024 ? (n / 1024).toFixed(0) + "K" : n;
     S.sftp.entries = d.entries; S.sftp.via = d.via || "";
     if (typeof xfRemoteRendered === "function") xfRemoteRendered(t, d);
     box.innerHTML = `<table class="ftable">${d.entries.map(f => `<tr data-n="${esc(f.name)}" data-d="${f.dir ? 1 : 0}" draggable="true" class="${S.xsel && S.xsel.remote.has(f.name) ? "sel" : ""}"><td class="n">${f.dir ? "📁" : f.link ? "🔗" : "📄"} ${esc(f.name)}</td><td>${f.dir ? "" : sz(f.size)}</td><td class="muted">${new Date(f.mtime * 1000).toLocaleString()}</td><td class="muted">${f.mode}</td>
       <td class="acts">${f.dir ? "" : `<button data-fa="dl" title="Download">⬇</button><button data-fa="edit" title="Edit">✎</button><button data-fa="tail" title="Tail -f in terminal">⤓</button><button data-fa="ai" title="Analyze with AI">✦</button>`}<button data-fa="ren" title="Rename">✏</button><button data-fa="chmod" title="chmod">🔒</button><button data-fa="del" title="Delete">🗑</button></td></tr>`).join("")}</table>`;
-  } catch (e) { box.innerHTML = `<p class="fail-t" style="padding:10px">${esc(e.message)}</p>`; }
+  } catch (e) { if (request !== listingId) return; box.innerHTML = `<p class="fail-t" style="padding:10px">${esc(e.message)}</p>`; }
 }
 const sjoin = n => (S.sftp.path === "/" ? "" : S.sftp.path) + "/" + n;
 $("#sftp-list").addEventListener("click", guard(async e => {
   const tr = e.target.closest("tr"); if (!tr) return;
   const name = tr.dataset.n, p = sjoin(name), tid = S.sftp.tab, a = e.target.dataset.fa;
+  const route = fileRoute();
   if (!a) { xfSelect("remote", name, e); return; }        // WinSCP: click selects, double-click opens / transfers
   if (a === "dl") window.open(`/api/sftp/${tid}/download?path=${encodeURIComponent(p)}${via('&')}`);
   if (a === "edit") editRemote(tid, p);
-  if (a === "tail") { activate(tid); sendText(`tail -n 200 -f '${p}'\r`); }
+  if (a === "tail") {
+    if (/[\x00-\x1f\x7f']/.test(p)) throw new Error("Unsafe path for terminal input.");
+    activate(tid); sendText(`tail -n 200 -f '${p}'\r`); }
   if (a === "ai") askAgent(`Analyze log file ${p} on tab ${tid} with log_digest, then explain the top problems with evidence and fixes.`);
   if (a === "ren") {
     const n = prompt("New name", name); if (!n) return;
-    let r = await api(`/api/sftp/${tid}/op${via('?')}`, { body: { action: "rename", path: p, new_path: sjoin(n) }, throws: false });
-    if (r.exists && confirm(`${n} already exists. Overwrite it?`)) r = await post(`/api/sftp/${tid}/op${via('?')}`, { action: "rename", path: p, new_path: sjoin(n), overwrite: true });
+    const newPath = sjoin(n);
+    let r = await api(`/api/sftp/${tid}/op${via('?', route)}`, { body: { action: "rename", path: p, new_path: newPath }, throws: false });
+    if (r.exists && confirm(`${n} already exists. Overwrite it?`)) r = await post(`/api/sftp/${tid}/op${via('?', route)}`, { action: "rename", path: p, new_path: newPath, overwrite: true });
     else if (r.error && !r.exists) throw new Error(r.error);
     renderSftp();
   }
@@ -1352,10 +1372,12 @@ $("#sftp-path").onkeydown = e => { if (e.key === "Enter") { S.sftp.path = e.targ
 $("#sftp-mkdir").onclick = guard(async () => { const n = prompt("Folder name"); if (n) { await post(`/api/sftp/${S.sftp.tab}/op${via('?')}`, { action: "mkdir", path: sjoin(n) }); renderSftp(); } });
 async function uploadFiles(files) {
   if (!S.sftp.tab) return toast("No SFTP tab", "warn");
+  const route = fileRoute(), folder = S.sftp.path;
   for (const f of files) {
-    const fd = new FormData(); fd.append("path", S.sftp.path); fd.append("file", f, f.name);
+    if (fileRoute().connection !== route.connection || folder !== S.sftp.path) throw new Error("Upload target changed.");
+    const fd = new FormData(); fd.append("path", folder); fd.append("file", f, f.name);
     toast(`Uploading ${f.name}…`);
-    await api(`/api/sftp/${S.sftp.tab}/upload${via('?')}`, { body: fd });
+    await api(`/api/sftp/${route.tab}/upload${via('?', route)}`, { body: fd });
   }
   toast(`Uploaded ${files.length} file(s)`, "ok"); renderSftp();
 }
@@ -1365,9 +1387,15 @@ sl.addEventListener("dragover", e => { e.preventDefault(); sl.classList.add("dra
 sl.addEventListener("dragleave", () => sl.classList.remove("dragover"));
 sl.addEventListener("drop", guard(async e => { e.preventDefault(); sl.classList.remove("dragover"); await uploadFiles([...e.dataTransfer.files]); }));
 async function editRemote(tid, p) {
+  const route = fileRoute(), host = S.tabs.get(tid).info.host;
   const d = await api(`/api/sftp/${tid}/read?path=${encodeURIComponent(p)}${via('&')}`);
-  const m = modal(`✎ ${esc(p)}`, `${d.truncated ? '<p class="fail-t">File truncated at 5 MB - saving is disabled.</p>' : ""}<textarea id="ed" style="width:100%;height:60vh" spellcheck="false">${esc(d.content)}</textarea>`,
-    d.truncated ? [] : [["Save (Ctrl+S)", "primary", async () => { await post(`/api/sftp/${tid}/write${via('?')}`, { path: p, content: $("#ed").value }); toast("Saved " + p, "ok"); return false; }]], { wide: true });
+  const m = modal(`✎ ${esc(host)} · ${esc(p)}`, `${!d.revision ? '<p class="fail-t">Read only. Saving requires a complete UTF-8 text file up to 5 MB over SFTP.</p>' : ""}<textarea id="ed" style="width:100%;height:60vh" spellcheck="false"></textarea>`,
+    !d.revision ? [] : [["Save (Ctrl+S)", "primary", async () => { if (fileRoute().connection !== route.connection) throw new Error("Reopen on the original file target.");
+      const saved = await post(`/api/sftp/${tid}/write${via('?', route)}`, { path: p, content: $("#ed", m.el).value, revision: d.revision });
+      d.revision = saved.revision;
+      toast("Saved " + p + " · Backup " + saved.backup, "ok"); return false; }]], { wide: true });
+  $("#ed", m.el).value = d.content;
+  $("#ed", m.el).readOnly = !d.revision;
   $("#ed", m.el).onkeydown = e => { if (e.ctrlKey && e.key === "s") { e.preventDefault(); $(".mf .primary", m.el)?.click(); } };
 }
 

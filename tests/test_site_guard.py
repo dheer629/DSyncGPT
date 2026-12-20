@@ -138,6 +138,30 @@ class Routing(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.a.transport.sent[-2], self.a.transport.sent[-1] + " --dry-run=server")
         self.assertEqual(self.a.transport.sent[-1], "kubectl --context alpha -n demo scale deployment web --replicas=2")
 
+    async def test_kube_preserves_output_condition(self):
+        self.a.transport.reply = [b"https://cluster.local:6443", b"uid-1", b"yes", b"deployment.apps/web",
+                                  b"dry run", b"unexpected"]
+        row = await self.guard.step(dict(self.prepare(kube=self.kube()), phrase="PROD ALPHA", expected="scaled"))
+        self.assertTrue(row["done"] and row["results"][0]["error"])
+        self.assertFalse(self.b.transport.sent)
+
+    async def test_journal(self):
+        from dvsynq.audit import Journal, verify
+        journal = self.guard.journal = Journal(self.path)
+        with self.assertRaises(ValueError):
+            self.prepare(command="secret-input")
+        self.a.transport.reply = [b"secret-response"]
+        b = self.prepare()
+        await self.guard.step(b)
+        self.guard.stop()
+        data = journal.path.read_bytes()
+        self.assertNotIn(b"secret", data)
+        self.assertNotIn(b["id"].encode(), data)
+        self.assertEqual(verify(journal.path), journal.previous)
+        journal.path.write_bytes(data.replace(b"dispatch", b"modified"))
+        with self.assertRaises(ValueError):
+            Journal(self.path)
+
     async def test_handoff_requires_the_same_inventory(self):
         from unittest.mock import patch
         from dvsynq.cli import same_site_policy

@@ -105,7 +105,7 @@ function dragStart(side, e) {
   if (!S.xsel[side].has(tr.dataset.n)) { S.xsel[side].clear(); S.xsel[side].add(tr.dataset.n); $$(`${side === "local" ? "#lc-list" : "#sftp-list"} tr`).forEach(x => x.classList.toggle("sel", x === tr)); }
   const names = [...S.xsel[side]];
   const paths = names.map(side === "local" ? ljoin : sjoin);
-  e.dataTransfer.setData(XF_MIME, JSON.stringify({ side, paths, tab: S.sftp.tab }));
+  e.dataTransfer.setData(XF_MIME, JSON.stringify({ side, paths, ...fileRoute() }));
   e.dataTransfer.setData("text/plain", paths.join("\n"));
   e.dataTransfer.effectAllowed = "copy";
   if (side === "remote" && names.length === 1 && tr.dataset.d !== "1") {   // drag a remote file out to Explorer / desktop
@@ -130,7 +130,7 @@ lcl.addEventListener("drop", guard(async e => {
   e.preventDefault(); lcl.classList.remove("dragover");
   const raw = e.dataTransfer.getData(XF_MIME);
   const dest = dropTarget("local", e);
-  if (raw) { const d = JSON.parse(raw); if (d.side === "remote") return xfTransfer("download", d.paths, dest); return; }
+  if (raw) { const d = JSON.parse(raw); if (d.side === "remote") return xfTransfer("download", d.paths, dest, false, d); return; }
   const files = [...e.dataTransfer.files];
   if (!files.length) return;
   if (!dest) return toast("Open a folder on the Local side first", "warn");
@@ -147,21 +147,24 @@ $("#sftp-list").addEventListener("drop", guard(async e => {
   if (!raw) return;
   e.stopImmediatePropagation(); e.preventDefault(); $("#sftp-list").classList.remove("dragover");
   const d = JSON.parse(raw);
-  if (d.side === "local") await xfTransfer("upload", d.paths, dropTarget("remote", e));   // remote -> remote drops are ignored
+  if (d.side === "local") await xfTransfer("upload", d.paths, dropTarget("remote", e), false, d);   // remote -> remote drops are ignored
 }), true);
 
 // ------------------------------------------------------------------ transfer + queue
-async function xfTransfer(direction, items, dest, overwrite = false) {
+async function xfTransfer(direction, items, dest, overwrite = false, route = fileRoute()) {
   if (!items || !items.length) return toast("Select files or folders first", "warn");
   if (!S.sftp.tab) return toast("Activate a connected SSH tab", "warn");
   const target = dest || (direction === "upload" ? S.sftp.path : S.local.path);
   if (!target) return toast(direction === "upload" ? "Open a remote folder first" : "Open a local folder first", "warn");
+  const current = fileRoute();
+  if (route.connection !== current.connection || route.tab !== current.tab || route.via !== current.via)
+    return toast("Transfer cancelled. File target changed.", "warn");
   const row = xfQueueRow(direction, items, target);
-  const r = await api("/api/transfer", { body: { tab: S.sftp.tab, direction, items, dest: target, via: ($("#sftp-via") || {}).value || "auto", overwrite }, throws: false });
+  const r = await api("/api/transfer", { body: { tab: route.tab, connection: route.connection, direction, items, dest: target, via: route.via, overwrite }, throws: false });
   if (r.conflicts) {
     row.remove();
     if (confirm(`${r.count} file(s) already exist at the destination:\n\n${r.conflicts.slice(0, 8).join("\n")}${r.count > 8 ? "\n…" : ""}\n\nOverwrite them?`))
-      return xfTransfer(direction, items, dest, true);
+      return xfTransfer(direction, items, target, true, route);
     return toast("Transfer cancelled - nothing was overwritten", "warn");
   }
   if (r.error) { row.querySelector(".xq-s").textContent = "✗ " + r.error; row.classList.add("err"); return; }

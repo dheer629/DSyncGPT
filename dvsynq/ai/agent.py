@@ -1120,7 +1120,7 @@ class Agent:
             return await self._io(go)
         async def transfer_files(direction: str, paths: list, dest: str, tab: str = "", via: str = "auto", overwrite: bool = False):
             t = self._tab(tab)
-            res = await A.transfer(t.id, direction, [str(x) for x in paths], dest, via, overwrite)
+            res = await A.transfer(t.id, direction, [str(x) for x in paths], dest, via, overwrite, connection=t.connection_id)
             if res.get("conflicts"):
                 return {"needs_overwrite": True, "existing": res["conflicts"], "note": "ask the user, then call again with overwrite=true"}
             A.emit({"t": "ui", "action": "show_panel", "value": "sftp"})

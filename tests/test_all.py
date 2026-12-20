@@ -934,19 +934,33 @@ def test_http_api_and_ws(sshd, store, tmp_path):
             assert {r["id"]: r["stdout"].strip() for r in results} == {t.id: "NEW_BATCH" for t in pair}
             core.tabs.close(second)
             # sftp
+            route = {"connection": first.connection_id}
+            base = f"/api/sftp/{first.id}"
+            for wrong in ({}, {"connection": "expired"}):
+                r = await cl.post(base + "/op", params=wrong, json={"action": "mkdir", "path": str(tmp_path / "blocked")})
+                assert r.status == 400 and not (tmp_path / "blocked").exists()
+                r = await cl.post("/api/transfer", json=dict(tab=first.id, direction="upload", **wrong))
+                assert r.status == 400
             (tmp_path / "f.txt").write_text("hello sftp")
-            r = await cl.get(f"/api/sftp/{tab['id']}/list", params={"path": str(tmp_path)})
+            r = await cl.get(f"/api/sftp/{tab['id']}/list", params={"connection": first.connection_id, "path": str(tmp_path)})
             assert any(e["name"] == "f.txt" for e in (await r.json())["entries"])
-            r = await cl.get(f"/api/sftp/{tab['id']}/download", params={"path": str(tmp_path / 'f.txt')})
+            r = await cl.get(f"/api/sftp/{tab['id']}/download", params={"connection": first.connection_id, "path": str(tmp_path / 'f.txt')})
             assert await r.read() == b"hello sftp"
             from aiohttp import FormData
             fd = FormData()
             fd.add_field("path", str(tmp_path))
             fd.add_field("file", b"uploaded!", filename="up.txt")
-            r = await cl.post(f"/api/sftp/{tab['id']}/upload", data=fd)
+            r = await cl.post(f"/api/sftp/{tab['id']}/upload", params=route, data=fd)
             assert (tmp_path / "up.txt").read_bytes() == b"uploaded!"
-            r = await cl.post(f"/api/sftp/{tab['id']}/write", json={"path": str(tmp_path / "e.txt"), "content": "edited"})
-            assert (tmp_path / "e.txt").read_text() == "edited"
+            path = tmp_path / "f.txt"
+            r = await cl.get(base + "/read", params=dict(route, path=str(path)))
+            update = dict(path=str(path), content="edited", revision=(await r.json())["revision"])
+            path.write_text("concurrent update")
+            r = await cl.post(base + "/write", params=route, json=update)
+            assert r.status == 400 and path.read_text() == "concurrent update"
+            path.write_text("hello sftp")
+            r = await cl.post(base + "/write", params=route, json=update)
+            assert path.read_text() == "edited" and Path((await r.json())["backup"]).read_text() == "hello sftp"
             # tunnels + doctor via API
             e = echo_server()
             r = await cl.post("/api/tunnels", json={"type": "L", "session": s["id"], "listen_port": 0, "dest_host": "127.0.0.1",

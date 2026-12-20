@@ -55,3 +55,13 @@ Use the Kube panel to specify context and namespace. Managed mode supports Pods,
 ## Acceptance before operational use
 
 Use an isolated lab first. Try an unenrolled endpoint, incorrect fingerprint, duplicate host, mixed site selection, expired review, reconnect and wrong cluster identity. Verify that no unintended work is sent. Test service recovery separately. Do not use this candidate as an enterprise release until the [Windows qualification checklist](PRODUCTION.md) and an authorised inventory review are complete.
+
+## RC4 verification and recovery
+
+Managed mode continues to deny file operations. In an unmanaged workspace the file browser binds requests to the listed SSH connection. A reconnect requires a refresh. Folder transfers check the connection before each item. An in-flight copy may finish on the original connection. Review the destination before overwriting. Ordinary transfers do not provide transactional rollback.
+
+SCP editor previews are read only. SFTP saves require a complete UTF-8 regular file up to 5 MB and server support for POSIX rename. Saves verify a staged copy, retain a sibling .bak and recheck the source before replacement. Concurrent changes between the last check and rename are still possible. Replacement creates a new inode and may change ownership, ACLs or extended attributes. Use an appropriate administrative workflow for privileged files. Clean up backups according to your retention policy.
+
+Managed reviews and dispatch outcomes are recorded in managed-audit.jsonl under the workspace data directory. Records include UTC time, target, review identifier and command digest. They exclude command text, approval tokens and output. A dispatch without a result requires independent verification before retrying. To check an offline copy from the source tree, run `python -m dvsynq.audit PATH`. Compare the resulting digest with a separately retained checkpoint. The local chain alone cannot detect a full rewrite or deletion of the tail. This journal is separate from terminal logs and regular command history.
+
+Last-workspace recovery skips logon actions and startup commands. Named layouts retain their configured behavior. CI verifies extracted portable files against FILES.sha256 and smoke-tests the extracted executable. The lab build is unsigned. Checksums do not authenticate the publisher.

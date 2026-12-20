@@ -523,7 +523,7 @@ async def run(out: Path):
             await pg.wait_for_timeout(1500)
             up = Path("/home/opsuser/logs") / fx["upload"].name
             S(r, "upload landed on host byte-identical", up.exists() and up.read_bytes() == fx["upload"].read_bytes())
-            resp = await pg.request.get(W.base + f"/api/sftp/{W.t1}/download?path=/home/opsuser/logs/svc-a.log")
+            resp = await pg.request.get(W.base + f"/api/sftp/{W.t1}/download?connection={core.tabs.tabs[W.t1].connection_id}&path=/home/opsuser/logs/svc-a.log")
             S(r, "download returns the remote file", b"req-7f3a9c" in await resp.body())
         await W.step("SFTP browser: list, upload, download", s_sftp)
 

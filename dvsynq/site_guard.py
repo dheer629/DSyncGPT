@@ -164,15 +164,21 @@ def plan(t, command, action):
 
 class Controller:
     """One short-lived plan per request. The browser never supplies executable text at dispatch."""
-    def __init__(self, tabs, clock=time.monotonic):
+    def __init__(self, tabs, clock=time.monotonic, journal=None):
+        self.journal = journal
         self.tabs, self.clock = tabs, clock
         self.plans = {}
         self.locks = {}
         self.busy = set()
 
+    def log(self, event, **fields):
+        if self.journal:
+            self.journal.record(event, **fields)
+
     def stop(self):
         self.plans.clear()
         self.locks.clear()
+        self.log("stop")
 
     def _resolve(self, ids, connections):
         self.tabs.store.inventory.check()
@@ -183,6 +189,13 @@ class Controller:
         return tabs
 
     def prepare(self, b):
+        try:
+            return self._prepare(b)
+        except (ValueError, KeyError, TypeError):
+            self.log("denied")
+            raise
+
+    def _prepare(self, b):
         ids, conns = b["tabs"], b["connections"]
         tabs = self._resolve(ids, conns)
         require(len(ids) <= 100, "Limit a rollout to 100 hosts.")
@@ -196,7 +209,10 @@ class Controller:
         require(not any(hosts & p["hosts"] for p in self.plans.values()), "A host already has a pending review. Finish or stop it first.")
         key = secrets.token_urlsafe(24)
         phrase = f"{tabs[0].target.environment} {tabs[0].target.site}" if write else ""
-        self.plans[key] = dict(hosts=hosts, ids=list(ids), conns=dict(conns), actions=actions, expires=now + 60,
+        review = secrets.token_hex(12)
+        self.log("review", review=review, targets=[t.target.public() for t in tabs],
+                 operation=cmd.split()[0], change=write, command_sha256=hashlib.sha256(cmd.encode()).hexdigest())
+        self.plans[key] = dict(review=review, hosts=hosts, ids=list(ids), conns=dict(conns), actions=actions, expires=now + 60,
                                phrase=phrase, index=0, running=False, transports=[t.transport for t in tabs])
         return dict(id=key, command=cmd, phrase=phrase, targets=[dict(t.target.public(), tab=t.id,
                     pin=t.transport.verified_pin) for t in tabs], risk="Service change" if write else "Read only",
@@ -235,6 +251,9 @@ class Controller:
                     async def execute(line, mutating=False):
                         def before_dispatch():
                             verify()
+                            if line == cmd:
+                                self.log("dispatch", review=p["review"], recipient=i, **t.target.public())
+                                verify()
                             if mutating:
                                 grant = self.locks.get(t.id)
                                 require(grant and grant[0] == t.connection_id and self.clock() < grant[1], "Write approval expired.")
@@ -242,9 +261,9 @@ class Controller:
                         verify()
                         return await asyncio.to_thread(tr.checked_exec, line, 30, before_dispatch)
 
-                    for line, expected in checks:
+                    for line, required in checks:
                         code, out, err, timeout = await execute(line)
-                        require(code == 0 and not timeout and (expected is None or out.decode().strip() == expected),
+                        require(code == 0 and not timeout and (required is None or out.decode().strip() == required),
                                 "Cluster identity, permission or resource check failed.")
                     if write:
                         self.locks[t.id] = (t.connection_id, self.clock() + 30)
@@ -253,6 +272,8 @@ class Controller:
                     if mismatch:
                         err = b"Expected output missing. Stopping rollout.\n" + err
                     failed = code != 0 or timeout or mismatch or self.plans.get(key) is not p
+                    self.log("result", review=p["review"], recipient=i, failed=failed, exit_code=code,
+                             timed_out=timeout, mismatch=mismatch)
                     rows.append(dict(id=t.id, host=t.target.host, title=t.title, exit_code=code,
                                      stdout=out[:64000].decode(errors="replace"), stderr=err[:8000].decode(errors="replace"),
                                      timed_out=timeout, error=failed))
@@ -265,6 +286,7 @@ class Controller:
             done = rows[-1]["error"] or p["index"] == len(p["ids"])
             return dict(results=rows, done=done, index=p["index"], command=cmd)
         except Exception as exc:
+            self.log("interrupted", review=p["review"], recipient=p["index"])
             if not rows:
                 raise
             return dict(results=rows, done=True, index=p["index"], command=cmd,

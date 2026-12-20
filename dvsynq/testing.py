@@ -304,6 +304,10 @@ class _LocalSFTP(paramiko.SFTPServerInterface):
         os.remove(self._p(path))
         return paramiko.SFTP_OK
 
+    def posix_rename(self, a, b):
+        os.replace(self._p(a), self._p(b))
+        return paramiko.SFTP_OK
+
     def rename(self, a, b):
         os.rename(self._p(a), self._p(b))
         return paramiko.SFTP_OK

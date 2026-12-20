@@ -6,6 +6,8 @@ subsystem. Progress is reported per file; nothing is overwritten unless the call
 from __future__ import annotations
 
 import os
+import hashlib
+import secrets
 import posixpath
 import shutil
 import stat as st
@@ -212,11 +214,13 @@ def conflicts(direction: str, remote: Remote, jobs: list[tuple[str, str, bool]])
     return hits
 
 
-def run(direction: str, remote: Remote, jobs: list[tuple[str, str, bool]], progress=None) -> dict:
+def run(direction: str, remote: Remote, jobs: list[tuple[str, str, bool]], progress=None, check=None) -> dict:
     files = [j for j in jobs if not j[2]]
     total = len(files)
     t0, nbytes, done = time.time(), 0, 0
     for src, dst, isd in jobs:
+        if check:
+            check()
         if isd:
             if direction == "upload":
                 remote.mkdir_p(dst)
@@ -235,3 +239,62 @@ def run(direction: str, remote: Remote, jobs: list[tuple[str, str, bool]], progr
     if progress:
         progress({"file": "", "done": done, "total": total, "bytes": nbytes, "status": "done", "seconds": secs})
     return {"files": done, "folders": len(jobs) - total, "bytes": nbytes, "seconds": secs, "via": remote.via}
+
+
+EDIT_LIMIT = 5_000_000
+
+
+def read_edit(sf, path):
+    with sf.open(path, "rb") as f:
+        return f.read(EDIT_LIMIT + 1)
+
+
+def preview(path, data, via):
+    revision = None
+    truncated = len(data) > EDIT_LIMIT
+    try:
+        text = data[:EDIT_LIMIT].decode("utf-8")
+        if via == "sftp" and not truncated and "\x00" not in text and "\r" not in text.replace("\r\n", ""):
+            revision = hashlib.sha256(data).hexdigest()
+    except UnicodeDecodeError:
+        text = data[:EDIT_LIMIT].decode("utf-8", "replace")
+    return dict(path=path, content=text, via=via, revision=revision, truncated=truncated)
+
+
+def save_edit(sf, path, content, revision, check):
+    """Stage and verify in the same directory. Never truncate the original in place."""
+    check()
+    attrs = sf.lstat(path)
+    if not st.S_ISREG(attrs.st_mode):
+        raise ValueError("Edit a regular file, not a link.")
+    old = read_edit(sf, path)
+    if not revision or preview(path, old, "sftp")["revision"] != revision:
+        raise ValueError("File changed or is read only. Reopen before editing.")
+    if b"\r\n" in old and b"\n" not in old.replace(b"\r\n", b""):
+        content = content.replace("\r\n", "\n").replace("\n", "\r\n")
+    data = content.encode("utf-8")
+    result = preview(path, data, "sftp")
+    if not result["revision"]:
+        raise ValueError("Editor requires UTF-8 text up to 5 MB.")
+
+    def stage(name, payload):
+        with sf.open(name, "wx") as f:
+            sf.chmod(name, 0o600)
+            f.write(payload)
+        if read_edit(sf, name) != payload:
+            raise ValueError("Remote verification failed. Original unchanged.")
+
+    temp = path + ".dvsynq-" + secrets.token_hex(12)
+    stage(temp, data)
+    try:
+        backup = temp + ".bak"
+        stage(backup, old)
+        sf.chmod(temp, attrs.st_mode & 0o777)
+        if sf.lstat(path).st_mode != attrs.st_mode or read_edit(sf, path) != old:
+            raise ValueError("File changed during save. Reopen before editing.")
+        check()
+        sf.posix_rename(temp, path)
+    except Exception:
+        sf.remove(temp)
+        raise
+    return dict(ok=True, revision=result["revision"], backup=backup)

@@ -53,15 +53,26 @@ jobs:
           Copy-Item installer/Start-Managed.cmd, docs/MANAGED_SITES.md, docs/site-policy.example.json, installer/dvsynq.cmd $dir
           if (!(Get-ChildItem $dir -Filter site-guard.js -File -Recurse)) { throw 'Managed panel missing from package' }
           New-Item -ItemType Directory candidate | Out-Null
-          "DVSynq 1.1.30 managed sites RC3. Unsigned lab build. Source $env:GITHUB_SHA" | Set-Content "$dir/BUILD.txt" -Encoding ascii
-          Compress-Archive $dir candidate/DVSynq-Managed-RC3-Windows.zip
+          "DVSynq 1.1.30 managed sites RC4. Unsigned lab build. Source $env:GITHUB_SHA" | Set-Content "$dir/BUILD.txt" -Encoding ascii
+          Get-ChildItem $dir -File -Recurse | Get-FileHash -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash)  $([IO.Path]::GetRelativePath((Resolve-Path $dir).Path, $_.Path))" } |
+            Set-Content candidate/FILES.sha256 -Encoding utf8
+          Compress-Archive $dir candidate/DVSynq-Managed-RC4-Windows.zip
+          Expand-Archive candidate/DVSynq-Managed-RC4-Windows.zip -DestinationPath unpacked
+          foreach ($entry in Get-Content candidate/FILES.sha256) {
+            $expected, $file = $entry -split '  ', 2
+            $actual = (Get-FileHash -LiteralPath (Join-Path unpacked/DVSynq $file) -Algorithm SHA256).Hash
+            if ($actual -ne $expected) { throw "Packaged file mismatch $file" }
+          }
+          & ./unpacked/DVSynq/DVSynq.exe --smoke
+          if ($LASTEXITCODE -ne 0) { throw 'Portable smoke failed' }
           Copy-Item docs/MANAGED_SITES.md, docs/site-policy.example.json, "$dir/BUILD.txt" candidate/
           Get-ChildItem candidate -File | Get-FileHash -Algorithm SHA256 |
             ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
             Set-Content candidate/SHA256SUMS.txt -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
-          name: DVSynq-Managed-RC3-unsigned-lab
+          name: DVSynq-Managed-RC4-unsigned-lab
           path: candidate/
           retention-days: 7
           if-no-files-found: error
