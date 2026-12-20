@@ -86,13 +86,32 @@ const KUBE_READ = [["health", "Health sweep"], ["nodes", "Nodes"], ["pods", "Pod
   ["events", "Warnings"], ["top", "Top pods"], ["deploy", "Deployments"], ["svc", "Services"], ["pvc", "PVCs"], ["logs", "Logs"],
   ["previous", "Prev. logs"], ["describe", "Describe"], ["contexts", "Contexts"]];
 const KUBE_WRITE = [["rollout_restart", "Rollout restart…"], ["delete_pod", "Delete pod…"], ["scale", "Scale…"]];
-const KS = { last: null };
+const KS = { last: null, target: null, sequence: 0 };
 $("#kube-acts").innerHTML = KUBE_READ.map(([k, l]) => `<button class="btn small" data-ka="${k}">${l}</button>`).join("")
   + KUBE_WRITE.map(([k, l]) => `<button class="btn small w" data-ka="${k}" title="Typed into the terminal for you to review - not executed">${l}</button>`).join("");
-for (const id of ["kube-ctx", "kube-ns"]) { try { $("#" + id).value = localStorage.getItem(id) || ""; } catch (e) { } }
+function resetKubeResult() {
+  KS.last = null;
+  KS.sequence++;
+  $("#kube-out").textContent = $("#kube-cmd").textContent = "";
+}
+for (const id of ["kube-ctx", "kube-ns", "kube-pod", "kube-deploy"]) {
+  $("#" + id).addEventListener("input", () => {
+    resetKubeResult();
+    if (id === "kube-ctx" || id === "kube-ns") {
+      $("#kube-pod").value = $("#kube-deploy").value = "";
+    }
+  });
+}
 function kubeTab() {
   const t = S.active && S.tabs.get(S.active);
-  $("#kube-tab").textContent = t ? "on " + t.info.title : "";
+  const target = t && t.info.status === "connected" ? t.info.connection_id : null;
+  if (KS.target !== target) {
+    KS.target = target;
+    resetKubeResult();
+    $("#kube-ctx-list").textContent = "";
+    $("#kube-ctx").value = $("#kube-ns").value = $("#kube-pod").value = $("#kube-deploy").value = "";
+  }
+  $("#kube-tab").textContent = t ? "on " + [t.info.title, t.info.host].filter(Boolean).join(" · ") : "";
   return t;
 }
 $("#kube-acts").addEventListener("click", guard(async e => {
@@ -101,11 +120,30 @@ $("#kube-acts").addEventListener("click", guard(async e => {
   if (!t || t.info.status !== "connected") return toast("Activate a connected tab on a host with kubectl", "warn");
   const body = { action: b.dataset.ka, context: $("#kube-ctx").value.trim(), namespace: $("#kube-ns").value.trim(),
     pod: $("#kube-pod").value.trim(), deploy: $("#kube-deploy").value.trim() };
-  try { localStorage.setItem("kube-ctx", body.context); localStorage.setItem("kube-ns", body.namespace); } catch (e2) { }
+  const route = captureRoute([t.id]);
+  if (!route) return;
+  body.connection = route.connections[t.id];
+  const change = KUBE_WRITE.find(([action]) => action === body.action);
+  if (change && (!body.context || !body.namespace))
+    return toast("Specify both context and namespace before staging a Kubernetes change.", "warn");
   if (body.action === "scale") { const n = prompt(`Replicas for deployment ${body.deploy || "?"}`, "1"); if (n === null) return; body.replicas = +n; }
+  if (change) {
+    const resource = body.action === "delete_pod" ? body.pod : body.deploy;
+    const detail = body.action === "scale" ? " → " + body.replicas : "";
+    if (S.multiexec) return toast("Turn off MultiExec before staging a Kubernetes change.", "warn");
+    if (!resource) return toast("Specify the resource name.", "warn");
+    if (!reviewRoute(route, `Stage ${change[1]} ${resource}${detail}\nContext ${body.context} · namespace ${body.namespace}`)) return;
+  }
+  if (!routeValid(route) || S.active !== t.id) return;
+  resetKubeResult();
+  const sequence = KS.sequence;
   const out = $("#kube-out");
   out.innerHTML = `<p><span class="spinner"></span> running on ${esc(t.info.title)}…</p>`;
   const r = await post(`/api/kube/${t.id}`, body);
+  if (sequence !== KS.sequence || !routeValid(route) || S.active !== t.id) {
+    if (r.typed) toast("A command was staged on the original terminal. Check it before pressing Enter.", "warn");
+    return;
+  }
   KS.last = { tab: t.info.title, ...r };
   if (r.typed) {
     $("#kube-cmd").textContent = "$ " + r.command;
@@ -201,8 +239,13 @@ async function historyLoad() {
 $("#hist-list").addEventListener("click", guard(async e => {
   const r = e.target.closest(".hist-row"); if (!r) return;
   const c = r.dataset.c, a = e.target.dataset.h;
-  if (a === "run") return sendText(c + "\r", "active", "cmdbar");
+  if (a === "run") {
+    const route = captureRoute([S.active]);
+    if (route && reviewRoute(route, "Replay history command on this destination?")) sendRoute(route, c + "\r", "cmdbar");
+    return;
+  }
   if (a === "copy") { await clipWrite(c).catch(() => { }); return toast("Copied", "ok", "", 1500); }
+  S.draftDestination = "history"; // Review even if no original connection was recorded.
   $("#cmd-input").value = c; $("#cmd-input").focus();
 }));
 ["#hist-q"].forEach(s => $(s).oninput = () => { clearTimeout(histT); histT = setTimeout(historyLoad, 200); });

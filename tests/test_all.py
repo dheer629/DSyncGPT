@@ -884,7 +884,14 @@ def test_http_api_and_ws(sshd, store, tmp_path):
                 if core.tabs.tabs[tab["id"]].status == "connected":
                     break
                 await asyncio.sleep(0.05)
-            await ws.send_json({"t": "in", "tab": tab["id"], "d": "echo WS_IN\r"})
+            first = core.tabs.tabs[tab["id"]]
+            original_bytes = first.bytes_out
+            for extra in ({}, {"connection": "stale"}):
+                await ws.send_json({"t": "in", "tab": first.id, "d": "echo WRONG_SITE\r", **extra})
+                while (await ws.receive_json(timeout=5))["t"] != "input_rejected":
+                    pass
+                assert first.bytes_out == original_bytes
+            await ws.send_json({"t": "in", "tab": first.id, "connection": first.connection_id, "d": "echo WS_IN\r"})
             seen = ""
             t0 = time.time()
             while "WS_IN" not in seen.split("echo WS_IN")[-1] and time.time() - t0 < 10:
@@ -903,6 +910,14 @@ def test_http_api_and_ws(sshd, store, tmp_path):
             await core.tabs.reconnect(second)
             assert second.connection_id != route["connections"][second.id]
             before = [t.bytes_out for t in pair]
+            change = {"action": "delete_pod", "namespace": "lab", "context": "alpha", "pod": "fixture"}
+            for tid, patch in [(second.id, {}), (second.id, {"connection": route["connections"][second.id]}),
+                               (second.id, {"connection": first.connection_id}),
+                               (second.id, {"connection": second.connection_id, "context": " "}),
+                               (second.title, {"connection": second.connection_id})]:
+                blocked = await cl.post(f"/api/kube/{tid}", json={**change, **patch})
+                assert blocked.status in (400, 404)
+                assert before == [t.bytes_out for t in pair]
             await ws.send_json(dict(route, t="in", d="echo OLD_BATCH\r"))
             for _ in range(100):
                 message = await ws.receive_json(timeout=5)

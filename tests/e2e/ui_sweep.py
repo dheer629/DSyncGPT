@@ -336,7 +336,7 @@ async def run(out: Path):
             S(r, "current tab has a distinct surface, explicit label and 7:1 text contrast",
               st["contrast"] >= 7 and all(st[k] for k in ("bold", "distinct", "opaque", "marked")), st)
             S(r, "window title names the session you are in", st["title"].endswith("DVSynq AI") and len(st["title"]) > len("DVSynq AI") + 3, st["title"])
-            await W.js(f"wsSend({{t:'in', tab:'{other}', d:'echo bg-activity\\r'}})")
+            await W.js(f"wsSend({{t:'in', tab:'{other}', connection:S.tabs.get('{other}').info.connection_id, d:'echo bg-activity\\r'}})")
             await pg.wait_for_timeout(900)
             S(r, "background tab with new output gets the activity marker", await W.js(f"document.querySelector('.tab[data-tid=\"{other}\"]').classList.contains('activity')"))
             await W.js(f"activate('{other}')"); await pg.wait_for_timeout(300)
@@ -419,11 +419,12 @@ async def run(out: Path):
 
         async def s_pinned_snippet(r):
             await W.js(f"activate('{W.t1}')")
-            await W.js(r"""runSnippet({command:'echo PIN_FIRST\necho PIN_SECOND\necho PIN_THIRD'},'active')""")
-            await W.js(f"activate('{W.t2}')")
-            S(r, "last line reached original tab", await W.wait_text(W.t1, "PIN_THIRD"))
+            await W.js(r"""runSnippet({command:'echo PIN_FIRST\necho PIN_SECOND\necho PIN_THIRD'},'active'); activate('""" + W.t2 + "');")
+            await pg.wait_for_timeout(650)
+            S(r, "first line reached original tab", await W.wait_text(W.t1, "PIN_FIRST"))
+            S(r, "focus change cancelled remaining lines", "PIN_SECOND" not in W.lines(W.t1) and "PIN_THIRD" not in W.lines(W.t1))
             S(r, "new focus received no lines", "PIN_" not in W.lines(W.t2))
-        await W.step("Snippet destination survives focus changes", s_pinned_snippet)
+        await W.step("Snippet stops on focus change without retargeting", s_pinned_snippet)
 
         async def s_snippet_button(r):
             await pg.click("[data-view=tabs]")

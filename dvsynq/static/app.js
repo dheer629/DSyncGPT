@@ -179,6 +179,14 @@ function ensureTab(info) {
     const fit = new FitAddon.FitAddon(), search = new SearchAddon.SearchAddon();
     term.loadAddon(fit); term.loadAddon(search);
     term.loadAddon(new WebLinksAddon.WebLinksAddon((e, uri) => window.open(uri, "_blank")));
+    // Browser paste (Ctrl+V, Shift+Insert) must have the same guard as clipboard actions.
+    wrap.addEventListener("paste", e => {
+      const text = e.clipboardData?.getData("text/plain");
+      if (text == null || !allowPaste(t, text)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }, true);
     term.open($(".tx", wrap));
     t = { id: info.id, info, term, fit, search, wrap, cols: 0, rows: 0 };
     S.tabs.set(info.id, t); S.order.push(info.id);
@@ -207,6 +215,7 @@ function ensureTab(info) {
   const was = t.info && t.info.status;
   if (t.info && (t.info.connection_id !== info.connection_id || info.status !== "connected")) t.sel = false;
   t.info = info;
+  if (S.active === info.id && typeof kubeTab === "function") kubeTab();
   applyTabView(t);
   if (was !== info.status) { clearTimeout(S._liveT); S._liveT = setTimeout(renderSessions, 150); }   // live marker in the tree
   if (was && was !== info.status && info.status === "closed") {   // PuTTY "Close window on exit"
@@ -289,10 +298,15 @@ function markActivity(id) {            // background tab got new output: a small
   if (visible) revealCurrent();
 }
 function activate(id) {
-  if (!id || !S.tabs.has(id)) { S.active = null; document.title = "DVSynq AI"; renderTabbar(); layoutView(); renderStatus(); sendUI(); return; }
+  if (id !== S.active) {
+    routeEpoch++;
+    if (S.multiexec) setMultiExec(false);
+  }
+  if (!id || !S.tabs.has(id)) { S.active = null; if (typeof kubeTab === "function") kubeTab(); document.title = "DVSynq AI"; renderTabbar(); layoutView(); renderStatus(); sendUI(); return; }
   const prev = S.active;
   if (prev !== id && !$("#modal-root .overlay")) SearchUI.close(false);
   S.active = id;
+  if (typeof kubeTab === "function") kubeTab();
   if (prev && prev !== id && S.tabs.has(prev)) S.prevActive = prev;
   const t = S.tabs.get(id);
   t.activity = false;
@@ -375,7 +389,8 @@ function stopRouting(message) {
 function reviewRoute(r, action) {
   const names = r.ids.map(id => {
     const i = S.tabs.get(id).info;
-    return [i.title, i.host || i.protocol, id].join(" · ");
+    return [i.title, i.session_name, i.username, i.host || i.protocol, id].filter(Boolean)
+      .map(v => String(v).replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g, "?")).join(" · ");
   });
   return confirm([action + " — " + names.length + " terminals", ...names].join("\n"));
 }
@@ -960,14 +975,22 @@ function termMenu(e, t) {
     ["Change Settings…", () => tabSettings(t)],
   ]);
 }
+function allowPaste(t, text) {
+  if (!t || t.id !== S.active || S.tabs.get(t.id) !== t) return false;
+  if (!S.multiexec && !/[\r\n]/.test(text)) return true;
+  const route = S.multiexec ? S.mirror : captureRoute([t.id]);
+  return routeValid(route) && (!S.multiexec || mirrorValid()) &&
+    reviewRoute(route, "Paste clipboard contents. Line breaks can execute commands immediately.") &&
+    routeValid(route);
+}
 async function pasteInto(t) {
   try {
-    const connection = t.info.connection_id, mirror = S.mirror;
+    const connection = t.info.connection_id, mirror = S.mirror, epoch = routeEpoch;
+    if (S.active !== t.id) return toast("Activate the destination before pasting.", "warn");
     const txt = await clipRead();
-    if (S.active !== t.id || S.tabs.get(t.id)?.info.connection_id !== connection || S.mirror !== mirror)
+    if (epoch !== routeEpoch || S.active !== t.id || S.tabs.get(t.id)?.info.connection_id !== connection || S.mirror !== mirror)
       return toast("Destination changed. Paste cancelled.", "warn");
-    if (txt.includes("\n") && txt.split("\n").length > 3 && !confirm(`Paste ${txt.split("\n").length} lines into ${t.info.title}?`)) return;
-    t.term.paste(txt);
+    if (allowPaste(t, txt)) t.term.paste(txt);
   } catch (e) { toast("Clipboard read blocked - use Ctrl+Shift+V", "warn"); }
 }
 function findBox(t) { SearchUI.open(false,t); }
@@ -1058,7 +1081,7 @@ $("#cmdbar").onsubmit = guard(async e => {
   if (v.startsWith("#")) { return nl2cmd(v.slice(1).trim()); }
   if (!targets(S.multiTab ? "selected" : $("#cmd-target").value).length)
     return toast("Choose a connected target first. Your command is still in the bar.", "warn");
-  S.cmdHist.push(v); S.cmdIdx = S.cmdHist.length;
+  S.cmdHist.push({text: v, destination: S.draftDestination || draftDestination()}); S.cmdIdx = S.cmdHist.length;
   if (S.multiTab) return multiSend(v);
   if ($("#cmd-target").value === "active" && S.draftDestination && S.draftDestination !== draftDestination()) {
     const route = captureRoute([S.active]);
@@ -1070,8 +1093,12 @@ $("#cmdbar").onsubmit = guard(async e => {
   }
 });
 $("#cmd-input").onkeydown = e => {
-  if (e.key === "ArrowUp" && S.cmdHist.length) { S.cmdIdx = Math.max(0, S.cmdIdx - 1); e.target.value = S.cmdHist[S.cmdIdx]; e.preventDefault(); }
-  if (e.key === "ArrowDown" && S.cmdHist.length) { S.cmdIdx = Math.min(S.cmdHist.length, S.cmdIdx + 1); e.target.value = S.cmdHist[S.cmdIdx] || ""; e.preventDefault(); }
+  if (!S.cmdHist.length || !["ArrowUp", "ArrowDown"].includes(e.key)) return;
+  S.cmdIdx = Math.max(0, Math.min(S.cmdHist.length, S.cmdIdx + (e.key === "ArrowUp" ? -1 : 1)));
+  const prior = S.cmdHist[S.cmdIdx];
+  e.target.value = prior?.text || "";
+  S.draftDestination = prior?.destination || null;
+  e.preventDefault();
 };
 function targets(mode) {
   const ids = mode === "all" ? S.order : mode === "selected" ? selectedTabs() : [S.active];

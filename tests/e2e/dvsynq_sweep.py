@@ -387,16 +387,21 @@ async def run(out: Path):
 
         async def m_kube_write(r):
             gen_before = subprocess.run(["su", "-", "opsuser", "-c", "kubectl -n prod-demo get deploy web -o jsonpath={.metadata.generation}"], capture_output=True, text=True).stdout.strip() if kube_real else "1"
+            await pg.fill("#kube-ctx", "kind-dvsynq")
             await pg.fill("#kube-deploy", "web")
             await pg.click("[data-ka=rollout_restart]"); await pg.wait_for_timeout(1200)
-            S(r, "rollout restart is typed into the terminal for review", await W.wait_text(T["alpha"].id, "kubectl -n prod-demo rollout restart deployment web", 6))
+            S(r, "rollout restart is typed into the terminal for review", await W.wait_text(T["alpha"].id, "kubectl --context kind-dvsynq -n prod-demo rollout restart deployment web", 6))
             await asyncio.sleep(2)
             gen_after = subprocess.run(["su", "-", "opsuser", "-c", "kubectl -n prod-demo get deploy web -o jsonpath={.metadata.generation}"], capture_output=True, text=True).stdout.strip() if kube_real else "1"
             S(r, "... and NOT executed (deployment generation unchanged)", gen_before == gen_after, f"{gen_before} -> {gen_after}")
             S(r, "panel says it was typed, not run", "never runs changing kubectl commands silently" in await pg.inner_text("#kube-out"))
             await pg.click(".tw.active .xterm"); await pg.keyboard.press("Control+c"); await pg.wait_for_timeout(300)
-            bad = await W.js(f"post('/api/kube/{T['alpha'].id}', {{action:'pods', namespace:'x; rm -rf /'}}).then(()=>'ran', e=>e.message)")
+            bad = await W.js(f"post('/api/kube/{T['alpha'].id}', {{connection:S.tabs.get(S.active).info.connection_id, action:'pods', namespace:'x; rm -rf /'}}).then(()=>'ran', e=>e.message)")
             S(r, "shell injection in a namespace is refused", "invalid namespace" in bad, bad)
+            await W.js(f"activate('{T['delta'].id}')")
+            S(r, "switching hosts clears the Kubernetes target and result",
+              await W.js("['ctx','ns','pod','deploy'].every(k => !$('#kube-'+k).value) && !KS.last && !$('#kube-out').textContent"))
+            await W.js(f"activate('{T['alpha'].id}')")
         await W.step("DVSynq Kube: changing actions are typed for review, never run; injection refused", m_kube_write)
 
         # =========================================================== Pulse

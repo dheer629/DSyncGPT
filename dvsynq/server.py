@@ -137,10 +137,18 @@ class App:
     async def kube(self, tab, action: str, namespace: str = "", context: str = "", pod: str = "", deploy: str = "",
                    replicas=None, tail: int = 300) -> dict:
         """DVSynq Kube. Read actions run on the exec channel; write actions are typed (no Enter) for review."""
+        # Pin the entire sweep, including follow-up reads after an await.
+        route = {tab.id: tab.connection_id}
+
+        def check_target():
+            self.tabs.resolve_route([tab.id], route)
+
+        check_target()
         if action == "health":
             cmds = kubemod.health_commands(namespace, context)
             out, t0 = {}, time.time()
             for key, c in cmds.items():
+                check_target()
                 r = await self.tabs.exec(tab, c, 90)
                 out[key] = r.get("stdout", "").strip() or r.get("stderr", "").strip()[:500] or "(none)"
             self.remember(cmds["not_running_pods"], "kube", tab, 0, round(time.time() - t0, 2))
@@ -158,6 +166,7 @@ class App:
             # CrashLoopBackOff: the runtime may already have discarded the previous container's log - the last
             # crash is then the current (terminated, waiting to restart) container. Show that instead, and say so.
             cmd2 = kubemod.command("logs", namespace, context, pod, tail=tail)
+            check_target()
             r2 = await self.tabs.exec(tab, cmd2, 120)
             self.remember(cmd2, "kube", tab, r2.get("exit_code"), r2.get("seconds"))
             note = ("previous container log not available from the runtime (already rotated/garbage-collected); "
@@ -1396,10 +1405,11 @@ def build_app(core: App) -> web.Application:
 
     # ---- DVSynq Kube / Pulse / Memory history / brand
     async def kube_post(req):
-        t = core.tabs.get(req.match_info["tid"])
-        if not t:
-            return J({"error": "open a tab on a host with kubectl first"}, status=404)
         b = await body(req)
+        tid = req.match_info["tid"]
+        t, = core.tabs.resolve_route([tid], {tid: b.get("connection")})
+        if b.get("action") in kubemod.WRITE_ACTIONS and not (b.get("context") or "").strip():
+            raise ValueError("Choose an explicit Kubernetes context before staging a change.")
         return J(await core.kube(t, b.get("action", "pods"), b.get("namespace", ""), b.get("context", ""), b.get("pod", ""),
                                  b.get("deploy", ""), b.get("replicas"), int(b.get("tail") or 300)))
 
@@ -1509,7 +1519,7 @@ def build_app(core: App) -> web.Application:
             else:
                 # Single interactive input also carries inline login and reconnect keys.
                 tab = core.tabs.tabs.get(m.get("tab"))
-                if not tab or ("connection" in m and m["connection"] != tab.connection_id):
+                if not tab or m.get("connection") != tab.connection_id:
                     raise ValueError("Terminal changed. Input cancelled.")
                 recipients = [tab]
             for tab in recipients:
