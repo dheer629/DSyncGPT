@@ -27,7 +27,7 @@ from .config import IS_WINDOWS, PROVIDERS, Store
 from .history import History
 from .kb import KnowledgeBase
 from .scripting import ScriptRunner
-from .terminal_mgr import TabManager
+from .terminal_mgr import TabManager, recovery_route
 from .transports import list_serial_ports
 from .tunnel_doctor import apply_fix, diagnose
 from .tunnels import TunnelManager
@@ -104,8 +104,8 @@ class App:
         while True:
             await asyncio.sleep(5)
             cur = (tuple(self.tabs.order), self.ui_state.get("active_tab"), self.ui_state.get("view"),
-                   tuple((t.session.get("id"), t.title) for t in self.tabs.tabs.values()))
-            if cur != last and self.store.settings.get("restore_last_layout"):
+                   tuple((t.session.get("id"), t.title, t.recovery_route) for t in self.tabs.tabs.values()))
+            if not self.cli and cur != last and self.store.settings.get("restore_last_layout"):
                 try:
                     self.save_layout("__last__")
                     last = cur
@@ -382,7 +382,15 @@ class App:
             if not t:
                 continue
             saved = self.store.find_session(t.session.get("id", ""))
-            tabs.append({"session_id": saved["id"]} if saved else {"session": t.session, "title": t.title})
+            if saved and saved["id"] == t.session.get("id"):
+                item = {"session_id": saved["id"]}
+            else:
+                item = {"session": t.session, "title": t.title}
+            if name == "__last__":
+                item["route"] = t.recovery_route
+            tabs.append(item)
+        if name == "__last__" and not tabs:
+            return {"saved": None, "tabs": 0}
         lay = {"tabs": tabs, "view": self.ui_state.get("view", "tabs"), "saved": time.time(),
                "active_index": self.tabs.order.index(self.ui_state["active_tab"]) if self.ui_state.get("active_tab") in self.tabs.order else 0}
         self.store.layouts[name] = lay
@@ -396,20 +404,27 @@ class App:
         if not lay:
             return {"error": f"layout '{name}' not found"}
         opened = []
-        for item in lay["tabs"]:
+        focus = None
+        for index, item in enumerate(lay["tabs"]):
             sess = self.store.find_session(item["session_id"]) if "session_id" in item else item.get("session")
+            if "session_id" in item and (not sess or sess.get("id") != item["session_id"]):
+                continue
             if sess:
                 try:
                     if name == "__last__":
+                        if item.get("route") != recovery_route(self.store, sess):
+                            continue
                         sess = dict(sess, startup_commands="", logon_actions=[])
                     t = await self.tabs.open(sess)
                     opened.append(t.id)
+                    if index == lay.get("active_index", 0):
+                        focus = t.id
                 except Exception:
                     pass
         self.emit({"t": "ui", "action": "set_view", "value": lay.get("view", "tabs")})
-        if opened:
-            self.emit({"t": "ui", "action": "focus_tab", "tab": opened[min(lay.get("active_index", 0), len(opened) - 1)]})
-        return {"loaded": name, "opened": len(opened)}
+        if focus:
+            self.emit({"t": "ui", "action": "focus_tab", "tab": focus})
+        return {"loaded": name, "opened": len(opened), "skipped": len(lay["tabs"]) - len(opened)}
 
     def launch_external(self, target: str, session=None) -> str:
         s = session if isinstance(session, dict) else (self.store.find_session(session) if session else None)

@@ -11,7 +11,9 @@ import asyncio
 import codecs
 import collections
 import datetime as dt
+import hashlib
 import itertools
+import json
 import sys
 import re
 import time
@@ -93,6 +95,25 @@ VIEW_KEYS = ("font_family", "font_size", "cols", "rows", "scrollback", "cursor_s
              "confirm_close", "right_click", "copy_on_select", "local_echo")
 
 
+def recovery_route(store, session):
+    """Bind a checkpoint to the endpoint, account and configured access path."""
+    keys = ("id", "protocol", "host", "port", "username", "identity", "jump_session", "connect_first",
+            "jump", "proxy", "serial_port", "shell", "tunnels")
+
+    def endpoint(s):
+        fields = {k: s.get(k) for k in keys}
+        if s.get("identity"):
+            identity = store.find_identity(s["identity"])
+            fields["account"] = identity.get("username") if identity else None
+        return fields
+
+    route = endpoint(session)
+    for key in ("jump_session", "connect_first"):
+        if session.get(key):
+            route[key + "_target"] = endpoint(store.find_session(session[key]) or {})
+    return hashlib.sha256(json.dumps(route, sort_keys=True).encode()).hexdigest()
+
+
 class Tab:
     def __init__(self, mgr: "TabManager", session: dict, title: str | None = None):
         self.mgr = mgr
@@ -105,6 +126,7 @@ class Tab:
         self.transport: Transport | None = None
         self.created = time.time()
         self.connection_id = uuid.uuid4().hex
+        self.recovery_route = None
         self.connected_at = 0.0
         self.bytes_in = 0
         self.bytes_out = 0
@@ -687,6 +709,7 @@ class TabManager:
         def on_close(reason: str) -> None:
             loop.call_soon_threadsafe(lambda: self._on_closed(tab, reason) if tab.transport is tr else None)
 
+        route = recovery_route(self.store, tab.session)
         tr = cls(tab.session, self.store, on_data, on_close, password=password, cols=tab.cols, rows=tab.rows)
         pre = getattr(tab, "preauth", None)
         if pre is not None and password:
@@ -721,6 +744,8 @@ class TabManager:
             if tab.session.get("auto_reconnect") and not tab.user_closed:
                 self._schedule_reconnect(tab)
             return "error"
+        first_login = not tab.connected_at
+        tab.recovery_route = route
         tab.connected_at = time.time()
         tab.reconnects = 0
         if (tab.session.get("log_session") or self.store.settings.get("log_all_sessions")) and not tab.log_fh:
@@ -732,7 +757,8 @@ class TabManager:
             return "connected"
         if tab.session.get("protocol") == "ssh" and tab.session.get("tunnels"):
             await self._start_session_tunnels(tab, tr)
-        asyncio.ensure_future(self._post_login(tab))
+        if first_login and tab.transport is tr:
+            asyncio.ensure_future(self._post_login(tab, tr, tab.connection_id))
         return "connected"
 
     @staticmethod
@@ -789,7 +815,13 @@ class TabManager:
             tab.ingest(msg.encode())
         self.emit({"t": "tab", "tab": tab.info()})
 
-    async def _post_login(self, tab: Tab) -> None:
+    async def _post_login(self, tab: Tab, transport, connection) -> None:
+        def current():
+            return (self.tabs.get(tab.id) is tab and tab.transport is transport and tab.connection_id == connection
+                    and tab.status == "connected" and not tab.user_closed and tab.prompt_fut is None)
+
+        if not current():
+            return
         for act in tab.session.get("logon_actions") or []:
             exp, send = act.get("expect", ""), act.get("send", "")
             if exp:
@@ -799,12 +831,16 @@ class TabManager:
                     tab.ingest(f"\r\n[DVSynq] logon action: '{exp}' not seen, stopping actions\r\n".encode())
                     return
             if send:
+                if not current():
+                    return
                 self.write(tab, _unescape(send))
                 await asyncio.sleep(0.15)
         cmds = [c for c in (tab.session.get("startup_commands") or "").splitlines() if c.strip()]
         if cmds:
             await asyncio.sleep(0.6)
             for c in cmds:
+                if not current():
+                    return
                 self.write(tab, c + "\r")
                 await asyncio.sleep(0.25)
 

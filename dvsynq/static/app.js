@@ -2312,6 +2312,8 @@ setInterval(renderStatus, 5000);
   addMsg("ai", md(`Hi! I'm **DVSynq Brain** — *Think. Connect. Command.* I turn plain English into literal CLI, and my **DVSynq Agents** run commands, trace logs, fix tunnels, manage sessions, SFTP, scripts and write MOPs - and read anything you attach (📎, drag & drop, or paste a screenshot with Ctrl+V).\nMode: **${S.settings.ai.mode}** — all AI shell commands need your approval.`));
   if (S.state.has_last_layout && S.settings.restore_last_layout && !S.state.tabs.length) {
     $("#restore-box").innerHTML = `<button class="btn primary" id="restore-last">Restore last workspace</button>`;
-    $("#restore-last").onclick = guard(async () => { await post("/api/layouts", { action: "load", name: "__last__" }); });
+    $("#restore-last").onclick = guard(async () => { const restored = await post("/api/layouts", { action: "load", name: "__last__" });
+      if (restored.skipped) toast(restored.skipped + " session(s) skipped. Verify the saved destinations before reopening.", "warn");
+    });
   }
 })();

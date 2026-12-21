@@ -18,7 +18,7 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -r requirements-dev.txt playwright
       - run: python -m playwright install --with-deps chromium
-      - run: python -m pytest -v tests/test_site_guard.py tests/test_all.py::test_http_api_and_ws
+      - run: python -m pytest -v tests/test_site_guard.py tests/test_all.py::test_http_api_and_ws tests/test_all.py::test_workspace_destination_and_no_replay
       - name: Disposable OpenSSH and Kubernetes integration
         env:
           DVSYNQ_KIND_FIXTURE: "1"
@@ -64,8 +64,8 @@ jobs:
             $actual = (Get-FileHash -LiteralPath (Join-Path unpacked/DVSynq $file) -Algorithm SHA256).Hash
             if ($actual -ne $expected) { throw "Packaged file mismatch $file" }
           }
-          & ./unpacked/DVSynq/DVSynq.exe --smoke
-          if ($LASTEXITCODE -ne 0) { throw 'Portable smoke failed' }
+          $smoke = Start-Process -FilePath ./unpacked/DVSynq/DVSynq.exe -ArgumentList '--smoke' -PassThru -Wait
+          if ($smoke.ExitCode -ne 0) { throw 'Portable smoke failed' }
           Copy-Item docs/MANAGED_SITES.md, docs/site-policy.example.json, "$dir/BUILD.txt" candidate/
           Get-ChildItem candidate -File | Get-FileHash -Algorithm SHA256 |
             ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |

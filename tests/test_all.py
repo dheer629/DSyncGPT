@@ -689,6 +689,36 @@ def test_command_destinations_fail_closed(sshd, store):
     run(go())
 
 
+def test_workspace_destination_and_no_replay(sshd, store):
+    saved = add_test_session(store, sshd)
+
+    async def go():
+        core, _ = await make_core(store)
+        try:
+            tab = await core.open_session("lab")
+            prior = tab.transport, tab.connection_id
+            tab.session["startup_commands"] = "echo SHOULD_NOT_REPLAY"
+            await core.tabs.reconnect(tab)
+            await core.tabs._post_login(tab, *prior)
+            await asyncio.sleep(0.8)
+            assert tab.bytes_out == 0
+            core.save_layout("__last__")
+            core.tabs.close(tab)
+            core.save_layout("__last__")
+            record = store.find_session(saved["id"])
+            record["host"] = "changed.invalid"
+            assert (await core.load_layout("__last__"))["skipped"] == 1
+            assert not core.tabs.tabs
+            record.update(host="127.0.0.1", startup_commands="echo WRONG", logon_actions=[{"send": "echo WRONG"}])
+            assert (await core.load_layout("__last__"))["opened"] == 1
+            restored = next(iter(core.tabs.tabs.values()))
+            assert not restored.session["startup_commands"] and not restored.session["logon_actions"]
+            assert restored.bytes_out == 0
+        finally:
+            await core.shutdown()
+    run(go())
+
+
 def test_macro_and_layout(sshd, store):
     add_test_session(store, sshd)
 
