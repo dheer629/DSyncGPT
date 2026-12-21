@@ -1,6 +1,7 @@
 # PyInstaller spec - builds the windowed app as a folder: dist\DVSynq\DVSynq.exe + dist\DVSynq\_internal\
 # (a folder build starts at once and does not unpack DLLs into %TEMP% - which company policies / antivirus often block)
 # pyinstaller --noconfirm DVSynq.spec
+import os
 from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, collect_submodules
 
 datas = [("dvsynq/static", "dvsynq/static"), ("dvsynq/kb", "dvsynq/kb")]
@@ -12,7 +13,8 @@ hidden = collect_submodules("webview") + collect_submodules("paramiko") + [
     "serial.tools.list_ports", "yaml", "sqlite3", "dvsynq.cli", "winpty", "psutil", "clr", "aiohttp", "dvsynq.testing", "PIL.ImageGrab", "pypdf",
 ] + collect_submodules("rapidocr_onnxruntime") + ["onnxruntime", "cv2", "pyclipper", "shapely", "pypdfium2", "pypdfium2_raw", "dvsynq.ocr"]
 
-a = Analysis(["DVSynq.py"], pathex=["."], datas=datas, binaries=binaries, hiddenimports=hidden,
+hooks = ["installer/managed_runtime.py"] if os.environ.get("DVSYNQ_BUILD_MANAGED") == "1" else []
+a = Analysis(["DVSynq.py"], pathex=["."], runtime_hooks=hooks, datas=datas, binaries=binaries, hiddenimports=hidden,
              excludes=["tkinter", "matplotlib", "PyQt5", "PySide6", "IPython", "pandas", "scipy"], noarchive=False)
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="DVSynq", console=False, upx=False,

@@ -1,6 +1,6 @@
 # Real double-click style launch of the windowed DVSynq.exe on Windows:
 # the process must stay up, write runtime.json, answer /api/brand and show a "DVSynq AI" window.
-param([string]$Exe = "dist\DVSynq\DVSynq.exe", [string]$Label = "portable", [string]$Out = "gui_check", [switch]$KeepRuntime, [switch]$AllowFallback)
+param([string]$Exe = "dist\DVSynq\DVSynq.exe", [string]$Label = "portable", [string]$Out = "gui_check", [switch]$KeepRuntime, [switch]$AllowFallback, [switch]$ManagedLocked)
 $ErrorActionPreference = "Continue"
 New-Item -ItemType Directory -Force $Out | Out-Null
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -16,6 +16,7 @@ function Windows() {
   Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { "$($_.ProcessName) [$($_.Id)]: $($_.MainWindowTitle)" }
 }
 $rt = Join-Path $env:APPDATA "DVSynq\runtime.json"
+if ($ManagedLocked) { $rt = Join-Path $env:LOCALAPPDATA "DVSynq-Managed\runtime.json" }
 if (-not $KeepRuntime) { Remove-Item $rt -ErrorAction SilentlyContinue }
 $before = if (Test-Path $rt) { (Get-Content $rt -Raw | ConvertFrom-Json).pid } else { 0 }
 $exePath = (Resolve-Path $Exe).Path
@@ -34,6 +35,10 @@ for ($i = 0; $i -lt 180; $i++) {
       if ($before -and $d.pid -eq $before) { throw "still the old copy's runtime.json" }
       $brand = Invoke-RestMethod -Uri "http://127.0.0.1:$($d.port)/api/brand" -Headers @{ "X-DT-Token" = $d.token } -TimeoutSec 10
       Write-Host "server up after $i s: $($brand.product) $($brand.version)"
+      if ($ManagedLocked) {
+        $state = Invoke-RestMethod -Uri "http://127.0.0.1:$($d.port)/api/state" -Headers @{ "X-DT-Token" = $d.token } -TimeoutSec 10
+        if (!$state.managed -or !$state.policy_error) { throw "Expected locked managed workspace" }
+      }
       $ok = $true; break
     } catch { $why = "server not answering: $_" }
   }

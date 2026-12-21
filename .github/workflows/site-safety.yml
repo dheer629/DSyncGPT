@@ -26,11 +26,30 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q openssh-server netcat-openbsd
           sudo bash tests/e2e/setup_sshd.sh
+          python -m pytest -q -rs tests/test_all.py -k "agent_forwarding_never_hangs or tunnel_doctor_port_in_use_and_fix or tunnel_doctor_dest_unreachable" --junitxml=linux.xml
+          python -c "import xml.etree.ElementTree as ET; cases=ET.parse('linux.xml').findall('.//testcase'); assert len(cases)==3 and all(c.find('skipped') is None for c in cases)"
           sudo bash tests/e2e/setup_kind.sh
           PYTHONPATH=. python tests/e2e/managed_kind.py
-  regression:
+  capacity:
     runs-on: windows-latest
     timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m tools.session_probe --sessions 100 --seconds 180 --interval 10 --output capacity.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows-capacity
+          path: capacity.jsonl
+          if-no-files-found: error
+  regression:
+    runs-on: windows-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,10 +61,32 @@ jobs:
       - run: python -m pyflakes dvsynq tests
       - run: python -m pytest -q -rs tests
       - run: pyinstaller --noconfirm DVSynq.spec
+        env:
+          DVSYNQ_BUILD_MANAGED: "1"
       - shell: cmd
         run: dist\DVSynq\DVSynq.exe --smoke
       - shell: pwsh
-        run: ./tests/windows/gui_launch.ps1 -Exe dist\DVSynq\DVSynq.exe -Label managed-branch
+        run: ./tests/windows/gui_launch.ps1 -Exe dist\DVSynq\DVSynq.exe -Label managed-branch -ManagedLocked
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: previous
+          ref: 0ae147a4ac85cced48d9ea4c04127ac50a0fd98f
+      - name: Test clean install and RC4 upgrade
+        shell: pwsh
+        run: |
+          $compiler = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $compiler)) { choco install innosetup -y --no-progress }
+          Push-Location previous
+          pyinstaller --noconfirm DVSynq.spec
+          if ($LASTEXITCODE) { throw 'RC4 build failed.' }
+          & $compiler /Q installer/DVSynq.iss
+          if ($LASTEXITCODE) { throw 'RC4 setup failed.' }
+          Pop-Location
+          Copy-Item installer/Start-Managed.cmd, docs/MANAGED_SITES.md, docs/site-policy.example.json dist/DVSynq/
+          & $compiler /Q installer/DVSynq.iss
+          if ($LASTEXITCODE) { throw 'Candidate setup failed.' }
+          ./tests/windows/managed_install.ps1
       - name: Prepare portable lab build
         shell: pwsh
         run: |
@@ -53,12 +94,12 @@ jobs:
           Copy-Item installer/Start-Managed.cmd, docs/MANAGED_SITES.md, docs/site-policy.example.json, installer/dvsynq.cmd $dir
           if (!(Get-ChildItem $dir -Filter site-guard.js -File -Recurse)) { throw 'Managed panel missing from package' }
           New-Item -ItemType Directory candidate | Out-Null
-          "DVSynq 1.1.30 managed sites RC4. Unsigned lab build. Source $env:GITHUB_SHA" | Set-Content "$dir/BUILD.txt" -Encoding ascii
+          "DVSynq 1.1.30 managed sites RC5. Unsigned lab build. Source $env:GITHUB_SHA" | Set-Content "$dir/BUILD.txt" -Encoding ascii
           Get-ChildItem $dir -File -Recurse | Get-FileHash -Algorithm SHA256 |
             ForEach-Object { "$($_.Hash)  $([IO.Path]::GetRelativePath((Resolve-Path $dir).Path, $_.Path))" } |
             Set-Content candidate/FILES.sha256 -Encoding utf8
-          Compress-Archive $dir candidate/DVSynq-Managed-RC4-Windows.zip
-          Expand-Archive candidate/DVSynq-Managed-RC4-Windows.zip -DestinationPath unpacked
+          Compress-Archive $dir candidate/DVSynq-Managed-RC5-Windows.zip
+          Expand-Archive candidate/DVSynq-Managed-RC5-Windows.zip -DestinationPath unpacked
           foreach ($entry in Get-Content candidate/FILES.sha256) {
             $expected, $file = $entry -split '  ', 2
             $actual = (Get-FileHash -LiteralPath (Join-Path unpacked/DVSynq $file) -Algorithm SHA256).Hash
@@ -72,7 +113,7 @@ jobs:
             Set-Content candidate/SHA256SUMS.txt -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
-          name: DVSynq-Managed-RC4-unsigned-lab
+          name: DVSynq-Managed-RC5-unsigned-lab
           path: candidate/
           retention-days: 7
           if-no-files-found: error

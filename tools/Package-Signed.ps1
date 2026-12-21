@@ -14,9 +14,13 @@ try {
     $argsSign = @{ Thumbprint=$Thumbprint; TimestampUrl=$TimestampUrl }
     $inno = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
     if (!(Test-Path $inno)) { throw 'Install Inno Setup 6.' }
+    $env:DVSYNQ_BUILD_MANAGED = '1'
     python -m PyInstaller --clean --noconfirm DVSynq.spec
     if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
     $app = 'dist\DVSynq\DVSynq.exe'
+    $policy = Start-Process -FilePath $app -ArgumentList '--check-managed' -Wait -PassThru
+    if ($policy.ExitCode -notin @(0, 42)) { throw 'Mandatory machine policy missing from build.' }
+    Copy-Item installer/Start-Managed.cmd, docs/MANAGED_SITES.md, docs/site-policy.example.json dist/DVSynq/
     & "$PSScriptRoot\Sign-Windows.ps1" @argsSign -Path $app
     $smoke = Start-Process -FilePath $app -ArgumentList '--smoke' -PassThru -Wait
     if ($smoke.ExitCode -ne 0) { throw 'Signed application smoke test failed.' }

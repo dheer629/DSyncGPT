@@ -6,6 +6,12 @@
 
 [Candidate test results and load measurements](validation/1.1.30/README.md)
 
+## Managed Windows distribution
+
+Use tools/Package-Signed.ps1 on the approved Windows signing host. It builds the managed variant and checks that the machine policy requirement is embedded before signing. An ordinary PyInstaller build remains for unmanaged use. Qualify the exact signed binaries after packaging. Use [machine enrolment](MANAGED_SITES.md) and require the installed --check-managed process to exit with 0. Run the negative test on an isolated workstation without a policy and require exit 42. Never remove a live machine policy for testing.
+
+Stop rollout on any destination mismatch, unexpected interactive access, audit failure or package mismatch. Close affected sessions and retain the audit journal. Restore only a previously qualified managed build and its matching approved inventory. If none exists, suspend managed access. Never fall back to the public unmanaged build.
+
 ## Evidence required for a rollout
 
 | Area | What counts as evidence |

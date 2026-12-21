@@ -298,6 +298,8 @@ def open_ssh_client(session: dict, store: Store, password: str | None, depth: in
         sock = proxy_socket(session["proxy"], session["host"], int(session["port"] or 22), session.get("username") or "")
 
     session = store.resolve_credentials(session)
+    if target and session.get("username") != target.user:
+        raise TransportError("Saved identity differs from the enrolled SSH account.")
     client = _ssh_client(store, target) if target else _ssh_client(store)
     auth = session.get("auth", "auto")
     pw = password or store.session_password(session["id"]) or session.get("_identity_pw")
@@ -442,7 +444,8 @@ class SSHTransport(Transport):
             self.client = open_ssh_client(self.session, self.store, self.password)
         if self.target:
             self.verified_pin = getattr(self.client, "verified_pin", None)
-            if self.verified_pin not in self.target.pins:
+            if (self.verified_pin not in self.target.pins
+                    or self.client.get_transport().get_username() != self.target.user):
                 self.client.close()
                 raise TransportError("SSH identity not verified")
             self.supports_sftp = False

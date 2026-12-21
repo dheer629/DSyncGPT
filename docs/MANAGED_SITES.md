@@ -2,23 +2,24 @@
 
 **Check the banner before working.** If it says **Unmanaged**, the existing interactive terminal is active. A production folder name, tab colour or session label does not enable the controls in this guide.
 
-This branch introduces an opt-in workspace for reviewed operations on direct SSH connections. It has no interactive shell after authentication. It is designed to reduce accidental execution. A local user who can change the client, the inventory or the launch environment can bypass local controls. Keep SSH restrictions, server-side permissions and Kubernetes RBAC in place.
+The RC5 managed Windows package enforces a separate workspace for reviewed operations on direct SSH connections. It has no interactive shell after authentication. It is designed to reduce accidental execution. A local user who can change the client, the inventory or the launch environment can bypass local controls. Keep SSH restrictions, server-side permissions and Kubernetes RBAC in place.
 
 ## Enrol an isolated workspace
 
-1. Close all DVSynq windows, including any running tray instance. Use the build from this branch. Earlier RC1 and RC2 binaries ignore this policy.
+1. Close all DVSynq windows, including any running tray instance. Use the qualified managed build. Older executables may start without enforcement.
 2. Have the platform owner prepare an access-controlled inventory from [site-policy.example.json](site-policy.example.json). The sample uses reserved hostnames and dummy identifiers. Keep the real inventory outside Git and out of exported session bundles.
 3. Use one entry per exact host, port and login. Pick PROD, DR, UAT, MODEL or LAB. Obtain SHA256 public host key fingerprints from the authorised inventory independently of the first connection. Never accept the observed fingerprint alone. Keep one pin, or two during a planned rotation. After rotation, remove the old pin and restart.
 4. Leave services empty unless specific systemd units are approved for restart and reload. Omit the cluster object to disable managed Kubernetes commands. Otherwise set the approved context, API URL, UID of the kube-system namespace and explicit namespace list. Limit the operator account to the intended resources.
-5. In the portable package, extract the inner ZIP and launch **Start-Managed.cmd** with the approved inventory at `%ProgramData%\DVSynq\site-policy.json`. Opening the EXE directly can start an unmanaged workspace. To choose a different policy file in PowerShell, use an isolated settings directory and an explicit policy path. Adjust both paths and start the executable from its installed directory.
+5. Have an administrator provision the reviewed inventory at %ProgramData%\DVSynq\site-policy.json. Grant operators read access only. Protect the directory and file against replacement. Never deploy the sample as an operational inventory.
+6. Start DVSynq.exe directly or use Start-Managed.cmd. The managed package uses the Windows machine folder even when a different data directory or policy environment variable is supplied. Its default profile is %LOCALAPPDATA%\DVSynq-Managed. A missing or invalid policy locks connections. Restart after any inventory change.
+7. Run this offline deployment check from the application directory. Exit 0 means a valid inventory was loaded, 42 means locked, and 2 indicates a standard build. Reject any nonzero status for rollout.
 
-```powershell
-$env:DVSYNQ_HOME = Join-Path $env:LOCALAPPDATA 'DVSynq-Managed'
-$env:DVSYNQ_SITE_POLICY = 'C:\ProgramData\DVSynq\site-policy.json'
-& '.\DVSynq.exe'
-```
+~~~powershell
+$check = Start-Process .\DVSynq.exe -ArgumentList '--check-managed' -Wait -PassThru
+if ($check.ExitCode -ne 0) { throw "Managed verification failed ($($check.ExitCode))" }
+~~~
 
-An explicitly configured missing file or invalid policy locks managed access. The alternative location is site-policy.json inside the active data directory. If neither the environment variable nor the local file exists at startup, DVSynq runs unmanaged. Use an administrator-controlled launcher with an explicit mandatory path for managed workstations. Restart after any inventory change.
+Source runs and ordinary builds still support unmanaged workspaces. Keep them off managed workstations. The lab archive is unsigned. See the repository Windows qualification guide before distribution.
 
 ## Run a diagnostic
 
@@ -56,7 +57,7 @@ Use the Kube panel to specify context and namespace. Managed mode supports Pods,
 
 Use an isolated lab first. Try an unenrolled endpoint, incorrect fingerprint, duplicate host, mixed site selection, expired review, reconnect and wrong cluster identity. Verify that no unintended work is sent. Test service recovery separately. Do not use this candidate as an enterprise release until the [Windows qualification checklist](PRODUCTION.md) and an authorised inventory review are complete.
 
-## RC4 verification and recovery
+## Verification and recovery
 
 Managed mode continues to deny file operations. In an unmanaged workspace the file browser binds requests to the listed SSH connection. A reconnect requires a refresh. Folder transfers check the connection before each item. An in-flight copy may finish on the original connection. Review the destination before overwriting. Ordinary transfers do not provide transactional rollback.
 

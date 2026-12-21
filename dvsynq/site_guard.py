@@ -8,6 +8,7 @@ import json
 import os
 import re
 import secrets
+import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -44,9 +45,17 @@ class Target:
         return dict(site=self.site, environment=self.environment, host=self.host, port=self.port, user=self.user)
 
 
+def unique_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, "Duplicate policy field.")
+        result[key] = value
+    return result
+
+
 class Inventory:
     def __init__(self, root):
-        configured = os.environ.get("DVSYNQ_SITE_POLICY")
+        configured = getattr(sys, "dvsynq_machine_policy", None) or os.environ.get("DVSYNQ_SITE_POLICY")
         self.path = Path(configured) if configured else Path(root) / "site-policy.json"
         self.entries = {}
         self.managed = False
@@ -64,9 +73,11 @@ class Inventory:
             return
         self.managed = True
         try:
-            data = json.loads(self.raw)
-            require(data["version"] == 1 and isinstance(data["targets"], list) and data["targets"], "invalid inventory")
+            data = json.loads(self.raw, object_pairs_hook=unique_fields)
+            require(type(data["version"]) is int and data["version"] == 1 and isinstance(data["targets"], list) and data["targets"], "invalid inventory")
+            endpoints = {}
             for row in data["targets"]:
+                require(isinstance(row["pins"], list) and isinstance(row.get("services", []), list), "Invalid lists.")
                 t = Target(row["site"], row["environment"], row["host"].lower(), row["port"], row["user"],
                            tuple(row["pins"]), tuple(row.get("services", [])), row.get("cluster"))
                 key = (t.host, t.port, t.user)
@@ -82,6 +93,9 @@ class Inventory:
                             and valid(r"https://[a-zA-Z0-9.:-]+", c["server"]) and valid(LABEL, c["uid"])
                             and isinstance(c["namespaces"], list) and c["namespaces"]
                             and all(valid(RESOURCE, n) for n in c["namespaces"]), "invalid cluster")
+                endpoint = (t.host, t.port)
+                site = (t.site, t.environment, frozenset(t.pins))
+                require(endpoints.setdefault(endpoint, site) == site, "Inconsistent endpoint mapping.")
                 self.entries[key] = t
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
             self.entries.clear()

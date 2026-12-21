@@ -180,6 +180,21 @@ class Routing(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result["done"] and result["results"][0]["error"])
         self.assertFalse(self.b.transport.sent)
 
+    async def test_enforced_machine_policy(self):
+        from unittest.mock import patch
+        machine = self.path / "machine.json"
+        with patch("sys.dvsynq_machine_policy", machine, create=True), patch.dict(
+                "os.environ", DVSYNQ_SITE_POLICY=str(self.path / "site-policy.json")):
+            locked = Inventory(self.path)
+            self.assertTrue(locked.managed and locked.error)
+            machine.write_text(json.dumps(dict(version=1, targets=[entry()])))
+            self.assertFalse(Inventory(self.path).error)
+            machine.write_text('{"version":2,"version":1,"targets":[' + json.dumps(entry()) + ']}')
+            self.assertTrue(Inventory(self.path).error)
+            other = dict(entry(), user="another", site="OTHER")
+            machine.write_text(json.dumps(dict(version=1, targets=[entry(), other])))
+            self.assertTrue(Inventory(self.path).error)
+
     async def test_unenrolled_or_ambiguous_endpoint(self):
         inv = self.guard.tabs.store.inventory
         for changes in [dict(host="unknown"), dict(username="other"), dict(port=2222), dict(protocol="local"),
@@ -212,6 +227,13 @@ def test_loopback_managed_ssh(tmp_path):
         await core.startup()
         try:
             s = store.upsert_session(dict(name="lab", host="127.0.0.1", port=ssh.port, username="tester", auth="password"))
+            from unittest.mock import patch
+            from dvsynq.transports import open_ssh_client, TransportError
+            with patch.object(store, "resolve_credentials", return_value=dict(s, username="different")), \
+                    patch("dvsynq.transports._ssh_client") as client:
+                with pytest.raises(TransportError, match="enrolled SSH account"):
+                    open_ssh_client(s, store, "secret")
+                client.assert_not_called()
             t = await core.open_session(s["id"], password="secret")
             assert t.status == "connected", t.reason
             with pytest.raises(ValueError):

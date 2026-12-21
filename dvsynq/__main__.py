@@ -192,6 +192,13 @@ def _attach_console() -> bool:
 
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv == ["--check-managed"]:
+        from .site_guard import Inventory
+        from .config import data_dir
+        if not getattr(sys, "dvsynq_machine_policy", None):
+            return 2
+        policy = Inventory(data_dir())
+        return 0 if policy.managed and not policy.error else 42
     console = _attach_console()
     from .cli import COMMANDS
     if argv and (argv[0] in COMMANDS or (argv[0] == "--data-dir" and len(argv) > 2 and argv[2] in COMMANDS)):
